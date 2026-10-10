@@ -170,12 +170,12 @@ def test_obv_accumulation_watch_detects_positive_flow_without_large_price_move()
     path.insert(0, str(ROOT / "scripts"))
     from early_radar_shared import obv_flow_metrics
     d = sample_frame(30, slope=0.0)
-    d["close"] = 100.0
-    d.loc[10:, "close"] = [100.1 if i % 2 == 0 else 100.0 for i in range(10, 30)]
+    d["close"] = 100.0 + np.arange(30) * 0.05
     d["volume"] = 1000.0
     result = obv_flow_metrics(d, 20)
-    assert result["obv_flow_ratio"] is not None
-    assert isinstance(result["obv_accumulation_watch"], bool)
+    assert result["obv_flow_ratio"] == 1.0
+    assert -2.0 <= result["obv_price_return_pct"] <= 4.0
+    assert result["obv_accumulation_watch"] is True
 
 
 def test_obv_helper_does_not_claim_cvd_or_accumulation_from_short_history():
