@@ -33,6 +33,10 @@ def features(d):
     delta=c.diff(); gain=delta.clip(lower=0).ewm(alpha=1/14,min_periods=14,adjust=False).mean()
     loss=(-delta.clip(upper=0)).ewm(alpha=1/14,min_periods=14,adjust=False).mean()
     d["rsi"]=100-100/(1+gain/loss.replace(0,float("nan")))
+    # RSI edge cases: no losses means 100; no gains means 0; flat series means 50.
+    d.loc[(loss==0)&(gain>0),"rsi"]=100
+    d.loc[(gain==0)&(loss>0),"rsi"]=0
+    d.loc[(gain==0)&(loss==0),"rsi"]=50
     # Compare current closed candle with previous candles, excluding itself.
     d["volavg"]=d.volume.shift(1).rolling(20,min_periods=10).mean()
     d["vr"]=d.volume/d.volavg.replace(0,float("nan"))
@@ -45,7 +49,7 @@ def features(d):
 
 def calculate_score(structure, volume, entry, regime_score):
     """Normalize bounded setup points; bearish benchmark context may subtract points."""
-    return round(max(0, min(100, (structure + volume + entry + regime_score) / 67 * 100)), 1)
+    return round(max(0, min(100, (structure + volume + entry + regime_score) / 84 * 100)), 1)
 
 
 def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags):
@@ -113,7 +117,7 @@ def build_support_resistance_comment(price, support, resistance, trend_1h, trend
         notes.append("Hacim yüksek ama fiyat ilerlemiyor; satış baskısı olabilir")
     if "extended_move" in flags:
         notes.append("Fiyat kısa vadede uzamış; yukarıdan kovalamak riskli")
-    if room_pct < 2:
+    if room_pct < 2 and "breakout_confirmed" not in flags:
         notes.append("Direnç yakın; yukarı alan dar")
     if "btc_4h_bearish" in flags:
         notes.append("BTC 4s görünümü altcoinler için ters rüzgâr oluşturabilir")
@@ -134,7 +138,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     x,y=h.iloc[-1],f.iloc[-1]; z=day.iloc[-1] if len(day) else None; price=float(x.close)
     atr=float(x.atr) if ok(x.atr) and x.atr>0 else price*.03
     if price<=0: raise ValueError("invalid close")
-    support=float(h.low.tail(48).min()); resistance=float(h.high.tail(48).max())
+    prior_h=h.iloc[:-1]
+    support=float(prior_h.low.tail(48).min()) if len(prior_h) else float(h.low.min())
+    resistance=float(prior_h.high.tail(48).max()) if len(prior_h) else float(h.high.max())
     resistance_4h=float(f.high.tail(30).max()) if len(f) else None
     resistance_1d=float(day.high.tail(30).max()) if len(day)>=10 else None
     rsi=float(x.rsi) if ok(x.rsi) else 50; vr=float(x.vr) if ok(x.vr) else 0
@@ -142,6 +148,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     ret4=(price/float(h.iloc[-5].close)-1)*100 if len(h)>5 else 0
     room=(resistance/price-1)*100 if resistance>price else 0
     above=(price/support-1)*100 if support>0 else 999
+    breakout_confirmed=bool(price>resistance and ok(x.vr) and float(x.vr)>=1.5 and ret1>0)
     spread=None
     if ok(ticker.get("bid")) and ok(ticker.get("ask")) and ticker["bid"]>0 and ticker["ask"]>=ticker["bid"]:
         spread=(ticker["ask"]-ticker["bid"])/((ticker["ask"]+ticker["bid"])/2)*100
@@ -152,13 +159,18 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     elif z is None or len(day)<55: flags_daily_unknown=True
     else: flags_daily_unknown=False
     if 45<=rsi<=68: structure+=3; reasons.append("RSI supportive")
-    if ok(x.priorhigh) and price>=x.priorhigh*.985 and price<=x.priorhigh*1.025: structure+=5; reasons.append("near 20-bar breakout")
+    if ok(x.priorhigh) and price>=x.priorhigh*.985 and price<=x.priorhigh*1.025: structure+=5; reasons.append("near prior 20-bar breakout level")
+    if breakout_confirmed:
+        structure+=5; reasons.append("confirmed close above prior 48h high with relative-volume expansion")
     volume=0; flags=[]
-    if vr>=2.0 and ret1>0 and (not ok(x.upperwick) or x.upperwick<1.8):
-        volume=12; reasons.append("volume anomaly: >=2x prior 20h baseline with positive close")
+    if breakout_confirmed: flags.append("breakout_confirmed")
+    if vr>=3.0 and ret1>0 and (not ok(x.upperwick) or x.upperwick<1.8):
+        volume=12; reasons.append("strong volume anomaly: >=3x prior 20h baseline with positive close")
+    elif vr>=2.0 and ret1>0 and (not ok(x.upperwick) or x.upperwick<1.8):
+        volume=10; reasons.append("volume anomaly: >=2x prior 20h baseline with positive close")
     elif vr>=1.5 and ret1>0 and (not ok(x.upperwick) or x.upperwick<1.8):
-        volume=12; reasons.append("volume expansion with positive close")
-    elif vr>=1.2 and ret1>0: volume=7; reasons.append("positive candle above prior 20h average volume")
+        volume=7; reasons.append("volume expansion with positive close")
+    elif vr>=1.2 and ret1>0: volume=4; reasons.append("positive candle above prior 20h average volume")
     if vr>=2 and ret1<=0: flags.append("volume_without_price_progress"); reasons.append("high volume without positive progress")
     entry=0
     if room>=4: entry+=10; reasons.append("room to recent resistance")
@@ -192,29 +204,37 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     compression=False
     if ok(x.range_pct) and ok(x.range_pct_prev) and x.range_pct_prev>0:
         compression=float(x.range_pct)<=float(x.range_pct_prev)*0.75
-    if compression: reasons.append("20h range compression: possible coil, needs breakout confirmation")
-    score=calculate_score(structure,volume,entry,regime_score)
+    early_setup_points=0
+    if rel.get("4h") is not None and rel["4h"]>2:
+        early_setup_points+=4
+        if rel["4h"]>5: early_setup_points+=2
+    if compression:
+        early_setup_points+=6
+        reasons.append("20h range compression: early watch clue, breakout confirmation still needed")
+    if breakout_confirmed: early_setup_points+=2
+    score=calculate_score(structure,volume,entry+early_setup_points,regime_score)
     # Separate raw setup potential from benchmark context so a strong coin setup
     # is not confused with a favourable overall market regime.
-    potential_score=calculate_score(structure,volume,entry,0)
+    potential_score=calculate_score(structure,volume,entry+early_setup_points,0)
     if flags_daily_unknown: flags.append("daily_trend_unknown_short_history")
     stoplo=max(0,price-1.5*atr); stophi=max(0,price-atr)
     invalid=max(0,min(support-.25*atr,stophi))
     risk=max(atr,min(price-invalid,2*atr))
-    if room<2: flags.append("limited_resistance_room")
+    if room<2 and not breakout_confirmed: flags.append("limited_resistance_room")
+    if not RULES.get("fundamentals_integrated",False): flags.append("fundamentals_unknown")
     quality_risk={"liquidity_ok_for_research":0,"watchlist":12,"caution":25,
       "high_execution_risk":50,"needs_data_review":60}.get(qclass,20)
     flag_risk={"spread_unknown":12,"spread_very_wide":35,"wide_spread":20,
       "extended_move":18,"upper_wick_supply_risk":8,"btc_4h_bearish":8,
       "btc_daily_bearish":5,"volume_without_price_progress":20,
       "limited_resistance_room":15,"underperforming_btc_4h":8,
-      "daily_trend_unknown_short_history":5}
+      "daily_trend_unknown_short_history":5,"fundamentals_unknown":10}
     risk_score=max(0,min(100,quality_risk+sum(flag_risk.get(flag,0) for flag in set(flags))))
     severe_quality=qclass in set(RULES.get("severe_quality_veto_classes",["high_execution_risk","needs_data_review"]))
     blocked=any(a in flags for a in RULES["blocking_flags"]) or severe_quality
     eligible=score>=RULES["candidate_min_score"] and not blocked
     tier_rules=RULES.get("tier_rules",{})
-    if eligible and potential_score>=tier_rules.get("tier_a_min_potential_score",80) and risk_score<=tier_rules.get("tier_a_max_risk_score",20):
+    if eligible and "fundamentals_unknown" not in flags and potential_score>=tier_rules.get("tier_a_min_potential_score",80) and risk_score<=tier_rules.get("tier_a_max_risk_score",20):
         tier="A"
     elif eligible and risk_score<=tier_rules.get("tier_b_max_risk_score",45):
         tier="B"
@@ -228,7 +248,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,
       "take_profit_plan":tp_plan,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
-      "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"btc_eth_regime":regime_score},
+      "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
+      "breakout_confirmed":breakout_confirmed,
+      "fundamentals_status":"unknown_not_integrated" if "fundamentals_unknown" in flags else "integrated",
       "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
       "rsi_1h":round(rsi,2),"relative_volume_20h":round(vr,2) if ok(vr) else None,"volume_anomaly_ratio_vs_prior_20h":round(vr,2) if ok(vr) else None,
