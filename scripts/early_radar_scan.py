@@ -168,6 +168,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if breakout_confirmed:
         structure+=5; reasons.append("confirmed close above prior 48h high with relative-volume expansion")
     volume=0; flags=[]
+    obv_metrics=obv_flow_metrics(h, 20)
+    obv_accumulation_watch=obv_metrics["obv_accumulation_watch"]
+    obv_points=3 if obv_accumulation_watch else 0
+    if obv_accumulation_watch: reasons.append("OBV-style signed-volume accumulation watch: positive flow while price remains relatively contained")
     if breakout_confirmed: flags.append("breakout_confirmed")
     if vr>=3.0 and ret1>0 and (not ok(x.upperwick) or x.upperwick<1.8):
         volume=12; reasons.append("strong volume anomaly: >=3x prior 20h baseline with positive close")
@@ -219,6 +223,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         rel.get("30d"), rel.get("60d"), rel.get("90d")
     )
     reasons.extend(early_reasons)
+    early_setup_points += obv_points
     score=calculate_score(structure,volume,entry+early_setup_points,regime_score)
     # Separate raw setup potential from benchmark context so a strong coin setup
     # is not confused with a favourable overall market regime.
@@ -262,6 +267,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "breakout_confirmed":breakout_confirmed,
       "fundamentals_status":"unknown_not_integrated" if "fundamentals_unknown" in flags else "integrated",
       "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,
+      "obv_flow_ratio_20h":obv_metrics["obv_flow_ratio"],"obv_price_return_20h_pct":obv_metrics["obv_price_return_pct"],"obv_accumulation_watch":obv_accumulation_watch,
       "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,
       "stop_model":"48h structural support minus 4h ATR buffer; R targets use this exact distance",
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
