@@ -83,3 +83,11 @@ The report always keeps calculated support/resistance references and distances a
 - `early_radar_candidates.csv` now contains eligible candidates only. All evaluated symbols are retained in `early_radar_all_results.csv` for auditing.
 - Backtest reports now purge training observations whose evaluation horizon crosses the 70/30 boundary and include a simple slippage sensitivity table (0.1%, 0.3%, 0.5%, 1.0% per side). These are assumptions, not measured execution costs.
 - Critical limitation remains: the backtest signal is still not the same point-in-time, multi-timeframe scoring function as the live research scan. Do not treat its metrics as validation of scanner scores or tiers. A shared signal definition and longer point-in-time historical universe are still required.
+
+
+## Claude review follow-up
+
+- Range compression now compares non-overlapping 20-bar windows, reducing false squeeze flags caused by overlapping windows. Its score contribution is reduced from 6 to 3 points.
+- Structural invalidation is now the single stop reference and R-based targets use the exact distance to it. Candidates with structural risk above 12% are excluded rather than pairing a narrow ATR risk with a much wider structural stop.
+- Unknown tokenomics still veto Tier A but no longer add the same arbitrary risk penalty to every coin.
+- The scanner/backtest signal mismatch remains a major limitation and is not claimed to be solved by this change. Current-volume ranking and a 15-symbol current-universe backtest still create selection bias. Multi-year point-in-time coverage and a shared scanner/backtest signal module remain required before score thresholds can be calibrated.
