@@ -156,6 +156,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
             "NO_CLEAN_TP1": "Temiz TP1 yok",
             "SCENARIO_PLUS_20_ROOM_SUPPORTED": "+20% alan senaryosu uygun",
             "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE": "+20% önünde direnç",
+            "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE_OR_UNKNOWN_DAILY_CONTEXT": "+20% direnç/veri yetersiz",
             "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT": "Giriş uzamış; yeniden değerlendir",
             "CONDITIONAL_PLUS_30_SCENARIO": "Koşullu +30% senaryosu",
             "SPECULATIVE_PLUS_50_EXTENSION": "Spekülatif +50% uzatma",
