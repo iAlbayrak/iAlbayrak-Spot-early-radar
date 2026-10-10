@@ -74,8 +74,9 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
     tp2_candidate = price + 2.0 * risk
     next_resistance = next((level for level, label in levels if label in ("4h", "1d") and level > (tp1 or price) + 0.25 * atr), None)
     tp2_cap = next_resistance - 0.25 * atr if next_resistance is not None else None
-    # Do not issue TP2 without a distinct higher-timeframe resistance reference.
-    tp2 = min(tp2_candidate, tp2_cap) if tp2_cap is not None and tp2_cap > (tp1 or price) + 0.25 * atr else None
+    # Require room for the full 2R reference before higher-timeframe supply.
+    # A tiny gap above TP1 is not enough evidence to publish TP2.
+    tp2 = tp2_candidate if tp2_cap is not None and tp2_cap >= tp2_candidate and tp2_candidate > (tp1 or price) + 0.25 * atr else None
     daily_resistance = next((level for level, label in reversed(levels) if label == "1d" and level > (tp2 or tp1 or price) + 0.25 * atr), None)
     tp3_candidate = price + 3.0 * risk
     tp3 = min(tp3_candidate, daily_resistance - 0.25 * atr) if daily_resistance is not None else tp3_candidate
