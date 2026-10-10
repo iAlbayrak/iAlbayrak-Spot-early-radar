@@ -26,6 +26,10 @@ jobs:
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
       - name: Refresh liquidity universe and sample history
         run: python scripts/quality_screen.py
+      - name: Run offline feature tests
+        run: |
+          pip install pytest numpy
+          pytest -q
       - name: Run read-only technical scan
         run: python scripts/early_radar_scan.py
       - name: Upload reports
