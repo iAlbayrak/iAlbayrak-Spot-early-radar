@@ -184,10 +184,10 @@ def send_message(token: str, chat_id: str, message: str) -> None:
     telegram_request(token, "sendMessage", {"chat_id": chat_id, "text": message, "disable_web_page_preview": "true"})
 
 
-def send_card(token: str, chat_id: str, row: dict, reason: str, regimes: dict) -> None:
+def send_card(token: str, chat_id: str, row: dict, reason: str, regimes: dict, caption: str | None = None) -> None:
     image = draw_card(row, reason, regimes)
-    telegram_request(token, "sendPhoto", {"chat_id": chat_id, "caption": f"🟢 {row.get('symbol', '?')} · SPOT ERKEN İZLEME · {row.get('early_watch_score', 0)} puan"}, image)
-
+    caption = caption or f"🟢 {row.get('symbol', '?')} · SPOT ERKEN İZLEME · {row.get('early_watch_score', 0)} puan"
+    telegram_request(token, "sendPhoto", {"chat_id": chat_id, "caption": caption}, image)
 
 def main() -> int:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
@@ -197,9 +197,24 @@ def main() -> int:
         print("TELEGRAM_SKIPPED: add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID repository secrets.")
         return 0
     if test_mode:
-        send_message(token, chat_id, "🧪 SPOT EARLY RADAR\nTelegram bağlantısı başarılı ✓")
-        print("TELEGRAM_TEST_SENT=true")
+        demo = {
+            "symbol": "TEST/USDT", "early_watch_score": 35,
+            "price_last_closed_1h": 1.2345, "relative_volume_20h": 1.6,
+            "return_1h_pct": 0.8, "return_4h_pct": 2.1,
+            "entry_reference_low": 1.21, "entry_reference_high": 1.25,
+            "support_recent_48h": 1.18, "resistance_recent_48h": 1.31,
+            "atr_stop_zone_low": 1.14, "atr_stop_zone_high": 1.17,
+            "structural_invalidation_reference": 1.13,
+            "early_watch_reasons": "range_compression; positive_obv_style_flow_with_contained_price; short_term_relative_strength",
+            "take_profit_plan": {"tp1_reference": 1.31, "tp2_reference": 1.38, "tp3_reference": 1.46},
+        }
+        send_card(token, chat_id, demo, "KART TESTİ", {
+            "BTC/USDT": {"1h": {"state": "mixed"}, "4h": {"state": "bullish"}},
+            "ETH/USDT": {"1h": {"state": "bullish"}, "4h": {"state": "mixed"}},
+        }, caption="🧪 KART TASARIM TESTİ · ÖRNEK VERİ, GERÇEK SİNYAL DEĞİL")
+        print("TELEGRAM_TEST_CARD_SENT=true")
         return 0
+
     if not REPORT.exists():
         print("TELEGRAM_SKIPPED: scan report not found.")
         return 0
@@ -235,7 +250,19 @@ def main() -> int:
             current[symbol] = {**old, "active": False}
 
     sent = 0
-    for row, reason in sorted(alerts, key=lambda item: item[0].get("early_watch_score", 0), reverse=True)[:MAX_ALERTS_PER_SCAN]:
+    ranked_alerts = sorted(alerts, key=lambda item: item[0].get("early_watch_score", 0), reverse=True)
+    selected_alerts = ranked_alerts[:MAX_ALERTS_PER_SCAN]
+    # Keep capped alerts pending so they can be sent on a later scan.
+    for row, reason in ranked_alerts[MAX_ALERTS_PER_SCAN:]:
+        symbol = str(row.get("symbol", ""))
+        old = previous.get(symbol, {})
+        if old.get("active", False):
+            current[symbol]["score"] = int(old.get("score") or 0)
+            current[symbol]["last_alert_utc"] = old.get("last_alert_utc")
+            current[symbol]["active"] = True
+        else:
+            current[symbol]["active"] = False
+    for row, reason in selected_alerts:
         send_card(token, chat_id, row, reason, report.get("regimes", {}))
         sent += 1
     if len(alerts) > MAX_ALERTS_PER_SCAN:
