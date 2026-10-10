@@ -184,6 +184,9 @@ def main():
     fields=list(results[0].keys()) if results else ["symbol","score","status","risk_flags"]
     with (REPORTS/"early_radar_candidates.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(results)
+    with (REPORTS/"early_radar_watchlist.csv").open("w",newline="",encoding="utf-8") as f:
+        watch_fields=list(watchlist[0].keys()) if watchlist else ["symbol","score","status","risk_flags"]
+        w=csv.DictWriter(f,fieldnames=watch_fields,extrasaction="ignore"); w.writeheader(); w.writerows(watchlist)
     print(f"SYMBOLS_SCANNED={len(results)}"); print(f"WATCH_CANDIDATES={report['candidate_count']}")
     print(f"ERROR_COUNT={len(errors)}"); print(f"RESEARCH_WATCHLIST={len(watchlist)}")
     print("TRADING_ENABLED=false"); print("TELEGRAM_ENABLED=false")
