@@ -116,7 +116,7 @@ def test_spot_tp1_requires_plausible_plus_20_percent_room():
 def test_tp2_tp3_are_conditional_plus_30_plus_50_scenarios():
     plan = MODULE.build_tp_plan(
         price=100.0, atr=1.0, risk=4.0,
-        resistance_1h=103.0, resistance_4h=140.0, resistance_1d=180.0,
+        resistance_1h=120.0, resistance_4h=150.0, resistance_1d=180.0,
         trend_4h="bullish", flags=[], breakout_state="confirmed"
     )
     assert plan["tp2_reference"] == 130.0
