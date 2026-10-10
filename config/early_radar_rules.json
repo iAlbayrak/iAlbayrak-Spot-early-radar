@@ -18,7 +18,13 @@
     "Scores are rankings, not calibrated probabilities.",
     "Fundamental/news layer is not yet integrated.",
     "The research watchlist ranks the best available observations even if no candidate clears stricter gates; it is not an alert or buy list.",
-    "Short daily history is flagged unknown rather than silently treated as bullish; minimum 1h/4h history still applies."
+    "Short daily history is flagged unknown rather than silently treated as bullish; minimum 1h/4h history still applies.",
+    "Backtest is a separate read-only first-pass study on a bounded liquid-symbol sample, not proof of profitability."
   ],
-  "research_watchlist_size": 20
+  "research_watchlist_size": 20,
+  "backtest_max_symbols": 15,
+  "backtest_ohlcv_limit": 1000,
+  "backtest_fee_pct_per_side": 0.1,
+  "backtest_slippage_pct_per_side": 0.1,
+  "backtest_min_signal_gap_bars": 24
 }
