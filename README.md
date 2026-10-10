@@ -33,3 +33,8 @@ Independent spot-market research project for detecting early bullish reversals a
 - It tests closed-candle history on a deterministic, stratified sample of up to 60 pairs across 1h, 4h, and 1d. This is a sample, not proof that all pairs have sufficient history.
 - Thresholds live in `config/quality_rules.json` and are initial research settings, not proven optimal values.
 - Run manually through the **Spot Liquidity and History Quality Screen** workflow. It uploads JSON and CSV reports as artifacts and does not send Telegram messages or place orders.
+
+
+## Live monitoring and Telegram
+
+The hourly, read-only monitoring workflow is documented in [Telegram setup and live monitoring](docs/telegram-live-monitor-setup.md). It remains research-only: no exchange trading credentials, no orders, and no automated trading. Add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as repository Actions secrets, then run the workflow manually once with `test_telegram` checked to verify the channel connection. Scheduled monitoring uses closed 1h candles and deduplicates unchanged early-watch alerts.
