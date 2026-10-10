@@ -92,31 +92,49 @@ def test_setup_potential_is_separate_from_market_regime_and_high_risk_quality_is
     assert '"risk_score_heuristic_0_100":risk_score' in source
 
 
-def test_tp1_is_capped_before_nearby_resistance_and_tp3_is_not_guaranteed():
-    plan = MODULE.build_tp_plan(
+def test_spot_tp1_requires_plausible_plus_20_percent_room():
+    blocked = MODULE.build_tp_plan(
         price=100.0, atr=2.0, risk=4.0,
-        resistance_1h=106.0, resistance_4h=112.0, resistance_1d=125.0,
-        trend_4h="bullish", flags=[]
+        resistance_1h=106.0, resistance_4h=112.0, resistance_1d=115.0,
+        trend_4h="bullish", flags=[], breakout_state="not_ready"
     )
-    assert plan["tp1_reference"] is not None
-    assert plan["tp1_reference"] < 106.0
-    assert plan["tp1_status"] == "ATR_RISK_BASED_PROVISIONAL"
-    assert plan["tp2_status"] == "CONDITIONAL_EXTENSION_NOT_BASE_CASE"
-    assert plan["tp3_status"] == "SPECULATIVE_RUNNER_ONLY"
-    assert "No TP is certain" in plan["confidence_note"]
+    assert blocked["tp1_reference"] is None
+    assert blocked["target_20_potential_eligible"] is False
+    assert blocked["tp1_status"] == "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE"
+
+    eligible = MODULE.build_tp_plan(
+        price=100.0, atr=1.0, risk=4.0,
+        resistance_1h=103.0, resistance_4h=125.0, resistance_1d=150.0,
+        trend_4h="bullish", flags=[], breakout_state="confirmed"
+    )
+    assert eligible["tp1_reference"] == 120.0
+    assert eligible["tp1_upside_pct"] == 20.0
+    assert eligible["target_20_potential_eligible"] is True
+    assert "not a guaranteed return" in eligible["management_guidance"]["tp1"]
 
 
-def test_tp2_and_tp3_are_omitted_when_higher_timeframe_confirmation_is_missing():
+def test_tp2_tp3_are_conditional_plus_30_plus_50_scenarios():
     plan = MODULE.build_tp_plan(
-        price=100.0, atr=2.0, risk=4.0,
-        resistance_1h=106.0, resistance_4h=106.5, resistance_1d=None,
-        trend_4h="mixed", flags=["btc_4h_bearish"]
+        price=100.0, atr=1.0, risk=4.0,
+        resistance_1h=103.0, resistance_4h=140.0, resistance_1d=180.0,
+        trend_4h="bullish", flags=[], breakout_state="confirmed"
     )
-    assert plan["tp2_reference"] is None
-    assert plan["tp3_reference"] is None
-    assert plan["tp2_status"] == "NOT_ISSUED_INSUFFICIENT_ROOM"
-    assert plan["tp3_status"] == "NOT_ISSUED_INSUFFICIENT_CONFIRMATION_OR_ROOM"
-    assert "protect" in plan["management_guidance"]["after_tp1"].lower()
+    assert plan["tp2_reference"] == 130.0
+    assert plan["tp2_upside_pct"] == 30.0
+    assert plan["tp3_reference"] == 150.0
+    assert plan["tp3_upside_pct"] == 50.0
+    assert plan["tp100_reference"] == 200.0
+    assert "not calibrated probabilities" in plan["confidence_note"]
+
+
+def test_breakout_classifier_distinguishes_approaching_confirmed_and_retest():
+    approaching = MODULE.assess_breakout(99.0, 100.0, 99.5, 1.3, 0.4, 1.2, 1.0, 1.0)
+    assert approaching["state"] == "approaching"
+    assert approaching["score"] > 0
+    confirmed = MODULE.assess_breakout(101.0, 100.0, 100.0, 2.0, 1.0, 2.0, 1.0, 1.0)
+    assert confirmed["state"] == "confirmed"
+    retest = MODULE.assess_breakout(100.5, 100.0, 100.2, 1.0, -0.2, 1.0, 1.0, 1.0)
+    assert retest["state"] == "retest_watch"
 
 
 
@@ -237,10 +255,11 @@ def test_early_watch_alerts_apply_quality_vetoes():
 
 def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_statuses():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert 'f"{score}/44 HAM PUAN"' in source
-    assert "Olasılık veya %20–30 hedef tahmini DEĞİL" in source
-    assert "NOT_ISSUED_INSUFFICIENT_ROOM" in source
-    assert "NOT_ISSUED_INSUFFICIENT_CONFIRMATION_OR_ROOM" in source
+    assert 'f"{score}/44 ERKEN İZLEME"' in source
+    assert "Puan olasılık değildir" in source
+    assert "SCENARIO_PLUS_20_ROOM_SUPPORTED" in source
+    assert "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE" in source
+    assert "KIRILIM YAKIN" in source
     assert "float(value)/float(price)-1" in source
 
 
