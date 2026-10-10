@@ -13,7 +13,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout spot repository
         uses: actions/checkout@v4
@@ -24,20 +24,18 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Verify quality universe snapshot
-        run: |
-          test -s reports/spot_quality_universe.csv || {
-            echo "Missing quality universe CSV. Run the quality screen and commit its generated CSV to reports first."
-            exit 1
-          }
+      - name: Refresh liquidity universe and sample history
+        run: python scripts/quality_screen.py
       - name: Run read-only technical scan
         run: python scripts/early_radar_scan.py
-      - name: Upload report
+      - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: spot-early-radar-report
           path: |
+            reports/spot_quality_report.json
+            reports/spot_quality_universe.csv
             reports/early_radar_report.json
             reports/early_radar_candidates.csv
           if-no-files-found: warn
