@@ -61,7 +61,21 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add config/telegram_alert_state.json
             git commit -m "Update spot radar Telegram alert state"
-            git push
+            # Direct maintenance commits can land while this scan is running.
+            # Rebase the state commit on the newest main before pushing.
+            for attempt in 1 2 3; do
+              git fetch origin main
+              if git rebase origin/main; then
+                if git push origin HEAD:main; then
+                  exit 0
+                fi
+              else
+                git rebase --abort || true
+              fi
+              sleep $((attempt * 2))
+            done
+            echo "Could not persist alert state after 3 attempts." >&2
+            exit 1
           fi
       - name: Upload live-monitor reports
         if: always()
