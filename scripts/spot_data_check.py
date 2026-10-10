@@ -6,7 +6,6 @@ It intentionally probes a small number of spot pairs first.
 from __future__ import annotations
 
 import json
-import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -111,14 +110,19 @@ def main() -> int:
                         frame["timestamp"].astype("int64") + timeframe_ms <= now_ms
                     ]
                     closed_count = len(last_closed_idx)
+                    if closed_count == 0:
+                        raise RuntimeError("No fully closed candles available")
+                    closed_frame = frame.loc[last_closed_idx]
+                    latest_closed = closed_frame.iloc[-1]
 
                     timeframe_report = {
                         "rows_received": int(len(frame)),
                         "closed_candles": int(closed_count),
                         "first_candle_utc": utc_iso(int(frame.iloc[0]["timestamp"])),
-                        "last_candle_open_utc": utc_iso(last_open_ms),
-                        "latest_close": float(frame.iloc[-1]["close"]),
-                        "latest_volume": float(frame.iloc[-1]["volume"]),
+                        "latest_closed_candle_open_utc": utc_iso(int(latest_closed["timestamp"])),
+                        "latest_received_candle_open_utc": utc_iso(last_open_ms),
+                        "latest_closed_close": float(latest_closed["close"]),
+                        "latest_closed_volume": float(latest_closed["volume"]),
                         "missing_or_invalid_values": int(
                             frame[["open", "high", "low", "close", "volume"]]
                             .isna().sum().sum()
@@ -127,7 +131,7 @@ def main() -> int:
                     symbol_report[timeframe] = timeframe_report
                     print(
                         f"OK {symbol} {timeframe}: rows={len(frame)}, "
-                        f"closed={closed_count}, last_close={timeframe_report['latest_close']}"
+                        f"closed={closed_count}, latest_closed_close={timeframe_report['latest_closed_close']}"
                     )
                 except Exception as exc:  # keep one pair/timeframe failure from aborting the whole report
                     symbol_report[timeframe] = {"error": f"{type(exc).__name__}: {exc}"}
