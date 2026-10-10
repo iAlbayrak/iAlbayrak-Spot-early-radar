@@ -34,6 +34,25 @@ def test_regime_has_valid_state():
     assert "last_closed_utc" in result
 
 
+def test_rsi_handles_zero_loss_and_flat_series():
+    rising = sample_frame(80, slope=0.5)
+    rising["close"] = 100 + np.arange(80) * 0.5
+    rising["open"] = rising["close"] - 0.1
+    rising["high"] = rising["close"] + 0.2
+    rising["low"] = rising["close"] - 0.2
+    assert MODULE.features(rising).iloc[-1]["rsi"] == 100
+
+    flat = sample_frame(80, slope=0.0)
+    flat[["open", "high", "low", "close"]] = 100.0
+    assert MODULE.features(flat).iloc[-1]["rsi"] == 50
+
+
+def test_score_rewards_early_relative_strength_and_compression_points():
+    baseline = MODULE.calculate_score(20, 7, 5, 0)
+    early = MODULE.calculate_score(20, 7, 11, 0)
+    assert early > baseline
+
+
 def test_short_history_is_explicitly_unknown():
     result = MODULE.regime(sample_frame(30))
     assert result["state"] == "unknown"
