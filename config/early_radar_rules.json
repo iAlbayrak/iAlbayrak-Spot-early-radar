@@ -61,6 +61,5 @@
   "fundamentals_integrated": false,
   "backtest_history_days": 1095,
   "early_watch_min_score": 36,
-  "early_watch_alert_max_per_scan": 2,
   "early_watch_score_max_raw": 44
 }
