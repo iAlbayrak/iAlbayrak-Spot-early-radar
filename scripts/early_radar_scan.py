@@ -154,12 +154,16 @@ def assess_breakout(price, resistance, prior_high, volume_ratio, return_1h, retu
                 "confirmed": False, "approaching": False, "retest": False,
                 "reasons": ["breakout_data_incomplete"]}
     distance = (float(resistance) / float(price) - 1.0) * 100.0
-    confirmed = bool(price > resistance and volume_ratio >= 1.5 and return_1h > 0)
+    confirmed_raw = bool(price > resistance and volume_ratio >= 1.5 and return_1h > 0)
+    confirmed_extended = bool(confirmed_raw and distance < -3.0)
+    confirmed = bool(confirmed_raw and not confirmed_extended)
     approaching = bool(0 <= distance <= 2.0 and volume_ratio >= 1.0 and return_1h >= -0.5
                        and (not ok(upper_wick_pct) or upper_wick_pct <= 3.0))
     retest = bool(-1.5 <= distance < 0 and volume_ratio >= 0.8 and return_1h >= -1.0
                   and (not ok(return_4h) or return_4h > -5.0))
-    if confirmed:
+    if confirmed_extended:
+        state, score, reasons = "confirmed_extended", 0, ["breakout_confirmed_but_price_extended_over_3pct_above_resistance"]
+    elif confirmed:
         state, score, reasons = "confirmed", 5, ["breakout_confirmed_closed_candle_volume"]
     elif approaching:
         state, score, reasons = "approaching", 5, ["resistance_within_2pct_volume_support"]
@@ -323,6 +327,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     elif breakout_state == "retest_watch": reasons.append("breakout-level retest watch: price holding near prior resistance")
     reasons.extend(breakout.get("reasons", []))
     volume=0; flags=[]
+    if breakout_state == "confirmed_extended":
+        flags.append("extended_move")
+        reasons.append("Breakout confirmed but price is already >3% above resistance; avoid chasing, wait for retest")
     obv_metrics=obv_flow_metrics(h, 20)
     obv_accumulation_watch=obv_metrics["obv_accumulation_watch"]
     obv_points=3 if obv_accumulation_watch else 0
