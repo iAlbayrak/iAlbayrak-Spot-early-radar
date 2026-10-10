@@ -1,17 +1,38 @@
 # Spot Early Radar
 
-Independent spot-market research project for detecting early bullish reversals and potentially large upside moves.
+Spot-only early-move research radar designed to find coins with a technically plausible +20% or greater upside scenario and produce a complete analysis card.
 
 ## Scope
 - Spot markets only; no futures, leverage, or order execution.
 - Start with public market data. No API keys are required for the first data checks.
 - Keep this repository, its workflow, logs, Telegram bot, and alert channel separate from any futures project.
-- Scores are research rankings, not probability guarantees or instructions to buy.
+- Scores are research rankings, not calibrated probabilities or instructions to buy.
+- Market-cap rank is not a direct score bonus or penalty; a lower-ranked coin can score highly if its setup and upside evidence are strong.
+- The scanner never places orders. Alerts are analysis candidates, not automatic buy commands.
 
 ## Current milestone
 1. Validate public spot-market data access.
 2. Save a compact market-data health report as a GitHub Actions artifact.
 3. Define reproducible technical features and backtests before enabling Telegram alerts.
+
+
+## Spot +20% analysis objective
+
+The live radar uses a **70/100 initial main-score gate** and requires a plausible +20% spot upside scenario plus breakout readiness. This is an initial research threshold, not a validated success probability. The scan considers breakout approaching, confirmed breakout, and breakout retest states using closed 1h candles; the report includes distance to resistance, volume confirmation and state-specific reasons.
+
+- TP1 is the +20% scenario from the last closed price. If detected higher-timeframe resistance materially blocks that path or the entry is already extended, the scanner does not treat it as a qualified +20% candidate.
+- TP2 (+30%) and TP3 (+50%) are conditional extensions and are shown only when breakout/structure conditions support them. +100% is an extreme scenario, not a forecast.
+- Candidate score, early-watch score, and risk penalty are separate measures. None is a probability until point-in-time historical calibration proves otherwise.
+- Telegram can send both main candidates and early breakout-watch candidates; both must pass the +20% scenario and breakout-readiness checks. Alerts are deduplicated by symbol and meaningful score upgrades.
+- No market-cap rank bonus/penalty is applied.
+
+## Technical analysis coverage
+
+The scanner currently calculates multi-timeframe trend/EMA/RSI, ATR, relative volume, relative strength vs BTC, OBV-style signed-volume flow (an OHLCV proxy, not true CVD), range compression, support/resistance, breakout/retest readiness, Fibonacci retracement proximity, a Parabolic SAR estimate, basic bullish candlestick patterns, and heuristic head-and-shoulders / inverse head-and-shoulders states. These pattern detectors are deliberately conservative heuristics and need validation against chart-labelled data.
+
+## Explicitly incomplete analysis layers
+
+Verified news, tokenomics, supply/unlocks, holder concentration, on-chain flows, and the user's exact "Libra" indicator definition are **not yet integrated**. The report must label these as unknown/not integrated; they must not silently add positive points. An indicator is only considered integrated when it has a defined formula/source, code, regression tests and historical evaluation. Fundamental/news integration and a point-in-time backtest of the actual combined radar score remain required milestones before interpreting 80/90+ as stronger empirical odds.
 
 ## Initial data policy
 - MEXC public spot OHLCV is the first validation source because the GitHub-hosted runner received HTTP 451 from Binance. Binance can be reconsidered as a market source later if accessible from the runner.
