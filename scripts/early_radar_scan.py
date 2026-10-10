@@ -36,6 +36,9 @@ def features(d):
     d["volavg"]=d.volume.rolling(20,min_periods=10).mean()
     d["vr"]=d.volume/d.volavg.replace(0,float("nan"))
     d["priorhigh"]=d.high.shift(1).rolling(20,min_periods=10).max()
+    d["priorlow"]=d.low.shift(1).rolling(20,min_periods=10).min()
+    d["range_pct"]=(d.high.rolling(20,min_periods=10).max()-d.low.rolling(20,min_periods=10).min())/c.replace(0,float("nan"))*100
+    d["range_pct_prev"]=d["range_pct"].shift(10)
     d["upperwick"]=(d.high-pd.concat([d.open,c],axis=1).max(axis=1))/d.open.replace(0,float("nan"))*100
     return d
 
@@ -48,7 +51,7 @@ def regime(d):
 
 def analyse(symbol,fs,ticker,qclass,regimes):
     h=features(fs["1h"]); f=features(fs["4h"]); day=features(fs["1d"])
-    x,y,z=h.iloc[-1],f.iloc[-1],day.iloc[-1]; price=float(x.close)
+    x,y=h.iloc[-1],f.iloc[-1]; z=day.iloc[-1] if len(day) else None; price=float(x.close)
     atr=float(x.atr) if ok(x.atr) and x.atr>0 else price*.03
     if price<=0: raise ValueError("invalid close")
     support=float(h.low.tail(48).min()); resistance=float(h.high.tail(48).max())
@@ -60,10 +63,12 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     spread=None
     if ok(ticker.get("bid")) and ok(ticker.get("ask")) and ticker["bid"]>0 and ticker["ask"]>=ticker["bid"]:
         spread=(ticker["ask"]-ticker["bid"])/((ticker["ask"]+ticker["bid"])/2)*100
-    structure=0; reasons=[]
+    structure=0; reasons=[]; flags_daily_unknown=False
     if x.close>x.ema20>x.ema50: structure+=8; reasons.append("1h EMA20>EMA50")
     if y.close>y.ema20>y.ema50: structure+=9; reasons.append("4h trend bullish")
-    if z.close>z.ema20: structure+=5; reasons.append("daily close above EMA20")
+    if z is not None and len(day)>=55 and z.close>z.ema20: structure+=5; reasons.append("daily close above EMA20")
+    elif z is None or len(day)<55: flags_daily_unknown=True
+    else: flags_daily_unknown=False
     if 45<=rsi<=68: structure+=3; reasons.append("RSI supportive")
     if ok(x.priorhigh) and price>=x.priorhigh*.985 and price<=x.priorhigh*1.025: structure+=5; reasons.append("near 20-bar breakout")
     volume=0; flags=[]
@@ -86,7 +91,29 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if btc.get("4h",{}).get("state")=="bearish": regime_score-=5; flags.append("btc_4h_bearish")
     if btc.get("1d",{}).get("state")=="bearish": regime_score-=3; flags.append("btc_daily_bearish")
     regime_score=max(0,min(10,regime_score))
-    score=round(max(0,min(100,(structure+volume+entry+regime_score)/65*100)),1)
+    # Relative strength is measured against BTC using matched closed-candle horizons.
+    rel={}
+    for tf,df,benchmark_key,steps in [("1h",h,"1h",1),("4h",h,"4h",4),("1d",h,"1d",24)]:
+        n=steps
+        if len(df)>n and len(df)>=n+1:
+            coin_ret=(float(df.iloc[-1].close)/float(df.iloc[-1-n].close)-1)*100
+            bstate=regimes.get("BTC/USDT",{}).get(benchmark_key,{})
+            # Benchmark return is calculated in main and stored separately where possible.
+            btc_ret=bstate.get("return_pct")
+            rel[tf]=round(coin_ret-float(btc_ret),3) if ok(btc_ret) else None
+        else: rel[tf]=None
+    if rel.get("4h") is not None and rel["4h"]>2:
+        reasons.append("4h relative strength vs BTC")
+    elif rel.get("4h") is not None and rel["4h"] < -3:
+        flags.append("underperforming_btc_4h")
+    # Range contraction can be an early watch clue, never a standalone bullish signal.
+    compression=False
+    if ok(x.range_pct) and ok(x.range_pct_prev) and x.range_pct_prev>0:
+        compression=float(x.range_pct)<=float(x.range_pct_prev)*0.75
+    if compression: reasons.append("20h range compression: possible coil, needs breakout confirmation")
+    raw=structure+volume+entry+regime_score
+    score=round(max(0,min(100,raw/65*100)),1)
+    if flags_daily_unknown: flags.append("daily_trend_unknown_short_history")
     stoplo=max(0,price-1.5*atr); stophi=max(0,price-atr)
     invalid=max(0,min(support-.25*atr,stophi))
     risk=max(atr,price-invalid)
@@ -95,6 +122,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     eligible=score>=RULES["candidate_min_score"] and not blocked
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"btc_eth_regime":regime_score},
+      "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
       "rsi_1h":round(rsi,2),"relative_volume_20h":round(vr,2) if ok(vr) else None,"return_1h_pct":round(ret1,2),"return_4h_pct":round(ret4,2),
       "atr_1h_pct":round(atr/price*100,2),"support_recent_48h":support,"resistance_recent_48h":resistance,
@@ -119,15 +147,24 @@ def main():
         for s in ["BTC/USDT","ETH/USDT"]:
             regimes[s]={}
             for tf in TFS:
-                try: regimes[s][tf]=regime(candles(ex,s,tf,RULES["ohlcv_limit"]))
+                try:
+                    frame=candles(ex,s,tf,RULES["ohlcv_limit"])
+                    regimes[s][tf]=regime(frame)
+                    if len(frame)>1:
+                        regimes[s][tf]["return_pct"]=round((float(frame.iloc[-1].close)/float(frame.iloc[-2].close)-1)*100,4)
                 except Exception as e: regimes[s][tf]={"state":"unknown","error":str(e)}; errors.append({"symbol":s,"timeframe":tf,"error":str(e)})
         selected=[r for r in rows if r.get("symbol") in markets and r.get("symbol") in tickers and r.get("symbol") not in ("BTC/USDT","ETH/USDT")][:int(RULES["max_symbols"])]
         for i,row in enumerate(selected,1):
             s=row["symbol"]
             try:
                 fs={tf:candles(ex,s,tf,RULES["ohlcv_limit"]) for tf in TFS}
-                if any(len(fs[tf])<RULES["minimum_closed_candles"][tf] for tf in TFS):
-                    errors.append({"symbol":s,"timeframe":"all","error":"insufficient_closed_candle_history"}); continue
+                minimums=RULES["minimum_closed_candles"]
+                # Do not discard every newer listing just because daily history is short.
+                # 1h/4h must support structure analysis; daily trend is marked unknown if short.
+                if len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"] or len(fs["1d"])<minimums["1d"]:
+                    errors.append({"symbol":s,"timeframe":"all","error":"insufficient_history_minimums",
+                      "closed_candles":{tf:len(fs[tf]) for tf in TFS}})
+                    continue
                 results.append(analyse(s,fs,tickers[s],row.get("quality_class","unknown"),regimes))
             except Exception as e: errors.append({"symbol":s,"timeframe":"all","error":f"{type(e).__name__}: {e}"})
             if i%10==0 or i==len(selected): print(f"SCAN_PROGRESS={i}/{len(selected)}")
@@ -137,18 +174,22 @@ def main():
         try: ex.close()
         except Exception: pass
     results.sort(key=lambda r:(r["status"]=="watch_candidate",r["score"]),reverse=True)
+    # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
+    watchlist=results[:int(RULES.get("research_watchlist_size",20))]
     REPORTS.mkdir(parents=True,exist_ok=True)
     report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":SETTINGS["exchange"],
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
+      "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
       "regimes":regimes,"errors_count":len(errors),"trading_enabled":False,"telegram_enabled":False,
-      "scoring_note":"Initial unvalidated heuristic ranking, not probability-calibrated. Fundamental/news analysis and historical backtesting are not yet integrated.",
+      "scoring_note":"Initial unvalidated heuristic ranking, not probability-calibrated. Research watchlist is not a buy list. Fundamental/news analysis and historical backtesting are not yet integrated.",
       "candidates":results,"errors":errors}
     (REPORTS/"early_radar_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     fields=list(results[0].keys()) if results else ["symbol","score","status","risk_flags"]
     with (REPORTS/"early_radar_candidates.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(results)
     print(f"SYMBOLS_SCANNED={len(results)}"); print(f"WATCH_CANDIDATES={report['candidate_count']}")
-    print(f"ERROR_COUNT={len(errors)}"); print("TRADING_ENABLED=false"); print("TELEGRAM_ENABLED=false")
+    print(f"ERROR_COUNT={len(errors)}"); print(f"RESEARCH_WATCHLIST={len(watchlist)}")
+    print("TRADING_ENABLED=false"); print("TELEGRAM_ENABLED=false")
     print("REPORTS=reports/early_radar_report.json,reports/early_radar_candidates.csv")
     return 0 if results else 1
 if __name__=="__main__": raise SystemExit(main())
