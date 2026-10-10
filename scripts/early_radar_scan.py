@@ -54,7 +54,97 @@ def features(d):
 
 def calculate_score(structure, volume, entry, regime_score):
     """Normalize bounded setup points; bearish benchmark context may subtract points."""
-    return round(max(0, min(100, (structure + volume + entry + regime_score) / 90 * 100)), 1)
+    return round(max(0, min(100, (structure + volume + entry + regime_score) / 95 * 100)), 1)
+
+
+def technical_pattern_assessment(frame):
+    """Conservative point-in-time pattern hints: Fibonacci, Parabolic SAR, candles and H&S pivots."""
+    if frame is None or len(frame) < 60:
+        return {"points": 0, "fibonacci_near": None, "parabolic_sar": None,
+                "sar_state": "unknown", "candlestick_patterns": [],
+                "head_shoulders_state": "unknown", "inverse_head_shoulders_state": "unknown",
+                "reasons": ["technical_pattern_history_insufficient"]}
+    d = frame.tail(120).reset_index(drop=True).copy()
+    close = d.close.astype(float).to_list()
+    high = d.high.astype(float).to_list()
+    low = d.low.astype(float).to_list()
+    opn = d.open.astype(float).to_list()
+    n = len(d)
+    price = close[-1]
+    swing_high, swing_low = max(high[-96:]), min(low[-96:])
+    span = swing_high - swing_low
+    fib_levels = {str(r): swing_high - span*r for r in (0.382, 0.5, 0.618)} if span > 0 else {}
+    fibonacci_near = min(fib_levels, key=lambda key: abs(price-fib_levels[key])/price) if fib_levels else None
+    fib_distance_pct = abs(price-fib_levels[fibonacci_near])/price*100 if fibonacci_near else None
+    fib_support = bool(fib_distance_pct is not None and fib_distance_pct <= 1.5 and price >= opn[-1])
+
+    # Classic Parabolic SAR recurrence with acceleration-factor limits and prior-bar clamps.
+    bull = close[1] >= close[0]
+    sar = low[0] if bull else high[0]
+    ep = high[0] if bull else low[0]
+    af, max_af = 0.02, 0.20
+    for i in range(1, n):
+        candidate = sar + af*(ep-sar)
+        if bull:
+            candidate = min(candidate, low[i-1], low[i-2] if i >= 2 else low[i-1])
+            if low[i] < candidate:
+                bull, candidate, ep, af = False, ep, low[i], 0.02
+            elif high[i] > ep:
+                ep, af = high[i], min(max_af, af+0.02)
+        else:
+            candidate = max(candidate, high[i-1], high[i-2] if i >= 2 else high[i-1])
+            if high[i] > candidate:
+                bull, candidate, ep, af = True, ep, high[i], 0.02
+            elif low[i] < ep:
+                ep, af = low[i], min(max_af, af+0.02)
+        sar = candidate
+
+    body = abs(close[-1]-opn[-1])
+    lower_wick = min(opn[-1], close[-1])-low[-1]
+    upper_wick = high[-1]-max(opn[-1], close[-1])
+    patterns = []
+    if close[-2] < opn[-2] and close[-1] > opn[-1] and opn[-1] <= close[-2] and close[-1] >= opn[-2]:
+        patterns.append("bullish_engulfing")
+    if body > 0 and lower_wick >= 2*body and upper_wick <= 1.2*body and close[-1] >= opn[-1]:
+        patterns.append("hammer")
+    if body == 0 and lower_wick > 0 and upper_wick == 0:
+        patterns.append("doji_lower_rejection")
+
+    # Pivot-pattern hints are intentionally strict and descriptive, not trade triggers.
+    peaks = [i for i in range(2, n-2) if high[i] > max(high[i-2:i]) and high[i] >= max(high[i+1:i+3])]
+    troughs = [i for i in range(2, n-2) if low[i] < min(low[i-2:i]) and low[i] <= min(low[i+1:i+3])]
+    hs_state, ihs_state = "not_detected", "not_detected"
+    if len(peaks) >= 3:
+        p1, p2, p3 = peaks[-3:]
+        shoulders_close = abs(high[p1]-high[p3])/max(high[p1], high[p3]) <= 0.04
+        head_higher = high[p2] >= max(high[p1], high[p3])*1.02
+        between = [low[i] for i in troughs if p1 < i < p3]
+        neckline = sum(between)/len(between) if len(between) >= 2 else None
+        if shoulders_close and head_higher:
+            hs_state = "breakdown_confirmed" if neckline is not None and price < neckline else "forming"
+    if len(troughs) >= 3:
+        p1, p2, p3 = troughs[-3:]
+        shoulders_close = abs(low[p1]-low[p3])/max(abs(low[p1]), abs(low[p3]), 1e-12) <= 0.04
+        head_lower = low[p2] <= min(low[p1], low[p3])*0.98
+        between = [high[i] for i in peaks if p1 < i < p3]
+        neckline = sum(between)/len(between) if len(between) >= 2 else None
+        if shoulders_close and head_lower:
+            ihs_state = "breakout_confirmed" if neckline is not None and price > neckline else "forming"
+
+    sar_state = "bullish" if price > sar else "bearish"
+    points = int(fib_support) + int(sar_state == "bullish") + int(bool(patterns)) + (2 if ihs_state == "breakout_confirmed" else 0)
+    reasons = []
+    if fib_support: reasons.append("price_reacting_at_fibonacci_retracement")
+    if sar_state == "bullish": reasons.append("parabolic_sar_bullish")
+    if patterns: reasons.append("bullish_candlestick:" + ",".join(patterns))
+    if ihs_state == "breakout_confirmed": reasons.append("inverse_head_shoulders_neckline_breakout")
+    if hs_state == "breakdown_confirmed": reasons.append("head_shoulders_neckline_breakdown_risk")
+    return {"points": points, "fibonacci_near": fibonacci_near,
+            "fibonacci_levels": {k: round(v, 12) for k, v in fib_levels.items()},
+            "fibonacci_distance_pct": round(fib_distance_pct, 2) if fib_distance_pct is not None else None,
+            "parabolic_sar": round(sar, 12), "sar_state": sar_state,
+            "candlestick_patterns": patterns, "head_shoulders_state": hs_state,
+            "inverse_head_shoulders_state": ihs_state, "reasons": reasons}
 
 
 def assess_breakout(price, resistance, prior_high, volume_ratio, return_1h, return_4h, atr, upper_wick_pct):
@@ -215,6 +305,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     breakout_confirmed=bool(price>resistance and ok(x.vr) and float(x.vr)>=1.5 and ret1>0)
     breakout=assess_breakout(price, resistance, float(x.priorhigh) if ok(x.priorhigh) else None, vr, ret1, ret4, atr, float(x.upperwick) if ok(x.upperwick) else None)
     breakout_state=breakout["state"]
+    patterns=technical_pattern_assessment(h)
     spread=None
     if ok(ticker.get("bid")) and ok(ticker.get("ask")) and ticker["bid"]>0 and ticker["ask"]>=ticker["bid"]:
         spread=(ticker["ask"]-ticker["bid"])/((ticker["ask"]+ticker["bid"])/2)*100
@@ -288,7 +379,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     )
     reasons.extend(early_reasons)
     early_setup_points += obv_points
-    entry += int(breakout.get("score", 0))
+    entry += int(breakout.get("score", 0)) + int(patterns.get("points", 0))
+    if patterns.get("head_shoulders_state") == "breakdown_confirmed":
+        entry=max(0, entry-3)
+        flags.append("head_shoulders_breakdown_risk")
+    reasons.extend(patterns.get("reasons", []))
     score=calculate_score(structure,volume,entry+early_setup_points,regime_score)
     # Separate raw setup potential from benchmark context so a strong coin setup
     # is not confused with a favourable overall market regime.
@@ -349,6 +444,12 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "breakout_confirmed":breakout_confirmed,"breakout_state":breakout_state,"breakout_score":breakout.get("score",0),
       "breakout_distance_to_resistance_pct":breakout.get("distance_to_resistance_pct"),"breakout_reasons":"; ".join(breakout.get("reasons",[])),
       "target_20_potential_eligible":tp_plan.get("target_20_potential_eligible",False),
+      "technical_pattern_points":patterns.get("points",0),"fibonacci_near":patterns.get("fibonacci_near"),
+      "fibonacci_levels":patterns.get("fibonacci_levels",{}),"fibonacci_distance_pct":patterns.get("fibonacci_distance_pct"),
+      "parabolic_sar":patterns.get("parabolic_sar"),"parabolic_sar_state":patterns.get("sar_state"),
+      "candlestick_patterns":"; ".join(patterns.get("candlestick_patterns",[])),
+      "head_shoulders_state":patterns.get("head_shoulders_state"),
+      "inverse_head_shoulders_state":patterns.get("inverse_head_shoulders_state"),
       "early_watch_score":early_watch["early_watch_score"],
       "early_watch_candidate":early_watch["early_watch_candidate"],
       "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
