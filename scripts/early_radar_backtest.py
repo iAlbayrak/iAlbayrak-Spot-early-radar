@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import random
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -62,6 +63,29 @@ def add_features(frame: pd.DataFrame) -> pd.DataFrame:
         for row in d.itertuples()
     ]
     return d
+
+
+
+def fetch_paginated_ohlcv(exchange, symbol, timeframe, days, limit=1000):
+    """Fetch bounded historical candles by since-pagination, deduplicate and sort."""
+    timeframe_ms = int(exchange.parse_timeframe(timeframe) * 1000)
+    end_ms = int(exchange.milliseconds())
+    since = end_ms - int(days) * 24 * 60 * 60 * 1000
+    rows = []
+    cursor = since
+    max_pages = max(1, math.ceil(days * 24 * 60 * 60 * 1000 / timeframe_ms / limit) + 2)
+    for _ in range(max_pages):
+        batch = exchange.fetch_ohlcv(symbol, timeframe=timeframe, since=cursor, limit=limit)
+        if not batch:
+            break
+        rows.extend(batch)
+        newest = max(int(row[0]) for row in batch)
+        next_cursor = newest + timeframe_ms
+        if next_cursor <= cursor or newest + timeframe_ms >= end_ms or len(batch) < 2:
+            break
+        cursor = next_cursor
+    unique = {int(row[0]): row for row in rows}
+    return [unique[key] for key in sorted(unique) if key + timeframe_ms <= end_ms]
 
 
 def evaluate_signal(d: pd.DataFrame, i: int, horizons: dict[str, int], fee_pct: float, slippage_pct: float):
@@ -236,10 +260,13 @@ def main():
         slippage_pct = float(RULES.get("backtest_slippage_pct_per_side", 0.1))
         min_gap = int(RULES.get("backtest_min_signal_gap_bars", 24))
         lookback = int(RULES.get("backtest_ohlcv_limit", 1000))
+        history_days = int(RULES.get("backtest_history_days", 1095))
+        random_baseline_rows = []
+        rng = random.Random(20261010)
         for n, item in enumerate(selected, 1):
             symbol = item["symbol"]
             try:
-                raw = ex.fetch_ohlcv(symbol, timeframe="1h", limit=lookback)
+                raw = fetch_paginated_ohlcv(ex, symbol, "1h", history_days, limit=lookback)
                 if not raw or len(raw) < 250:
                     errors.append({"symbol": symbol, "error": "insufficient_1h_history", "candles": len(raw or [])})
                     continue
@@ -251,6 +278,24 @@ def main():
                 d = d.dropna().drop_duplicates("ts").sort_values("ts").reset_index(drop=True)
                 d = add_features(d)
                 indices = [int(i) for i in np.flatnonzero(d["signal"].fillna(False).to_numpy())]
+                # Matched-count random-entry baseline, spaced and with complete 7d horizon.
+                max_horizon = max(horizons.values())
+                eligible_random = list(range(200, max(200, len(d) - max_horizon - 1)))
+                rng.shuffle(eligible_random)
+                random_kept = []
+                for candidate_i in eligible_random:
+                    if all(abs(candidate_i - prev) >= min_gap for prev in random_kept):
+                        random_kept.append(candidate_i)
+                    if len(random_kept) >= len(indices):
+                        break
+                for random_i in sorted(random_kept):
+                    for row in evaluate_signal(d, random_i, horizons, fee_pct, slippage_pct):
+                        row.update({
+                            "symbol": symbol,
+                            "signal_time_utc": datetime.fromtimestamp(int(d.iloc[random_i]["ts"]) / 1000, tz=timezone.utc).isoformat(),
+                            "baseline_type": "matched_count_random_entry",
+                        })
+                        random_baseline_rows.append(row)
                 kept, last_i = [], -min_gap
                 for i in indices:
                     # Avoid treating a cluster of adjacent signal bars as independent events.
@@ -305,6 +350,12 @@ def main():
         "train_boundary_purged_rows": sum(bool(r.get("split_purged")) for r in signal_rows),
         "cost_sensitivity_assumptions": "Reports mean/positive net close returns under 0.1% fee per side and 0.1%, 0.3%, 0.5%, 1.0% slippage per side; these are scenarios, not measured fills.",
         "metrics": metrics,
+        "random_entry_baseline": {
+            horizon: summarize([row for row in random_baseline_rows if row["horizon"] == horizon])
+            for horizon in ["6h", "24h", "3d", "7d"]
+        },
+        "random_entry_baseline_events": len({(r["symbol"], r["signal_time_utc"]) for r in random_baseline_rows}),
+        "historical_coverage_days_requested": history_days,
         "errors_count": len(errors),
         "errors": errors,
         "signals": signal_rows,
