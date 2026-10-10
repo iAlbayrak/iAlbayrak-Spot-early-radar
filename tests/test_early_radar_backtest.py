@@ -46,3 +46,11 @@ def test_summary_handles_empty_sample():
 
 
 import pytest
+
+
+def test_backtest_volume_baseline_excludes_current_spike():
+    d = frame(50)
+    d.loc[49, "volume"] = 100_000
+    result = BT.add_features(d)
+    assert result.loc[49, "vol_avg"] == pytest.approx(d.volume.iloc[29:49].mean())
+    assert result.loc[49, "rel_volume"] > 50
