@@ -163,6 +163,18 @@ def evaluate_signal(d: pd.DataFrame, i: int, horizons: dict[str, int], fee_pct: 
     return rows
 
 
+def realized_gross_return(row):
+    """Return gross exit return for stop/target events; tolerate older summary fixtures."""
+    entry = row.get("entry_price_next_open")
+    if valid(entry) and float(entry) > 0:
+        outcome = row.get("target_stop_outcome")
+        if outcome == "target" and valid(row.get("target_price_2r")):
+            return (float(row["target_price_2r"]) / float(entry) - 1) * 100
+        if outcome in {"stop", "stop_first_ambiguous"} and valid(row.get("stop_price_atr_1_5")):
+            return (float(row["stop_price_atr_1_5"]) / float(entry) - 1) * 100
+    return float(row.get("raw_close_return_pct", row.get("estimated_net_close_return_pct", 0.0)))
+
+
 def summarize(rows: list[dict]) -> dict:
     if not rows:
         return {"n": 0, "complete_horizon_n": 0}
@@ -193,20 +205,12 @@ def summarize(rows: list[dict]) -> dict:
         "stop_target_cost_sensitivity": {
             f"slippage_{slip:.1f}pct_per_side": {
                 "mean_net_realized_return_pct": round(float(np.mean([
-                    (float(r["target_price_2r"]) / float(r["entry_price_next_open"]) - 1) * 100
-                    if r["target_stop_outcome"] == "target"
-                    else (float(r["stop_price_atr_1_5"]) / float(r["entry_price_next_open"]) - 1) * 100
-                    if r["target_stop_outcome"] in {"stop", "stop_first_ambiguous"}
-                    else float(r["raw_close_return_pct"])
+                    realized_gross_return(r)
                     ) - 2 * (float(RULES.get("backtest_fee_pct_per_side", 0.1)) + slip)
                     for r in complete
                 ])), 4),
                 "positive_net_realized_return_pct": round(100 * float(np.mean([
-                    ((float(r["target_price_2r"]) / float(r["entry_price_next_open"]) - 1) * 100
-                     if r["target_stop_outcome"] == "target"
-                     else (float(r["stop_price_atr_1_5"]) / float(r["entry_price_next_open"]) - 1) * 100
-                     if r["target_stop_outcome"] in {"stop", "stop_first_ambiguous"}
-                     else float(r["raw_close_return_pct"])) - 2 * (float(RULES.get("backtest_fee_pct_per_side", 0.1)) + slip)) > 0
+                    realized_gross_return(r) - 2 * (float(RULES.get("backtest_fee_pct_per_side", 0.1)) + slip)) > 0
                     for r in complete
                 ])), 2)
             } for slip in (0.1, 0.3, 0.5, 1.0)
