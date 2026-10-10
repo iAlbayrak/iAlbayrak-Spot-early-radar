@@ -44,8 +44,8 @@ def main() -> int:
         return 0
     if test_mode:
         send_message(token, chat_id,
-                     "🧪 Spot Early Radar Telegram bağlantı testi başarılı.\n"
-                     "Bu kanal yalnızca spot araştırma uyarıları alır; otomatik alım-satım yoktur.")
+                     "🧪 SPOT EARLY RADAR\n"
+                     "Telegram bağlantısı başarılı ✓")
         print("TELEGRAM_TEST_SENT=true")
         return 0
 
@@ -88,24 +88,58 @@ def main() -> int:
             }
 
     if alerts:
-        lines = ["🔎 SPOT EARLY RADAR — ERKEN İZLEME", ""]
+        regimes = report.get("regimes", {})
+        def trend_label(symbol: str, tf: str) -> str:
+            state = regimes.get(symbol, {}).get(tf, {}).get("state", "unknown")
+            return {"bullish": "YUKARI", "bearish": "AŞAĞI", "mixed": "KARMA", "unknown": "BELİRSİZ"}.get(state, "BELİRSİZ")
+
+        sent = 0
         for row, reason in sorted(alerts, key=lambda item: item[0].get("early_watch_score", 0), reverse=True)[:12]:
-            symbol = row.get("symbol", "?")
+            symbol = str(row.get("symbol", "?"))
             score = row.get("early_watch_score", 0)
             price = row.get("price_last_closed_1h")
-            price_text = f"{price:.8g}" if isinstance(price, (int, float)) else "n/a"
-            why = row.get("early_watch_reasons") or "erken izleme puanı eşiği"
-            lines.append(f"• {symbol} | erken izleme puanı {score} | {reason}\n  Son kapanış: {price_text}\n  İşaretler: {why}")
+            def fmt(value, digits=8):
+                return f"{value:.{digits}g}" if isinstance(value, (int, float)) else "—"
+            def pct(value):
+                return f"{value:+.2f}%" if isinstance(value, (int, float)) else "—"
+            reasons = str(row.get("early_watch_reasons") or "").replace("range_compression", "Fiyat sıkışması").replace(
+                "positive_obv_style_flow_with_contained_price", "Pozitif hacim akışı").replace(
+                "multiweek_relative_strength", "Çok haftalık göreceli güç").replace(
+                "short_term_relative_strength", "Kısa vadeli göreceli güç").replace(
+                "volume_expansion_before_price_spike", "Fiyat sıçramadan hacim artışı").replace(
+                "price_near_1h_ema20", "1s EMA20 yakınında").replace(
+                "momentum_not_extreme", "Aşırı olmayan momentum").replace("; ", " · ")
+            entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
+            support, resistance = row.get("support_recent_48h"), row.get("resistance_recent_48h")
+            stop_low, stop_high = row.get("atr_stop_zone_low"), row.get("atr_stop_zone_high")
+            invalidation = row.get("structural_invalidation_reference")
+            volume_ratio = row.get("relative_volume_20h")
+            text = (
+                f"╭━━━━━━━━━━━━━━━━━━\n"
+                f"│ 🔎 {symbol}\n"
+                f"│ SPOT · ERKEN İZLEME   {score}/100\n"
+                f"├━━━━━━━━━━━━━━━━━━\n"
+                f"│ Son fiyat: {fmt(price)} USDT\n"
+                f"│ BTC 1s/4s: {trend_label('BTC/USDT','1h')} / {trend_label('BTC/USDT','4h')}\n"
+                f"│ ETH 1s/4s: {trend_label('ETH/USDT','1h')} / {trend_label('ETH/USDT','4h')}\n"
+                f"│ Hacim (20s ort.): {fmt(volume_ratio,4)}x\n"
+                f"│ 1s değişim: {pct(row.get('return_1h_pct'))}  ·  4s: {pct(row.get('return_4h_pct'))}\n"
+                f"├━━━━━━━━━━━━━━━━━━\n"
+                f"│ Takip aralığı: {fmt(entry_low)} – {fmt(entry_high)}\n"
+                f"│ Destek: {fmt(support)}\n"
+                f"│ Direnç: {fmt(resistance)}\n"
+                f"│ ATR stop bölgesi: {fmt(stop_low)} – {fmt(stop_high)}\n"
+                f"│ Yapı bozulma seviyesi: {fmt(invalidation)}\n"
+                f"├━━━━━━━━━━━━━━━━━━\n"
+                f"│ Sinyal nedenleri: {reasons or '—'}\n"
+                f"│ Durum: {reason}\n"
+                f"╰━━━━━━━━━━━━━━━━━━"
+            )
+            send_message(token, chat_id, text[:3900])
+            sent += 1
         if len(alerts) > 12:
-            lines.append(f"\n+ {len(alerts)-12} ek coin durum dosyasına kaydedildi; mesajda gösterilmedi.")
-        lines.extend([
-            "",
-            f"Tarama: {report.get('generated_at_utc', 'UTC zamanı bilinmiyor')}",
-            "Bu bir araştırma uyarısıdır; alım sinyali veya başarı olasılığı değildir.",
-            "Spot Early Radar otomatik emir vermez. Coini, likiditeyi ve grafiği manuel incele.",
-        ])
-        send_message(token, chat_id, "\n".join(lines)[:3900])
-        print(f"TELEGRAM_ALERTS_SENT={min(len(alerts), 12)}")
+            print(f"TELEGRAM_ALERTS_OMITTED={len(alerts)-12}")
+        print(f"TELEGRAM_ALERTS_SENT={sent}")
     else:
         print("TELEGRAM_ALERTS_SENT=0")
 
