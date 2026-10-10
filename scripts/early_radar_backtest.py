@@ -15,6 +15,9 @@ from pathlib import Path
 import ccxt
 import numpy as np
 import pandas as pd
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from early_radar_shared import base_momentum_signal
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = json.loads((ROOT / "config/settings.json").read_text(encoding="utf-8"))
@@ -53,15 +56,11 @@ def add_features(frame: pd.DataFrame) -> pd.DataFrame:
     d["rel_volume"] = d["volume"] / d["vol_avg"].replace(0, np.nan)
     # Prior resistance excludes the current candle to avoid look-ahead.
     d["prior_high"] = d["high"].shift(1).rolling(20, min_periods=20).max()
-    d["signal"] = (
-        (d["close"] > d["ema20"])
-        & (d["ema20"] > d["ema50"])
-        & d["rsi"].between(45, 68)
-        & (d["rel_volume"] >= 1.5)
-        & (d["close"] > d["open"])
-        & (d["close"] >= d["prior_high"] * 0.975)
-        & (d["close"] <= d["prior_high"] * 1.025)
-    )
+    d["signal"] = [
+        base_momentum_signal(row.close, row.ema20, row.ema50, row.rsi,
+                             row.rel_volume, row.open, row.prior_high)
+        for row in d.itertuples()
+    ]
     return d
 
 
