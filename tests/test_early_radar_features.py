@@ -138,3 +138,11 @@ def test_comment_is_short_and_only_mentions_material_cautions():
     assert "Fiyat kısa vadede uzamış" in comment
     assert "Direnç yakın" in comment
     assert len(comment.split(". ")) <= 2
+
+
+
+def test_scanner_candidate_output_is_separated_from_full_results():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert '"candidates":[r for r in results if r["status"]=="watch_candidate"]' in source
+    assert '"all_results":results' in source
+    assert 'early_radar_all_results.csv' in source
