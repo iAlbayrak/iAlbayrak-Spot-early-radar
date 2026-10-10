@@ -275,3 +275,22 @@ def test_telegram_card_separates_early_watch_and_main_score_scales():
     assert '"ANA RADAR: {fmt(main_score, 4)}/100 · {tier_label}"' in source
     assert '"REJECT_OR_LOW_SETUP_QUALITY": "DÜŞÜK KALİTE / ELE"' in source
     assert '"C_HIGH_RISK_OR_UNCONFIRMED": "RİSKLİ / TEYİTSİZ"' in source
+
+
+def test_breakout_candidate_threshold_and_spot_target_are_explicit():
+    rules = __import__("json").loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
+    assert rules["candidate_min_score"] == 70
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert 'and tp_plan.get("target_20_potential_eligible", False)' in source
+    assert 'breakout_state in {"approaching","confirmed","retest_watch"}' in source
+    assert 'blocking_flags.discard("limited_resistance_room")' in source
+
+
+def test_technical_pattern_engine_reports_fibonacci_sar_candles_and_head_shoulders():
+    result = MODULE.technical_pattern_assessment(sample_frame(180))
+    assert "fibonacci_levels" in result
+    assert result["sar_state"] in {"bullish", "bearish", "unknown"}
+    assert isinstance(result["candlestick_patterns"], list)
+    assert result["head_shoulders_state"] in {"not_detected", "forming", "breakdown_confirmed", "unknown"}
+    assert result["inverse_head_shoulders_state"] in {"not_detected", "forming", "breakout_confirmed", "unknown"}
+    assert 0 <= result["points"] <= 5
