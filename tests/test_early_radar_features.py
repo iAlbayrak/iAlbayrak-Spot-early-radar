@@ -23,7 +23,7 @@ def sample_frame(n=260, slope=0.25):
 
 def test_features_create_expected_columns():
     d = MODULE.features(sample_frame())
-    for name in ["atr", "ema20", "ema50", "ema200", "rsi", "vr", "priorhigh", "range_pct"]:
+    for name in ["atr", "ema20", "ema50", "ema200", "rsi", "vr", "volavg", "priorhigh", "range_pct"]:
         assert name in d.columns
     assert np.isfinite(d.iloc[-1]["ema50"])
 
@@ -44,3 +44,17 @@ def test_bearish_regime_reduces_setup_score():
     bearish = MODULE.calculate_score(25, 7, 6, -8)
     bullish = MODULE.calculate_score(25, 7, 6, 10)
     assert bearish < neutral < bullish
+
+
+def test_volume_ratio_uses_previous_candles_not_current_volume():
+    d = sample_frame(40)
+    d.loc[39, "volume"] = 100_000
+    result = MODULE.features(d)
+    assert result.iloc[-1]["volavg"] == np.mean(d.volume.iloc[19:39])
+    assert result.iloc[-1]["vr"] > 50
+
+
+def test_short_daily_history_is_not_a_hard_scan_requirement():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert 'len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"]:' in source
+    assert 'or len(fs["1d"])<minimums["1d"]' not in source
