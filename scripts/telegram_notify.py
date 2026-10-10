@@ -102,6 +102,8 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     main_score = row.get("score")
     tier = str(row.get("setup_tier", ""))
     tier_label = {
+        "A": "YÜKSEK KALİTE",
+        "B": "KOŞULLU",
         "A_HIGH_QUALITY": "YÜKSEK KALİTE",
         "B_WATCH_OR_CONDITIONAL": "KOŞULLU",
         "C_HIGH_RISK_OR_UNCONFIRMED": "RİSKLİ / TEYİTSİZ",
