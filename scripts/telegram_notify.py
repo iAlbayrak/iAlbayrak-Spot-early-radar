@@ -202,7 +202,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     libra_tp1 = row.get("libra_tp1_break_candle_close")
     libra_tp2 = row.get("libra_tp2_extension_1272")
     libra_tp3 = row.get("libra_tp3_extension_1618")
-    text(1230, 1230, f"LIBRA: {libra_state} · {libra_direction}", 17, GREEN if libra_state == "CONFIRMED" else AMBER if libra_state == "FORMING" else MUTED, True)
+    text(48, 1230, f"LIBRA: {libra_state} · {libra_direction}", 17, GREEN if libra_state == "CONFIRMED" else AMBER if libra_state == "FORMING" else MUTED, True)
     text(48, 1256, f"78.6 giriş: {fmt(row.get('libra_entry_786'), 6)} · Stop: {fmt(row.get('libra_stop'), 6)}", 17, MUTED)
     text(48, 1282, f"Libra hedefleri: kapanış {fmt(libra_tp1, 6)} · Fib 127.2 {fmt(libra_tp2, 6)} · 161.8 {fmt(libra_tp3, 6)}", 16, MUTED)
     text(48, 1308, f"Ters O-B-O: {hs} · Risk endeksi: {fmt(risk_index, 4)}/100", 17, AMBER if isinstance(risk_index, (int, float)) and risk_index >= 45 else MUTED)
