@@ -37,3 +37,8 @@ Costs default to 0.1% fee per side and 0.1% slippage per side; these are assumpt
 ## Safety
 
 No exchange order endpoints, order placement, trading API credentials, account access, Telegram sends or scheduled runs. This is research only.
+
+
+## Large-upside target evaluation
+
+The backtest additionally measures whether +20%, +30% and +50% price levels were touched within each horizon, median hours-to-touch, and maximum adverse excursion before a target touch. Rates use complete horizons only; an incomplete recent observation is excluded. A candle high touching a level is a historical price-path observation, not a guarantee of an executable fill, not a probability forecast, and not net profit after fees. Compare target-touch rate with adverse excursion and sample size; large targets are expected to be rare.
