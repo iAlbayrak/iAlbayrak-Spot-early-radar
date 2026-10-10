@@ -42,5 +42,6 @@ jobs:
             reports/spot_quality_universe.csv
             reports/early_radar_report.json
             reports/early_radar_candidates.csv
+            reports/early_radar_watchlist.csv
           if-no-files-found: warn
           retention-days: 14
