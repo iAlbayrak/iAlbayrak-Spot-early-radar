@@ -95,7 +95,7 @@ def main() -> int:
             price = row.get("price_last_closed_1h")
             price_text = f"{price:.8g}" if isinstance(price, (int, float)) else "n/a"
             why = row.get("early_watch_reasons") or "erken izleme puanı eşiği"
-            lines.append(f"• {symbol} | skor {score}/40 | {reason}\n  Son kapanış: {price_text}\n  İşaretler: {why}")
+            lines.append(f"• {symbol} | erken izleme puanı {score} | {reason}\n  Son kapanış: {price_text}\n  İşaretler: {why}")
         if len(alerts) > 12:
             lines.append(f"\n+ {len(alerts)-12} ek coin durum dosyasına kaydedildi; mesajda gösterilmedi.")
         lines.extend([
