@@ -93,13 +93,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     regime_score=max(0,min(10,regime_score))
     # Relative strength is measured against BTC using matched closed-candle horizons.
     rel={}
-    for tf,df,benchmark_key,steps in [("1h",h,"1h",1),("4h",h,"4h",4),("1d",h,"1d",24)]:
-        n=steps
-        if len(df)>n and len(df)>=n+1:
-            coin_ret=(float(df.iloc[-1].close)/float(df.iloc[-1-n].close)-1)*100
-            bstate=regimes.get("BTC/USDT",{}).get(benchmark_key,{})
-            # Benchmark return is calculated in main and stored separately where possible.
-            btc_ret=bstate.get("return_pct")
+    for tf,df,benchmark_key in [("1h",h,"1h"),("4h",f,"4h"),("1d",day,"1d")]:
+        if len(df)>1:
+            coin_ret=(float(df.iloc[-1].close)/float(df.iloc[-2].close)-1)*100
+            btc_ret=regimes.get("BTC/USDT",{}).get(benchmark_key,{}).get("return_pct")
             rel[tf]=round(coin_ret-float(btc_ret),3) if ok(btc_ret) else None
         else: rel[tf]=None
     if rel.get("4h") is not None and rel["4h"]>2:
