@@ -1,154 +1,250 @@
-"""Send deduplicated early-watch alerts to Telegram; never executes trades."""
+"""Send compact image-card spot early-watch alerts to Telegram; read-only research."""
 from __future__ import annotations
 
+import io
 import json
 import os
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports" / "early_radar_report.json"
 STATE_PATH = ROOT / "config" / "telegram_alert_state.json"
-MIN_SCORE = 15
+# Early-watch scores are raw heuristic points, not percentages or probabilities.
+MIN_SCORE = 33
 UPGRADE_POINTS = 5
+MAX_ALERTS_PER_SCAN = 6
+W, H = 1080, 1420
+BG = "#0b101a"
+PANEL = "#151f2e"
+PANEL2 = "#1b2939"
+BORDER = "#2a3a4d"
+WHITE = "#eef4fb"
+MUTED = "#9eacbd"
+GREEN = "#23bd83"
+RED = "#e45d75"
+AMBER = "#f0bf58"
 
 
-def send_message(token: str, chat_id: str, text: str) -> None:
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
-    payload = urllib.parse.urlencode({
-        "chat_id": chat_id,
-        "text": text,
-        "disable_web_page_preview": "true",
-    }).encode()
-    request = urllib.request.Request(url, data=payload, method="POST")
+def font(size: int, bold: bool = False):
+    path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
+        return ImageFont.truetype(path, size)
+    except OSError:
+        return ImageFont.load_default()
+
+
+def fmt(value, digits=8):
+    return f"{value:.{digits}g}" if isinstance(value, (int, float)) else "—"
+
+
+def pct(value):
+    return f"{value:+.2f}%" if isinstance(value, (int, float)) else "—"
+
+
+def trend_label(regimes, symbol, tf):
+    state = regimes.get(symbol, {}).get(tf, {}).get("state", "unknown")
+    return {"bullish": "YUKARI", "bearish": "AŞAĞI", "mixed": "KARMA", "unknown": "BELİRSİZ"}.get(state, "BELİRSİZ")
+
+
+def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
+    image = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(image)
+
+    def rounded(box, fill=PANEL, outline=BORDER, radius=24, width=2):
+        d.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
+
+    def text(x, y, value, size=28, color=WHITE, bold=False):
+        d.text((x, y), str(value), font=font(size, bold), fill=color)
+
+    def section(y, label):
+        text(42, y, label, 28, WHITE, True)
+
+    symbol = str(row.get("symbol", "UNKNOWN"))
+    score = int(row.get("early_watch_score") or 0)
+    price = row.get("price_last_closed_1h")
+    entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
+    support, resistance = row.get("support_recent_48h"), row.get("resistance_recent_48h")
+    stop_low, stop_high = row.get("atr_stop_zone_low"), row.get("atr_stop_zone_high")
+    invalidation = row.get("structural_invalidation_reference")
+    tp = row.get("take_profit_plan") or {}
+    regimes = regimes or {}
+
+    # Header
+    rounded((28, 28, W-28, 150), fill=PANEL, outline=GREEN, radius=28, width=4)
+    text(56, 48, symbol, 48, WHITE, True)
+    text(58, 108, f"Son kapanış: {fmt(price)} USDT", 24, MUTED)
+    rounded((770, 56, 1024, 116), fill="#0c4b3b", outline=GREEN, radius=20, width=2)
+    text(805, 72, "SPOT RADAR", 24, GREEN, True)
+
+    section(182, "BTC / ETH YÖNÜ")
+    rounded((28, 225, 525, 340), fill=PANEL2)
+    rounded((555, 225, W-28, 340), fill=PANEL2)
+    text(52, 244, "BTC", 23, MUTED, True)
+    text(52, 282, "1S", 20, MUTED); text(130, 277, trend_label(regimes, "BTC/USDT", "1h"), 25, GREEN if trend_label(regimes, "BTC/USDT", "1h") == "YUKARI" else RED if trend_label(regimes, "BTC/USDT", "1h") == "AŞAĞI" else WHITE, True)
+    text(52, 312, "4S", 20, MUTED); text(130, 307, trend_label(regimes, "BTC/USDT", "4h"), 25, GREEN if trend_label(regimes, "BTC/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "BTC/USDT", "4h") == "AŞAĞI" else WHITE, True)
+    text(580, 244, "ETH", 23, MUTED, True)
+    text(580, 282, "1S", 20, MUTED); text(658, 277, trend_label(regimes, "ETH/USDT", "1h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "1h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "1h") == "AŞAĞI" else WHITE, True)
+    text(580, 312, "4S", 20, MUTED); text(658, 307, trend_label(regimes, "ETH/USDT", "4h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "4h") == "AŞAĞI" else WHITE, True)
+
+    section(365, "ERKEN İZLEME / SİNYAL GÜCÜ")
+    rounded((28, 408, W-28, 535))
+    text(55, 424, f"{score} PUAN", 44, GREEN, True)
+    text(480, 430, reason.upper(), 23, AMBER, True)
+    text(55, 484, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 23, MUTED)
+
+    section(560, "SPOT TAKİP PLANI")
+    rounded((28, 604, W-28, 880))
+    rows = [
+        ("TAKİP ARALIĞI", f"{fmt(entry_low)}  –  {fmt(entry_high)}", WHITE),
+        ("DESTEK", fmt(support), WHITE),
+        ("DİRENÇ", fmt(resistance), WHITE),
+        ("ATR STOP BÖLGESİ", f"{fmt(stop_low)}  –  {fmt(stop_high)}", RED),
+        ("YAPI BOZULMA SEVİYESİ", fmt(invalidation), RED),
+    ]
+    y = 622
+    for i, (label, value, color) in enumerate(rows):
+        text(52, y, label, 21, MUTED, True)
+        text(500, y-2, value, 25, color, True)
+        if i < len(rows)-1:
+            d.line((52, y+43, W-52, y+43), fill=BORDER, width=2)
+        y += 51
+
+    section(905, "REFERANS KÂR HEDEFLERİ")
+    rounded((28, 949, W-28, 1155))
+    targets = [
+        ("TP1", tp.get("tp1_reference")),
+        ("TP2", tp.get("tp2_reference")),
+        ("TP3", tp.get("tp3_reference")),
+    ]
+    for i, (label, value) in enumerate(targets):
+        y = 966 + i*61
+        rounded((52, y, 150, y+42), fill="#0c4b3b", outline=GREEN, radius=12)
+        text(76, y+7, label, 22, GREEN, True)
+        text(190, y+5, fmt(value), 27, WHITE, True)
+        if i < 2:
+            d.line((52, y+51, W-52, y+51), fill=BORDER, width=2)
+
+    section(1180, "BU SİNYALİ DESTEKLEYEN İŞARETLER")
+    reasons = str(row.get("early_watch_reasons") or "")
+    mapping = {
+        "range_compression": "Fiyat sıkışması",
+        "positive_obv_style_flow_with_contained_price": "Pozitif hacim akışı",
+        "multiweek_relative_strength": "Çok haftalık göreceli güç",
+        "short_term_relative_strength": "Kısa vadeli göreceli güç",
+        "volume_expansion_before_price_spike": "Fiyat sıçramadan hacim artışı",
+        "price_near_1h_ema20": "1S EMA20 yakınında",
+        "momentum_not_extreme": "Momentum aşırı değil",
+    }
+    translated = [mapping.get(item.strip(), item.strip()) for item in reasons.split(";") if item.strip()]
+    reason_line = " · ".join(translated[:3]) or "Yeterli açıklama verisi yok"
+    # Keep the reason text inside the card; wrap to two lines.
+    words, lines, current = reason_line.split(), [], ""
+    for word in words:
+        candidate = (current + " " + word).strip()
+        if d.textlength(candidate, font=font(20)) > W-90 and current:
+            lines.append(current); current = word
+        else:
+            current = candidate
+    if current: lines.append(current)
+    for i, line in enumerate(lines[:2]):
+        text(48, 1220+i*30, line, 20, MUTED)
+    text(48, 1335, "by iAlbayrak  ·  Spot araştırma kartı", 18, MUTED)
+    out = io.BytesIO()
+    image.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
+def telegram_request(token: str, method: str, fields: dict, photo: bytes | None = None) -> None:
+    url = f"https://api.telegram.org/bot{token}/{method}"
+    boundary = "----SpotRadarBoundary7MA4YWxkTrZu0gW"
+    parts = []
+    for key, value in fields.items():
+        parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n".encode())
+    if photo is not None:
+        parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"spot-radar.png\"\r\nContent-Type: image/png\r\n\r\n".encode() + photo + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    request = urllib.request.Request(url, data=b"".join(parts), headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
             data = json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError) as exc:
         raise RuntimeError(f"Telegram request failed: {exc}") from exc
     if not data.get("ok"):
-        raise RuntimeError("Telegram API returned ok=false; verify bot token and chat ID.")
+        raise RuntimeError(f"Telegram API returned ok=false for {method}; verify bot token and chat ID.")
+
+
+def send_message(token: str, chat_id: str, message: str) -> None:
+    telegram_request(token, "sendMessage", {"chat_id": chat_id, "text": message, "disable_web_page_preview": "true"})
+
+
+def send_card(token: str, chat_id: str, row: dict, reason: str, regimes: dict) -> None:
+    image = draw_card(row, reason, regimes)
+    telegram_request(token, "sendPhoto", {"chat_id": chat_id, "caption": f"🟢 {row.get('symbol', '?')} · SPOT ERKEN İZLEME · {row.get('early_watch_score', 0)} puan"}, image)
 
 
 def main() -> int:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     test_mode = "--test" in sys.argv
-
     if not token or not chat_id:
         print("TELEGRAM_SKIPPED: add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID repository secrets.")
         return 0
     if test_mode:
-        send_message(token, chat_id,
-                     "🧪 SPOT EARLY RADAR\n"
-                     "Telegram bağlantısı başarılı ✓")
+        send_message(token, chat_id, "🧪 SPOT EARLY RADAR\nTelegram bağlantısı başarılı ✓")
         print("TELEGRAM_TEST_SENT=true")
         return 0
-
     if not REPORT.exists():
         print("TELEGRAM_SKIPPED: scan report not found.")
         return 0
+
     report = json.loads(REPORT.read_text(encoding="utf-8"))
     state = json.loads(STATE_PATH.read_text(encoding="utf-8")) if STATE_PATH.exists() else {"symbols": {}}
     previous = state.get("symbols", {})
     now = datetime.now(timezone.utc)
-    current = {}
-    alerts = []
+    current, alerts = {}, []
 
     for row in report.get("early_watchlist", []):
         symbol = str(row.get("symbol", ""))
         score = int(row.get("early_watch_score") or 0)
-        if not symbol or score < MIN_SCORE:
-            continue
         old = previous.get(symbol, {})
+        if not symbol or score < MIN_SCORE:
+            # Low-score symbols are deliberately not left active; they can alert if they later qualify.
+            if symbol:
+                current[symbol] = {**old, "score": score, "active": False, "last_seen_utc": now.isoformat()}
+            continue
         last_score = int(old.get("score") or 0)
         active_before = bool(old.get("active", False))
         is_new = not active_before
         upgraded = active_before and score >= last_score + UPGRADE_POINTS
         if is_new or upgraded:
-            alerts.append((row, "Yeni erken izleme" if is_new else f"Skor güçlendi (+{score-last_score})"))
+            alerts.append((row, "YENİ İZLEME" if is_new else f"PUAN +{score-last_score}"))
         current[symbol] = {
-            "score": score,
-            "active": True,
-            "last_seen_utc": now.isoformat(),
-            "last_alert_utc": old.get("last_alert_utc") if not (is_new or upgraded) else now.isoformat(),
+            "score": score, "active": True, "last_seen_utc": now.isoformat(),
+            "last_alert_utc": now.isoformat() if (is_new or upgraded) else old.get("last_alert_utc"),
         }
 
-    # Preserve missing symbols as inactive so a later re-entry can be noticed.
     for symbol, old in previous.items():
         if symbol not in current:
-            current[symbol] = {
-                **old,
-                "active": False,
-                "last_seen_utc": old.get("last_seen_utc"),
-            }
+            current[symbol] = {**old, "active": False}
 
-    if alerts:
-        regimes = report.get("regimes", {})
-        def trend_label(symbol: str, tf: str) -> str:
-            state = regimes.get(symbol, {}).get(tf, {}).get("state", "unknown")
-            return {"bullish": "YUKARI", "bearish": "AŞAĞI", "mixed": "KARMA", "unknown": "BELİRSİZ"}.get(state, "BELİRSİZ")
+    sent = 0
+    for row, reason in sorted(alerts, key=lambda item: item[0].get("early_watch_score", 0), reverse=True)[:MAX_ALERTS_PER_SCAN]:
+        send_card(token, chat_id, row, reason, report.get("regimes", {}))
+        sent += 1
+    if len(alerts) > MAX_ALERTS_PER_SCAN:
+        print(f"TELEGRAM_ALERTS_SUPPRESSED={len(alerts)-MAX_ALERTS_PER_SCAN}")
+    print(f"TELEGRAM_ALERTS_SENT={sent}")
 
-        sent = 0
-        for row, reason in sorted(alerts, key=lambda item: item[0].get("early_watch_score", 0), reverse=True)[:12]:
-            symbol = str(row.get("symbol", "?"))
-            score = row.get("early_watch_score", 0)
-            price = row.get("price_last_closed_1h")
-            def fmt(value, digits=8):
-                return f"{value:.{digits}g}" if isinstance(value, (int, float)) else "—"
-            def pct(value):
-                return f"{value:+.2f}%" if isinstance(value, (int, float)) else "—"
-            reasons = str(row.get("early_watch_reasons") or "").replace("range_compression", "Fiyat sıkışması").replace(
-                "positive_obv_style_flow_with_contained_price", "Pozitif hacim akışı").replace(
-                "multiweek_relative_strength", "Çok haftalık göreceli güç").replace(
-                "short_term_relative_strength", "Kısa vadeli göreceli güç").replace(
-                "volume_expansion_before_price_spike", "Fiyat sıçramadan hacim artışı").replace(
-                "price_near_1h_ema20", "1s EMA20 yakınında").replace(
-                "momentum_not_extreme", "Aşırı olmayan momentum").replace("; ", " · ")
-            entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
-            support, resistance = row.get("support_recent_48h"), row.get("resistance_recent_48h")
-            stop_low, stop_high = row.get("atr_stop_zone_low"), row.get("atr_stop_zone_high")
-            invalidation = row.get("structural_invalidation_reference")
-            volume_ratio = row.get("relative_volume_20h")
-            text = (
-                f"╭━━━━━━━━━━━━━━━━━━\n"
-                f"│ 🔎 {symbol}\n"
-                f"│ SPOT · ERKEN İZLEME   PUAN {score}\n"
-                f"├━━━━━━━━━━━━━━━━━━\n"
-                f"│ Son fiyat: {fmt(price)} USDT\n"
-                f"│ BTC 1s/4s: {trend_label('BTC/USDT','1h')} / {trend_label('BTC/USDT','4h')}\n"
-                f"│ ETH 1s/4s: {trend_label('ETH/USDT','1h')} / {trend_label('ETH/USDT','4h')}\n"
-                f"│ Hacim (20s ort.): {fmt(volume_ratio,4)}x\n"
-                f"│ 1s değişim: {pct(row.get('return_1h_pct'))}  ·  4s: {pct(row.get('return_4h_pct'))}\n"
-                f"├━━━━━━━━━━━━━━━━━━\n"
-                f"│ Takip aralığı: {fmt(entry_low)} – {fmt(entry_high)}\n"
-                f"│ Destek: {fmt(support)}\n"
-                f"│ Direnç: {fmt(resistance)}\n"
-                f"│ ATR stop bölgesi: {fmt(stop_low)} – {fmt(stop_high)}\n"
-                f"│ Yapı bozulma seviyesi: {fmt(invalidation)}\n"
-                f"├━━━━━━━━━━━━━━━━━━\n"
-                f"│ Sinyal nedenleri: {reasons or '—'}\n"
-                f"│ Durum: {reason}\n"
-                f"╰━━━━━━━━━━━━━━━━━━"
-            )
-            send_message(token, chat_id, text[:3900])
-            sent += 1
-        if len(alerts) > 12:
-            print(f"TELEGRAM_ALERTS_OMITTED={len(alerts)-12}")
-        print(f"TELEGRAM_ALERTS_SENT={sent}")
-    else:
-        print("TELEGRAM_ALERTS_SENT=0")
-
-    state_out = {
-        "updated_at_utc": now.isoformat(),
-        "last_scan_at_utc": report.get("generated_at_utc"),
-        "symbols": current,
-    }
-    STATE_PATH.write_text(json.dumps(state_out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    STATE_PATH.write_text(json.dumps({
+        "updated_at_utc": now.isoformat(), "last_scan_at_utc": report.get("generated_at_utc"), "symbols": current
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("TELEGRAM_STATE_UPDATED=true")
     return 0
 
