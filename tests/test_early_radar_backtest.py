@@ -42,7 +42,7 @@ def test_next_open_entry_and_costs_are_applied():
 
 
 def test_summary_handles_empty_sample():
-    assert BT.summarize([]) == {"n": 0}
+    assert BT.summarize([]) == {"n": 0, "complete_horizon_n": 0}
 
 
 import pytest
