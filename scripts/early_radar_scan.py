@@ -134,14 +134,15 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "limited_resistance_room":15,"underperforming_btc_4h":8,
       "daily_trend_unknown_short_history":5}
     risk_score=max(0,min(100,quality_risk+sum(flag_risk.get(flag,0) for flag in set(flags))))
-    severe_quality=qclass in {"high_execution_risk","needs_data_review"}
+    severe_quality=qclass in set(RULES.get("severe_quality_veto_classes",["high_execution_risk","needs_data_review"]))
     blocked=any(a in flags for a in RULES["blocking_flags"]) or severe_quality
     eligible=score>=RULES["candidate_min_score"] and not blocked
-    if eligible and potential_score>=80 and risk_score<=20:
+    tier_rules=RULES.get("tier_rules",{})
+    if eligible and potential_score>=tier_rules.get("tier_a_min_potential_score",80) and risk_score<=tier_rules.get("tier_a_max_risk_score",20):
         tier="A"
-    elif eligible and risk_score<=45:
+    elif eligible and risk_score<=tier_rules.get("tier_b_max_risk_score",45):
         tier="B"
-    elif potential_score>=55:
+    elif potential_score>=tier_rules.get("tier_c_min_potential_score",55):
         tier="C_HIGH_RISK_OR_UNCONFIRMED"
     else:
         tier="REJECT_OR_LOW_SETUP_QUALITY"
