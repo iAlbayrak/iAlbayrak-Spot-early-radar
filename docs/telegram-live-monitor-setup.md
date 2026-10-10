@@ -32,3 +32,16 @@ If the secrets are absent, ordinary scanning still runs but Telegram sends are s
 - No orders, trading APIs, or automated buying/selling are present.
 
 GitHub Actions schedules can start late during busy periods. If the workflow is disabled by repository inactivity, enable it again from the Actions page.
+
+
+## Puanları ve hedefleri doğru okuma
+
+Telegram kartındaki erken izleme puanı `0–44 ham puan` ölçeğindedir. Örneğin `36/44`, erken hareket ipuçlarının mevcut eşik seviyesini geçtiğini söyler; `%36` başarı olasılığı, `%36` yükseliş beklentisi veya `%30` hedef tahmini değildir. Ana tarayıcının `0–100` puanı farklı bir modeldir ve doğrudan bu ham puanla karşılaştırılamaz. İki puan ölçeği, tarihsel testlerle doğrulanana kadar olasılık olarak yorumlanmamalıdır.
+
+Kartta hedef fiyatın yanında son kapanış fiyatına göre yüzde mesafesi gösterilir. TP1/TP2/TP3 referans seviyeleridir, garanti değildir. TP2/TP3 için yeterli alan veya üst zaman dilimi teyidi yoksa seviye zorla üretilmez; kart bunun nedenini yazar.
+
+Telegram'a günlük veya tarama başına sabit sayıda alarm gönderme kotası uygulanmaz. Yalnızca yeni uygun adaylar ve anlamlı puan artışları bildirilir; aynı aday her taramada tekrar tekrar gönderilmez.
+
+## Büyük yükseliş hedefi için kanıt durumu
+
+Bu radarın ana hedefi, hareket başlamadan önce veya erken safhada %20–30 ve daha büyük yükseliş potansiyeli taşıyan spot coinleri bulmaktır. Mevcut puanlar bu sonucu henüz tahmin olasılığına dönüştürmez. Bunu iddia edebilmek için gerçek radar puanlamasını geçmiş mumlarda aynı kurallarla yeniden hesaplayan, geleceği görmeyen ve sonraki 14 gündeki +20%/+30% temasını, önceki olumsuz hareketi, karşılaştırma taban oranını ve örneklem büyüklüğünü raporlayan bir test gerekir. Mevcut basit momentum backtest'i gerçek radar puanının doğrulaması değildir.
