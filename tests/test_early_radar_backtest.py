@@ -91,3 +91,11 @@ def test_summary_reports_large_upside_hit_rates_only_for_complete_horizons():
     assert result["large_upside_targets"]["+20%"]["hit_rate_pct"] == 100.0
     assert result["large_upside_targets"]["+20%"]["median_bars_to_hit_when_hit"] == 5.0
     assert result["large_upside_targets"]["+30%"]["hit_count"] == 0
+
+
+def test_shared_baseline_signal_predicate_is_deterministic():
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from early_radar_shared import base_momentum_signal
+    assert base_momentum_signal(110, 108, 105, 55, 2.0, 109, 108)
+    assert not base_momentum_signal(110, 108, 105, 55, 1.0, 109, 108)
