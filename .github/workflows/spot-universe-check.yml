@@ -1,0 +1,42 @@
+name: Spot Universe Discovery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spot-early-radar-universe
+  cancel-in-progress: false
+
+jobs:
+  discover-spot-universe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout spot repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Build spot universe snapshot
+        run: python scripts/build_universe.py
+
+      - name: Upload universe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spot-universe-report
+          path: |
+            reports/spot_universe.json
+            reports/spot_universe.csv
+          if-no-files-found: warn
+          retention-days: 14
