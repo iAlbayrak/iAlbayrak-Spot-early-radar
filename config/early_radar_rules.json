@@ -36,7 +36,6 @@
     "Short daily history is flagged unknown rather than silently treated as bullish; minimum 1h/4h history still applies.",
     "Backtest is a separate read-only first-pass study on a bounded liquid-symbol sample, not proof of profitability.",
     "Early setup scoring rewards relative strength, range compression, and confirmed breakout volume; heuristic weights require validation.",
-    "A separate exploratory early watchlist ranks pre-move clues without weakening candidate vetoes; threshold 15 is an uncalibrated research setting.",
     "Tier A is disabled while fundamental/tokenomics coverage is unknown.",
     "The scanner and current backtest do not yet share a point-in-time scoring function; backtest metrics must not be interpreted as validation of scanner tiers.",
     "A breakout above the prior 48h high with expanding volume is not blocked solely because the old resistance is no longer overhead.",
@@ -47,8 +46,10 @@
     "Historical backtest attempts up to 1095 days of 1h candles via since-pagination; actual coverage depends on exchange retention and API support.",
     "A deterministic matched-count random-entry baseline is reported beside the simple technical signal.",
     "Live early-watch alerts require at least 36 raw heuristic points (maximum 44); this is a selective starting threshold, not a calibrated probability or guaranteed-return forecast.",
-    "Telegram sends at most two newly qualifying/meaningfully upgraded early-watch cards per hourly scan, prioritizing the highest raw scores; remaining candidates stay eligible for later scans.",
-    "Large-move target scenarios (20%/30%+) must be assessed separately from setup score using resistance room, volatility, liquidity and forward outcome tracking; the score itself does not forecast a specific return."
+    "Large-move target scenarios (20%/30%+) must be assessed separately from setup score using resistance room, volatility, liquidity and forward outcome tracking; the score itself does not forecast a specific return.",
+    "Early-watch score is a raw heuristic point total with a maximum of 44; it is not a probability, forecast return, or directly comparable with the main 0–100 score.",
+    "Telegram sends every newly qualifying or meaningfully upgraded eligible early-watch candidate; there is no daily or per-scan alert quota.",
+    "TP references must display both price and percentage distance from the last closed price. Missing TP2/TP3 is explicitly labelled with the reason; targets are not forced when structure/confirmation does not support them."
   ],
   "research_watchlist_size": 20,
   "early_watchlist_size": 30,
