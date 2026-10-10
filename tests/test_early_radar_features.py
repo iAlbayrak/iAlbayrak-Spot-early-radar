@@ -208,3 +208,27 @@ def test_early_watch_does_not_flag_no_evidence_as_pre_move_setup():
     )
     assert result["early_watch_candidate"] is False
     assert result["early_watch_score"] == 0
+
+
+def test_early_watch_alerts_apply_quality_vetoes():
+    eligible = MODULE.early_watch_is_eligible(
+        score=40, min_score=36, blocked=False, spread_pct=0.2,
+        structural_risk_pct=8.0, quality_class="liquidity_ok_for_research"
+    )
+    assert eligible is True
+    assert MODULE.early_watch_is_eligible(
+        score=40, min_score=36, blocked=True, spread_pct=0.2,
+        structural_risk_pct=8.0, quality_class="liquidity_ok_for_research"
+    ) is False
+    assert MODULE.early_watch_is_eligible(
+        score=40, min_score=36, blocked=False, spread_pct=0.8,
+        structural_risk_pct=8.0, quality_class="caution"
+    ) is False
+    assert MODULE.early_watch_is_eligible(
+        score=40, min_score=36, blocked=False, spread_pct=None,
+        structural_risk_pct=8.0, quality_class="needs_data_review"
+    ) is False
+    assert MODULE.early_watch_is_eligible(
+        score=40, min_score=36, blocked=False, spread_pct=0.2,
+        structural_risk_pct=14.0, quality_class="liquidity_ok_for_research"
+    ) is False
