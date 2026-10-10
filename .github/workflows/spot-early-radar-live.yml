@@ -1,0 +1,77 @@
+name: Spot Early Radar Live Monitor
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_telegram:
+        description: "Send a one-time Telegram connection test instead of alerts"
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    # Run shortly after each UTC hour; signals use closed 1h candles.
+    - cron: "7 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spot-early-radar-live-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Refresh public spot universe and data-quality screen
+        run: python scripts/quality_screen.py
+      - name: Run read-only early radar scan
+        run: python scripts/early_radar_scan.py
+      - name: Send Telegram connection test or deduplicated early alerts
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST_TELEGRAM: ${{ inputs.test_telegram }}
+        run: |
+          if [ "$TEST_TELEGRAM" = "true" ]; then
+            python scripts/telegram_notify.py --test
+          else
+            python scripts/telegram_notify.py
+          fi
+      - name: Persist Telegram alert deduplication state
+        if: success() && inputs.test_telegram != true
+        run: |
+          if ! git diff --quiet -- config/telegram_alert_state.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add config/telegram_alert_state.json
+            git commit -m "Update spot radar Telegram alert state"
+            git push
+          fi
+      - name: Upload live-monitor reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spot-early-radar-live-report
+          path: |
+            reports/spot_quality_report.json
+            reports/spot_quality_universe.csv
+            reports/early_radar_report.json
+            reports/early_radar_candidates.csv
+            reports/early_radar_all_results.csv
+            reports/early_radar_watchlist.csv
+            reports/early_radar_early_watchlist.csv
+          if-no-files-found: warn
+          retention-days: 14
