@@ -302,7 +302,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     support=float(prior_h.low.tail(48).min()) if len(prior_h) else float(h.low.min())
     resistance=float(prior_h.high.tail(48).max()) if len(prior_h) else float(h.high.max())
     resistance_4h=float(f.high.tail(30).max()) if len(f) else None
-    resistance_1d=float(day.high.tail(30).max()) if len(day)>=10 else None
+    resistance_1d=float(day.high.tail(30).max()) if len(day)>=20 else None
     rsi=float(x.rsi) if ok(x.rsi) else 50; vr=float(x.vr) if ok(x.vr) else 0
     ret1=(price/float(h.iloc[-2].close)-1)*100
     ret4=(price/float(h.iloc[-5].close)-1)*100 if len(h)>5 else 0
