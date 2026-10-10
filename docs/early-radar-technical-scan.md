@@ -8,6 +8,7 @@ Run `python scripts/quality_screen.py`, then `python scripts/early_radar_scan.py
 
 - **Watch candidates:** setups clearing configured score and risk gates. Zero candidates is a valid result.
 - **Research watchlist:** ranked observations even when no candidate clears the gates. Not a buy list.
+- **Early watchlist:** a separate exploratory list for pre-move clues (range compression, positive OBV-style flow, relative strength, volume expansion before a large candle, and price near EMA20). It does not relax candidate vetoes and is not a buy signal.
 - **Risk context:** EMA structure, RSI, ATR, support/resistance references excluding the current candle, relative strength vs BTC, range compression, spread and chase-risk flags.
 - **Early setup scoring:** relative strength, range compression, and confirmed close above the prior 48h high with expanding volume now contribute score points. Volume expansion is graded rather than giving the same points to every ratio above 1.5x. These heuristic weights are not calibrated and may still miss moves.
 - **Breakout logic:** a confirmed breakout above the prior 48h high with expanding volume is not automatically vetoed just because the prior resistance is now behind price. Higher-timeframe overhead supply still needs review.
@@ -108,3 +109,8 @@ The report always keeps calculated support/resistance references and distances a
 - True CVD is not calculated: it requires trade-level aggressor-side information. The scan must not label the OHLCV proxy as CVD.
 - The backtest records the OBV proxy at baseline signal time and adds fixed-parameter rolling out-of-sample fold summaries over later portions of each symbol's history. These folds assess stability only. No threshold/weight optimization is performed, and the baseline trigger remains distinct from the scanner's full multi-timeframe score/tier engine.
 - The OBV feature is intentionally low-weight and separately reported. Its usefulness must be assessed against sample size, adverse excursion, transaction-cost scenarios, and the matched-count random-entry baseline before increasing its influence.
+
+
+## Early watchlist (exploratory layer)
+
+The early watchlist is separate from eligible watch candidates. It scores several point-in-time clues that can appear before a breakout: non-overlapping range compression, positive OHLCV-derived OBV-style flow while price is contained, persistent relative strength, moderate volume expansion before a large 1h candle, and price near EMA20. It requires a score of 15 (initial uncalibrated threshold) and reports its reasons. It does not relax candidate vetoes or imply a buy recommendation. More false positives are expected; a move with no observable precursor can still be missed. Evaluate this layer on a broad historical universe, including missed movers and adverse excursion.
