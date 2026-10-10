@@ -26,3 +26,10 @@ Independent spot-market research project for detecting early bullish reversals a
 - Historical tests must avoid look-ahead bias and include delisted/failed candidates where data is available.
 - Report 6h, 24h, 3d, and 7d forward outcomes, including maximum adverse/favourable excursion and realistic costs.
 - Do not describe a score such as 90/100 as a 90% chance of success unless probability calibration has been independently validated.
+
+## Quality-screen milestone
+- `scripts/quality_screen.py` classifies every eligible MEXC spot USDT pair by 24h quote-volume and observed bid/ask spread.
+- It retains low-liquidity pairs in the discovery universe but flags execution risk instead of treating volume as a bullish signal.
+- It tests closed-candle history on a deterministic, stratified sample of up to 60 pairs across 1h, 4h, and 1d. This is a sample, not proof that all pairs have sufficient history.
+- Thresholds live in `config/quality_rules.json` and are initial research settings, not proven optimal values.
+- Run manually through the **Spot Liquidity and History Quality Screen** workflow. It uploads JSON and CSV reports as artifacts and does not send Telegram messages or place orders.
