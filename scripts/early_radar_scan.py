@@ -48,6 +48,62 @@ def calculate_score(structure, volume, entry, regime_score):
     return round(max(0, min(100, (structure + volume + entry + regime_score) / 67 * 100)), 1)
 
 
+def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags):
+    """Build evidence-labelled reference targets; never describe any target as certain."""
+    # Use resistance levels above price, with a small ATR buffer so TP1 is before
+    # the likely supply zone rather than exactly at the resistance wick.
+    levels = []
+    for label, level in [("1h", resistance_1h), ("4h", resistance_4h), ("1d", resistance_1d)]:
+        if ok(level) and float(level) > price + 0.25 * atr:
+            levels.append((float(level), label))
+    levels.sort(key=lambda item: item[0])
+    near_resistance = levels[0][0] if levels else None
+    tp1_cap = near_resistance - 0.25 * atr if near_resistance is not None else None
+    tp1_r = price + 1.0 * risk
+    tp1 = min(tp1_r, tp1_cap) if tp1_cap is not None else tp1_r
+    # TP1 is only labelled usable if it leaves a meaningful net move and is not
+    # squeezed below the minimum R multiple by nearby overhead supply.
+    tp1_r_multiple = (tp1 - price) / risk if risk > 0 else 0
+    if tp1 <= price or tp1_r_multiple < 0.6:
+        tp1_status = "NO_CLEAN_TP1"
+        tp1 = None
+    elif near_resistance is not None and tp1_cap <= tp1_r:
+        tp1_status = "STRUCTURE_BASED_NEAR_RESISTANCE"
+    else:
+        tp1_status = "ATR_RISK_BASED_PROVISIONAL"
+    tp2_candidate = price + 2.0 * risk
+    next_resistance = next((level for level, label in levels if label in ("4h", "1d") and level > (tp1 or price) + 0.25 * atr), None)
+    tp2_cap = next_resistance - 0.25 * atr if next_resistance is not None else None
+    tp2 = min(tp2_candidate, tp2_cap) if tp2_cap is not None else tp2_candidate
+    tp2 = tp2 if tp2 > (tp1 or price) + 0.25 * atr else None
+    daily_resistance = next((level for level, label in reversed(levels) if label == "1d" and level > (tp2 or tp1 or price) + 0.25 * atr), None)
+    tp3_candidate = price + 3.0 * risk
+    tp3 = min(tp3_candidate, daily_resistance - 0.25 * atr) if daily_resistance is not None else tp3_candidate
+    tp3 = tp3 if tp2 is not None and tp3 > tp2 + 0.25 * atr and trend_4h == "bullish" else None
+    if "extended_move" in flags or "btc_4h_bearish" in flags:
+        runner_rule = "TP1 sonrası pozisyonun daha büyük kısmını korumayı düşün; TP2/TP3 yalnızca yeni teyit gelirse"
+    else:
+        runner_rule = "TP1 sonrası küçük bir runner tutulabilir; 4h yapı ve momentum bozulursa runner kapatılır"
+    return {
+        "tp1_reference": round(tp1, 12) if tp1 is not None else None,
+        "tp1_status": tp1_status,
+        "tp1_r_multiple_gross": round(tp1_r_multiple, 2) if tp1 is not None else None,
+        "tp1_evidence": "nearest detected overhead resistance with ATR buffer; if no resistance is detected, provisional 1R reference",
+        "tp2_reference": round(tp2, 12) if tp2 is not None else None,
+        "tp2_status": "CONDITIONAL_EXTENSION_NOT_BASE_CASE" if tp2 is not None else "NOT_ISSUED_INSUFFICIENT_ROOM",
+        "tp3_reference": round(tp3, 12) if tp3 is not None else None,
+        "tp3_status": "SPECULATIVE_RUNNER_ONLY" if tp3 is not None else "NOT_ISSUED_INSUFFICIENT_CONFIRMATION_OR_ROOM",
+        "nearby_resistance_reference": round(near_resistance, 12) if near_resistance is not None else None,
+        "management_guidance": {
+            "tp1": "At TP1, consider taking a partial profit rather than automatically waiting for TP2. Size depends on setup tier and risk tolerance.",
+            "after_tp1": "Only keep the remainder for TP2/TP3 while price holds the breakout/support structure; if the breakout fails or 4h momentum deteriorates, protect the remaining profit instead of waiting for a distant target.",
+            "runner_rule": runner_rule,
+            "invalidation": "If price closes below structural invalidation/support, the original setup is invalidated; do not keep the target unchanged.",
+        },
+        "confidence_note": "No TP is certain. TP1 is the nearest evidence-based/provisional reference; TP2 and TP3 are conditional and are omitted when room/confirmation is inadequate. These levels are uncalibrated until historical hit-rate and adverse-excursion tests validate them."
+    }
+
+
 def regime(d):
     if len(d)<55:return {"state":"unknown"}
     x=features(d).iloc[-1]
@@ -61,6 +117,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     atr=float(x.atr) if ok(x.atr) and x.atr>0 else price*.03
     if price<=0: raise ValueError("invalid close")
     support=float(h.low.tail(48).min()); resistance=float(h.high.tail(48).max())
+    resistance_4h=float(f.high.tail(30).max()) if len(f) else None
+    resistance_1d=float(day.high.tail(30).max()) if len(day)>=10 else None
     rsi=float(x.rsi) if ok(x.rsi) else 50; vr=float(x.vr) if ok(x.vr) else 0
     ret1=(price/float(h.iloc[-2].close)-1)*100
     ret4=(price/float(h.iloc[-5].close)-1)*100 if len(h)>5 else 0
@@ -146,8 +204,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         tier="C_HIGH_RISK_OR_UNCONFIRMED"
     else:
         tier="REJECT_OR_LOW_SETUP_QUALITY"
+    tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags)
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,
+      "take_profit_plan":tp_plan,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"btc_eth_regime":regime_score},
       "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,
