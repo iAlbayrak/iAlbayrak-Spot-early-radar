@@ -8,6 +8,10 @@ on:
         required: false
         type: boolean
         default: false
+  push:
+    branches: [main]
+    paths-ignore:
+      - "config/telegram_alert_state.json"
   schedule:
     # Run shortly after each UTC hour; signals use closed 1h candles.
     - cron: "7 * * * *"
