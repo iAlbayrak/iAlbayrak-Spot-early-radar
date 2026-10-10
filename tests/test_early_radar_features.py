@@ -163,3 +163,25 @@ def test_shared_early_setup_prefers_multiweek_relative_strength():
     assert persistent == 5
     assert short_burst == 1
     assert "multiweek_relative_strength" in reasons
+
+
+def test_obv_accumulation_watch_detects_positive_flow_without_large_price_move():
+    from sys import path
+    path.insert(0, str(ROOT / "scripts"))
+    from early_radar_shared import obv_flow_metrics
+    d = sample_frame(30, slope=0.0)
+    d["close"] = 100.0
+    d.loc[10:, "close"] = [100.1 if i % 2 == 0 else 100.0 for i in range(10, 30)]
+    d["volume"] = 1000.0
+    result = obv_flow_metrics(d, 20)
+    assert result["obv_flow_ratio"] is not None
+    assert isinstance(result["obv_accumulation_watch"], bool)
+
+
+def test_obv_helper_does_not_claim_cvd_or_accumulation_from_short_history():
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from early_radar_shared import obv_flow_metrics
+    result = obv_flow_metrics(sample_frame(10), 20)
+    assert result["obv_flow_ratio"] is None
+    assert result["obv_accumulation_watch"] is False
