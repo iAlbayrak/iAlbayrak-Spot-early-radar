@@ -6,16 +6,16 @@
     "4h": 50,
     "1d": 20
   },
-  "candidate_min_score": 60,
+  "candidate_min_score": 70,
   "severe_quality_veto_classes": [
     "high_execution_risk",
     "needs_data_review"
   ],
   "tier_rules": {
-    "tier_a_min_potential_score": 80,
+    "tier_a_min_potential_score": 85,
     "tier_a_max_risk_score": 20,
-    "tier_b_max_risk_score": 45,
-    "tier_c_min_potential_score": 55
+    "tier_b_max_risk_score": 35,
+    "tier_c_min_potential_score": 60
   },
   "blocking_flags": [
     "spread_very_wide",
@@ -49,7 +49,15 @@
     "Large-move target scenarios (20%/30%+) must be assessed separately from setup score using resistance room, volatility, liquidity and forward outcome tracking; the score itself does not forecast a specific return.",
     "Early-watch score is a raw heuristic point total with a maximum of 44; it is not a probability, forecast return, or directly comparable with the main 0–100 score.",
     "Telegram sends every newly qualifying or meaningfully upgraded eligible early-watch candidate; there is no daily or per-scan alert quota.",
-    "TP references must display both price and percentage distance from the last closed price. Missing TP2/TP3 is explicitly labelled with the reason; targets are not forced when structure/confirmation does not support them."
+    "TP references must display both price and percentage distance from the last closed price. Missing TP2/TP3 is explicitly labelled with the reason; targets are not forced when structure/confirmation does not support them.",
+    "Spot-only discovery objective: candidates must have a plausible +20% minimum upside scenario from current price; this is a scenario gate, not a return guarantee.",
+    "Market-cap rank is not a direct score bonus or penalty. Score is based on point-in-time technical structure, breakout readiness, entry quality, volume, relative strength and risk.",
+    "Breakout states are computed only from closed 1h candles: approaching, confirmed, retest_watch, not_ready or unknown. Alerts require breakout readiness plus a plausible +20% scenario.",
+    "Main candidate threshold is initially 70/100, not a calibrated probability. Score bands must be evaluated against historical target-hit rates and adverse excursions before interpreting 80/90 as more likely to succeed.",
+    "TP1 starts at +20% from the last closed price. TP2 (+30%) and TP3 (+50%) are only displayed when breakout confirmation and overhead-resistance context support the scenario; +100% is an extreme scenario only.",
+    "Technical indicators such as candles, chart patterns, Fibonacci, Parabolic SAR and any named third-party indicator are not all currently implemented. Do not claim an engine is integrated until code and tests verify it.",
+    "Verified news, fundamentals, token supply/unlocks, holder concentration and exchange-flow coverage remain unintegrated and must be reported as unknown rather than silently assumed positive.",
+    "Breakout proximity uses prior 48h resistance and closed-candle volume. It is a heuristic and requires walk-forward historical validation."
   ],
   "research_watchlist_size": 20,
   "early_watchlist_size": 30,
