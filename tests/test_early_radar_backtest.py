@@ -108,3 +108,29 @@ def test_backtest_reports_rolling_out_of_sample_and_obv_fields_in_source():
     d = BT.add_features(frame(80))
     assert "obv_flow_ratio" in d
     assert "obv_accumulation_watch" in d
+
+
+
+def test_summary_cost_sensitivity_tolerates_legacy_rows_without_raw_close_return():
+    rows = [{
+        "complete_horizon": True,
+        "estimated_net_close_return_pct": 1.0,
+        "mfe_pct": 2.0,
+        "mae_pct": -1.0,
+        "target_stop_outcome": "neither",
+        "target_20pct_hit": False, "target_20pct_bars_to_hit": None,
+        "target_20pct_mae_before_hit_pct": None,
+        "target_30pct_hit": False, "target_30pct_bars_to_hit": None,
+        "target_30pct_mae_before_hit_pct": None,
+        "target_50pct_hit": False, "target_50pct_bars_to_hit": None,
+        "target_50pct_mae_before_hit_pct": None,
+    }]
+    result = BT.summarize(rows)
+    assert "round_trip_cost_0.40pct" in result["cost_sensitivity"]
+    assert result["cost_sensitivity"]["round_trip_cost_0.40pct"]["mean_net_close_return_pct"] == pytest.approx(1.0)
+
+
+def test_random_baseline_matches_declustered_signal_count_in_source():
+    source = (ROOT / "scripts" / "early_radar_backtest.py").read_text(encoding="utf-8")
+    assert source.index("kept, last_i = [], -min_gap") < source.index("if len(random_kept) >= len(kept)")
+    assert "if len(random_kept) >= len(indices)" not in source
