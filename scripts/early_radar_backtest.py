@@ -44,7 +44,8 @@ def add_features(frame: pd.DataFrame) -> pd.DataFrame:
     gain = delta.clip(lower=0).ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
     loss = (-delta.clip(upper=0)).ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
     d["rsi"] = 100 - 100 / (1 + gain / loss.replace(0, np.nan))
-    d["vol_avg"] = d["volume"].rolling(20, min_periods=20).mean()
+    # Exclude the signal candle from its own baseline to avoid diluting spikes.
+    d["vol_avg"] = d["volume"].shift(1).rolling(20, min_periods=20).mean()
     d["rel_volume"] = d["volume"] / d["vol_avg"].replace(0, np.nan)
     # Prior resistance excludes the current candle to avoid look-ahead.
     d["prior_high"] = d["high"].shift(1).rolling(20, min_periods=20).max()
