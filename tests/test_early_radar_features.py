@@ -100,7 +100,7 @@ def test_spot_tp1_requires_plausible_plus_20_percent_room():
     )
     assert blocked["tp1_reference"] is None
     assert blocked["target_20_potential_eligible"] is False
-    assert blocked["tp1_status"] == "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE"
+    assert blocked["tp1_status"] == "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE_OR_UNKNOWN_DAILY_CONTEXT"
 
     eligible = MODULE.build_tp_plan(
         price=100.0, atr=1.0, risk=4.0,
