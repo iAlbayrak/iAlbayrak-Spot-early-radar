@@ -54,3 +54,40 @@ def test_backtest_volume_baseline_excludes_current_spike():
     result = BT.add_features(d)
     assert result.loc[49, "vol_avg"] == pytest.approx(d.volume.iloc[29:49].mean())
     assert result.loc[49, "rel_volume"] > 50
+
+
+def test_large_upside_targets_are_measured_from_entry_and_report_mae():
+    d = frame(280)
+    d = BT.add_features(d)
+    i = 80
+    d.loc[i, "atr"] = 1.0
+    d.loc[i + 1, ["open", "high", "low", "close"]] = [100.0, 101.0, 99.0, 100.5]
+    # +20% target reached on the second candle; +30% and +50% are not reached.
+    d.loc[i + 2, ["open", "high", "low", "close"]] = [100.5, 121.0, 98.0, 120.0]
+    result = BT.evaluate_signal(d, i, {"6h": 6}, 0.1, 0.1)[0]
+    assert result["target_20pct_hit"] is True
+    assert result["target_20pct_bars_to_hit"] == 2
+    assert result["target_20pct_mae_before_hit_pct"] == pytest.approx(-2.0)
+    assert result["target_30pct_hit"] is False
+    assert result["target_30pct_bars_to_hit"] is None
+    assert result["target_30pct_mae_before_hit_pct"] is None
+
+
+def test_summary_reports_large_upside_hit_rates_only_for_complete_horizons():
+    rows = [
+        {"complete_horizon": True, "estimated_net_close_return_pct": 1.0, "mfe_pct": 25.0,
+         "mae_pct": -3.0, "target_stop_outcome": "neither",
+         "target_20pct_hit": True, "target_20pct_bars_to_hit": 5, "target_20pct_mae_before_hit_pct": -2.0,
+         "target_30pct_hit": False, "target_30pct_bars_to_hit": None, "target_30pct_mae_before_hit_pct": None,
+         "target_50pct_hit": False, "target_50pct_bars_to_hit": None, "target_50pct_mae_before_hit_pct": None},
+        {"complete_horizon": False, "estimated_net_close_return_pct": 9.0, "mfe_pct": 50.0,
+         "mae_pct": -1.0, "target_stop_outcome": "target",
+         "target_20pct_hit": True, "target_20pct_bars_to_hit": 2, "target_20pct_mae_before_hit_pct": -1.0,
+         "target_30pct_hit": True, "target_30pct_bars_to_hit": 3, "target_30pct_mae_before_hit_pct": -1.0,
+         "target_50pct_hit": True, "target_50pct_bars_to_hit": 4, "target_50pct_mae_before_hit_pct": -1.0},
+    ]
+    result = BT.summarize(rows)
+    assert result["large_upside_targets"]["+20%"]["hit_count"] == 1
+    assert result["large_upside_targets"]["+20%"]["hit_rate_pct"] == 100.0
+    assert result["large_upside_targets"]["+20%"]["median_bars_to_hit_when_hit"] == 5.0
+    assert result["large_upside_targets"]["+30%"]["hit_count"] == 0
