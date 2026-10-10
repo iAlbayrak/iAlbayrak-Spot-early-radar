@@ -121,23 +121,29 @@ def evaluate_signal(d: pd.DataFrame, i: int, horizons: dict[str, int], fee_pct: 
 
 def summarize(rows: list[dict]) -> dict:
     if not rows:
-        return {"n": 0}
-    values = np.array([float(r["estimated_net_close_return_pct"]) for r in rows], dtype=float)
-    outcomes = [r["target_stop_outcome"] for r in rows]
+        return {"n": 0, "complete_horizon_n": 0}
+    # Do not let right-censored recent signals contaminate fixed-horizon returns
+    # or the target/stop outcome rates for that horizon.
     complete = [r for r in rows if r["complete_horizon"]]
-    return {
-        "n": len(rows),
-        "complete_horizon_n": len(complete),
+    result = {"n": len(rows), "complete_horizon_n": len(complete),
+              "incomplete_horizon_n": len(rows) - len(complete)}
+    if not complete:
+        result["warning"] = "No complete observations for this horizon; metrics omitted."
+        return result
+    values = np.array([float(r["estimated_net_close_return_pct"]) for r in complete], dtype=float)
+    outcomes = [r["target_stop_outcome"] for r in complete]
+    result.update({
         "mean_net_close_return_pct": round(float(values.mean()), 4),
         "median_net_close_return_pct": round(float(np.median(values)), 4),
         "positive_net_close_return_pct": round(float((values > 0).mean() * 100), 2),
-        "mean_mfe_pct": round(float(np.mean([r["mfe_pct"] for r in rows])), 4),
-        "mean_mae_pct": round(float(np.mean([r["mae_pct"] for r in rows])), 4),
-        "target_first_pct": round(100 * sum(x == "target" for x in outcomes) / len(rows), 2),
-        "stop_first_or_ambiguous_pct": round(100 * sum(x in {"stop", "stop_first_ambiguous"} for x in outcomes) / len(rows), 2),
-        "neither_hit_pct": round(100 * sum(x == "neither" for x in outcomes) / len(rows), 2),
-        "warning": "Pooled overlapping symbol observations are not independent; inspect sample size and walk-forward split.",
-    }
+        "mean_mfe_pct": round(float(np.mean([r["mfe_pct"] for r in complete])), 4),
+        "mean_mae_pct": round(float(np.mean([r["mae_pct"] for r in complete])), 4),
+        "target_first_pct": round(100 * sum(x == "target" for x in outcomes) / len(complete), 2),
+        "stop_first_or_ambiguous_pct": round(100 * sum(x in {"stop", "stop_first_ambiguous"} for x in outcomes) / len(complete), 2),
+        "neither_hit_pct": round(100 * sum(x == "neither" for x in outcomes) / len(complete), 2),
+        "warning": "Metrics use complete horizons only. Pooled overlapping symbol observations are not independent; inspect sample size and walk-forward split.",
+    })
+    return result
 
 
 def main():
