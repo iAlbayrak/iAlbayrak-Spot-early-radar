@@ -75,12 +75,12 @@ def test_large_upside_targets_are_measured_from_entry_and_report_mae():
 
 def test_summary_reports_large_upside_hit_rates_only_for_complete_horizons():
     rows = [
-        {"complete_horizon": True, "estimated_net_close_return_pct": 1.0, "mfe_pct": 25.0,
+        {"complete_horizon": True, "raw_close_return_pct": 1.4, "estimated_net_close_return_pct": 1.0, "mfe_pct": 25.0,
          "mae_pct": -3.0, "target_stop_outcome": "neither",
          "target_20pct_hit": True, "target_20pct_bars_to_hit": 5, "target_20pct_mae_before_hit_pct": -2.0,
          "target_30pct_hit": False, "target_30pct_bars_to_hit": None, "target_30pct_mae_before_hit_pct": None,
          "target_50pct_hit": False, "target_50pct_bars_to_hit": None, "target_50pct_mae_before_hit_pct": None},
-        {"complete_horizon": False, "estimated_net_close_return_pct": 9.0, "mfe_pct": 50.0,
+        {"complete_horizon": False, "raw_close_return_pct": 9.4, "estimated_net_close_return_pct": 9.0, "mfe_pct": 50.0,
          "mae_pct": -1.0, "target_stop_outcome": "target",
          "target_20pct_hit": True, "target_20pct_bars_to_hit": 2, "target_20pct_mae_before_hit_pct": -1.0,
          "target_30pct_hit": True, "target_30pct_bars_to_hit": 3, "target_30pct_mae_before_hit_pct": -1.0,
