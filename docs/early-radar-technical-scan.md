@@ -1,21 +1,37 @@
-# Early Radar Technical Scan
+# Spot Early Radar
 
-This is a manual, read-only technical research scan. It refreshes the MEXC spot quality universe, then evaluates up to 80 symbols selected by 24h quote volume using closed 1h, 4h, and 1d candles plus BTC/ETH context.
+This repository is a manual, read-only research scanner for MEXC spot markets. It has no order execution, trading credentials, Telegram sends, or scheduled runs. All decisions and trades remain manual.
 
-## Output layers
-- **Watch candidates:** setups clearing the configured score and risk gates. Zero candidates is a valid result in a weak or unclear market.
-- **Research watchlist:** a ranked shortlist of the best observations even when no candidate clears the gates. This is for monitoring/review, not a buy list.
-- **Risk flags:** limited resistance room, volume without price progress, wide/unknown spread, extension/chase risk, BTC regime and short daily history.
-- **Context:** EMA structure, RSI, ATR, support/resistance, relative strength versus BTC, range compression, observed spread and illustrative entry/stop/target references.
+## Technical scan
+
+Run `python scripts/quality_screen.py`, then `python scripts/early_radar_scan.py`. The scanner evaluates up to 80 liquid symbols with closed 1h/4h/1d candles and BTC/ETH context.
+
+- **Watch candidates:** setups clearing configured score and risk gates. Zero candidates is a valid result.
+- **Research watchlist:** ranked observations even when no candidate clears the gates. Not a buy list.
+- **Risk context:** EMA structure, RSI, ATR, support/resistance, relative strength vs BTC, range compression, spread and chase-risk flags.
+- Short daily history is unknown rather than positive evidence. Recent listings with insufficient 1h/4h history are skipped with explicit reasons.
+
+## First-pass historical evaluation
+
+Run `python scripts/early_radar_backtest.py` after the quality screen. The manual GitHub Actions workflow runs this step after the technical scan and includes its reports in the artifact.
+
+The backtest currently:
+- uses up to 15 high-volume USDT pairs and up to 1,000 available 1h candles per pair;
+- identifies a transparent test signal using EMA20/EMA50 trend, RSI 45–68, relative volume >=1.5, a green candle, and proximity to the prior 20-candle high;
+- enters at the next candle open after the signal candle closes;
+- reports 6h, 24h, 3d and 7d close returns, estimated fee/slippage-adjusted returns, maximum favourable/adverse excursion (MFE/MAE), and first touch of a 1.5 ATR stop versus a 2R target;
+- uses the first 70% of each symbol's candle history for a chronological training segment and the last 30% for a test segment. This is a simple holdout, not a parameter-optimized walk-forward system.
+
+Costs default to 0.1% fee per side and 0.1% slippage per side; these are assumptions, not measured fills. If both stop and target are touched in the same candle, the outcome is conservatively classified as stop-first. The report includes incomplete-horizon flags so recent signals are not mistaken for complete 7-day observations.
 
 ## Limitations
-- Initial heuristic only; score is a ranking, not a win probability or recommendation.
-- Relative strength and range compression are contextual clues, not standalone signals.
-- No robust geometric TOBO/double-bottom/OBO recognition yet.
-- No integrated fundamental/news/unlock/on-chain feed yet.
-- No backtest or calibration yet. Next research phase should implement point-in-time historical signal evaluation with forward returns, maximum favourable/adverse excursion, target-before-invalidation, fees/slippage and walk-forward splits.
-- Top-volume sampling can miss smaller early movers. Improve universe sampling with tested stratification rather than simply lowering the score threshold.
-- Recent listings with insufficient 1h/4h history are skipped with explicit reasons; short daily history is flagged unknown and does not count as positive evidence.
+
+- Neither scanner scores nor backtest results are validated predictors of future returns.
+- The backtest is a narrow first pass: bounded liquid-symbol sample, possible survivorship/selection bias, overlapping market observations, and no historical spread/order-book reconstruction.
+- Relative strength and range compression are context clues, not standalone signals.
+- Robust geometric OBO/TOBO/double-bottom recognition and fundamental/news/unlock/on-chain inputs are not integrated.
+- Do not lower candidate thresholds simply to generate more signals. Evaluate out-of-sample results and sample size first.
 
 ## Safety
-No trading credentials, account access, exchange order endpoints, order placement, Telegram sends or scheduled runs. Every decision and trade remains manual.
+
+No exchange order endpoints, order placement, trading API credentials, account access, Telegram sends or scheduled runs. This is research only.
