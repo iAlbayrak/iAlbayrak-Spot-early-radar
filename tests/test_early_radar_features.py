@@ -37,3 +37,10 @@ def test_regime_has_valid_state():
 def test_short_history_is_explicitly_unknown():
     result = MODULE.regime(sample_frame(30))
     assert result["state"] == "unknown"
+
+
+def test_bearish_regime_reduces_setup_score():
+    neutral = MODULE.calculate_score(25, 7, 6, 0)
+    bearish = MODULE.calculate_score(25, 7, 6, -8)
+    bullish = MODULE.calculate_score(25, 7, 6, 10)
+    assert bearish < neutral < bullish
