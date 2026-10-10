@@ -33,7 +33,8 @@ def features(d):
     delta=c.diff(); gain=delta.clip(lower=0).ewm(alpha=1/14,min_periods=14,adjust=False).mean()
     loss=(-delta.clip(upper=0)).ewm(alpha=1/14,min_periods=14,adjust=False).mean()
     d["rsi"]=100-100/(1+gain/loss.replace(0,float("nan")))
-    d["volavg"]=d.volume.rolling(20,min_periods=10).mean()
+    # Compare current closed candle with previous candles, excluding itself.
+    d["volavg"]=d.volume.shift(1).rolling(20,min_periods=10).mean()
     d["vr"]=d.volume/d.volavg.replace(0,float("nan"))
     d["priorhigh"]=d.high.shift(1).rolling(20,min_periods=10).max()
     d["priorlow"]=d.low.shift(1).rolling(20,min_periods=10).min()
@@ -77,8 +78,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if 45<=rsi<=68: structure+=3; reasons.append("RSI supportive")
     if ok(x.priorhigh) and price>=x.priorhigh*.985 and price<=x.priorhigh*1.025: structure+=5; reasons.append("near 20-bar breakout")
     volume=0; flags=[]
-    if vr>=1.5 and ret1>0 and (not ok(x.upperwick) or x.upperwick<1.8): volume=12; reasons.append("volume expansion with positive close")
-    elif vr>=1.2 and ret1>0: volume=7; reasons.append("positive candle above average volume")
+    if vr>=2.0 and ret1>0 and (not ok(x.upperwick) or x.upperwick<1.8):
+        volume=12; reasons.append("volume anomaly: >=2x prior 20h baseline with positive close")
+    elif vr>=1.5 and ret1>0 and (not ok(x.upperwick) or x.upperwick<1.8):
+        volume=12; reasons.append("volume expansion with positive close")
+    elif vr>=1.2 and ret1>0: volume=7; reasons.append("positive candle above prior 20h average volume")
     if vr>=2 and ret1<=0: flags.append("volume_without_price_progress"); reasons.append("high volume without positive progress")
     entry=0
     if room>=4: entry+=10; reasons.append("room to recent resistance")
@@ -126,7 +130,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"btc_eth_regime":regime_score},
       "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
-      "rsi_1h":round(rsi,2),"relative_volume_20h":round(vr,2) if ok(vr) else None,"return_1h_pct":round(ret1,2),"return_4h_pct":round(ret4,2),
+      "rsi_1h":round(rsi,2),"relative_volume_20h":round(vr,2) if ok(vr) else None,"volume_anomaly_ratio_vs_prior_20h":round(vr,2) if ok(vr) else None,
+      "volume_anomaly_watch":bool(ok(vr) and vr>=2.0),"return_1h_pct":round(ret1,2),"return_4h_pct":round(ret4,2),
       "atr_1h_pct":round(atr/price*100,2),"support_recent_48h":support,"resistance_recent_48h":resistance,
       "resistance_room_pct":round(room,2),"spread_pct":round(spread,4) if spread is not None else None,"quality_class":qclass,
       "entry_reference_low":round(max(support,price-.5*atr),12),"entry_reference_high":round(min(price+.15*atr,(float(x.priorhigh)*1.01 if ok(x.priorhigh) else price+.15*atr)),12),
@@ -163,7 +168,7 @@ def main():
                 minimums=RULES["minimum_closed_candles"]
                 # Do not discard every newer listing just because daily history is short.
                 # 1h/4h must support structure analysis; daily trend is marked unknown if short.
-                if len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"] or len(fs["1d"])<minimums["1d"]:
+                if len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"]:
                     errors.append({"symbol":s,"timeframe":"all","error":"insufficient_history_minimums",
                       "closed_candles":{tf:len(fs[tf]) for tf in TFS}})
                     continue
