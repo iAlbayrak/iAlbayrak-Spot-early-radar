@@ -92,6 +92,13 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
             "early_watch_note": "Selective pre-move research ranking; raw points, not probability or guaranteed return."}
 
 
+def early_watch_is_eligible(*, score, min_score, blocked, spread_pct, structural_risk_pct, quality_class):
+    """Apply execution-quality vetoes to early-watch alerts as well as main candidates."""
+    severe_quality = quality_class in {"high_execution_risk", "needs_data_review"}
+    spread_ok = ok(spread_pct) and float(spread_pct) <= 0.5
+    stop_ok = ok(structural_risk_pct) and 0 < float(structural_risk_pct) <= 12
+    return bool(float(score) >= int(min_score) and not blocked and not severe_quality and spread_ok and stop_ok)
+
 def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags):
     """Build evidence-labelled reference targets; never describe any target as certain."""
     # Use resistance levels above price, with a small ATR buffer so TP1 is before
@@ -298,6 +305,14 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         relative_60d=rel.get("60d"), relative_90d=rel.get("90d"),
         volume_ratio=vr, return_1h=ret1, return_4h=ret4, rsi=rsi,
         close=price, ema20=float(x.ema20) if ok(x.ema20) else None
+    )
+    early_watch["early_watch_candidate"] = early_watch_is_eligible(
+        score=early_watch["early_watch_score"],
+        min_score=int(RULES.get("early_watch_min_score", 36)),
+        blocked=blocked,
+        spread_pct=spread,
+        structural_risk_pct=risk_pct,
+        quality_class=qclass,
     )
     tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags)
     analysis_comment_tr=build_support_resistance_comment(price,support,resistance,regime(fs["1h"])["state"],regime(fs["4h"])["state"],room,flags)
