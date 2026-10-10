@@ -147,6 +147,90 @@ def technical_pattern_assessment(frame):
             "inverse_head_shoulders_state": ihs_state, "reasons": reasons}
 
 
+def libra_pattern_assessment(frame, atr=None):
+    """Heuristic Libra-like reversal/continuation structure using closed OHLC candles only.
+
+    Bullish: inverse head-and-shoulders, close above neckline after prior close at/below it.
+    Bearish: head-and-shoulders, close below neckline after prior close at/above it.
+    Targets follow the user's stated rules: breakout-candle close, then 1.272/1.618
+    extensions of the head-to-neckline impulse. Entry references 78.6% retracement
+    and first shoulder; stop sits just beyond the head. This is not a canonical
+    exchange standard and remains a heuristic pending chart-labelled validation.
+    """
+    base = {"libra_state": "unknown", "libra_direction": None, "libra_points": 0,
+            "libra_entry_786": None, "libra_first_shoulder": None, "libra_stop": None,
+            "libra_tp1_break_candle_close": None, "libra_tp2_extension_1272": None,
+            "libra_tp3_extension_1618": None, "libra_neckline": None,
+            "libra_head": None, "libra_breakout_candle_time": None,
+            "libra_reasons": ["libra_history_insufficient"]}
+    if frame is None or len(frame) < 30:
+        return base
+    d = frame.tail(120).reset_index(drop=True).copy()
+    high = d.high.astype(float).to_list()
+    low = d.low.astype(float).to_list()
+    close = d.close.astype(float).to_list()
+    n = len(d)
+    peaks = [i for i in range(2,n-2) if high[i] > max(high[i-2:i]) and high[i] >= max(high[i+1:i+3])]
+    troughs = [i for i in range(2,n-2) if low[i] < min(low[i-2:i]) and low[i] <= min(low[i+1:i+3])]
+    state, direction, pts, reason = "not_detected", None, 0, []
+    fields = {}
+    if len(troughs) >= 3:
+        l,h,r = troughs[-3:]
+        shoulders = abs(low[l]-low[r])/max(abs(low[l]),abs(low[r]),1e-12) <= 0.06
+        head = low[h] <= min(low[l],low[r])*0.985
+        neck_l = [high[i] for i in peaks if l < i < h]
+        neck_r = [high[i] for i in peaks if h < i < r]
+        if shoulders and head and neck_l and neck_r:
+            neckline = (sum(neck_l)/len(neck_l)+sum(neck_r)/len(neck_r))/2
+            amp = neckline-low[h]
+            if amp > 0:
+                confirmed = close[-2] <= neckline and close[-1] > neckline
+                forming = close[-1] <= neckline and close[-1] >= low[r]
+                state, direction = ("confirmed" if confirmed else "forming" if forming else "invalidated"), "bullish"
+                fields = {"libra_neckline": neckline, "libra_head": low[h],
+                          "libra_first_shoulder": low[l],
+                          "libra_entry_786": low[h]+amp*(1-0.786),
+                          "libra_stop": low[h]-(float(atr) if ok(atr) and float(atr)>0 else amp*0.03),
+                          "libra_tp1_break_candle_close": close[-1] if confirmed else None,
+                          "libra_tp2_extension_1272": neckline+amp*1.272 if confirmed else None,
+                          "libra_tp3_extension_1618": neckline+amp*1.618 if confirmed else None}
+                if confirmed: pts, reason = 5, ["bullish_libra_inverse_head_shoulders_neckline_close_break"]
+                elif forming: pts, reason = 2, ["bullish_libra_inverse_head_shoulders_forming"]
+                else: reason = ["bullish_libra_structure_invalidated"]
+    if direction is None and len(peaks) >= 3:
+        l,h,r = peaks[-3:]
+        shoulders = abs(high[l]-high[r])/max(abs(high[l]),abs(high[r]),1e-12) <= 0.06
+        head = high[h] >= max(high[l],high[r])*1.015
+        neck_l = [low[i] for i in troughs if l < i < h]
+        neck_r = [low[i] for i in troughs if h < i < r]
+        if shoulders and head and neck_l and neck_r:
+            neckline = (sum(neck_l)/len(neck_l)+sum(neck_r)/len(neck_r))/2
+            amp = high[h]-neckline
+            if amp > 0:
+                confirmed = close[-2] >= neckline and close[-1] < neckline
+                forming = close[-1] >= neckline and close[-1] <= high[r]
+                state, direction = ("confirmed" if confirmed else "forming" if forming else "invalidated"), "bearish"
+                fields = {"libra_neckline": neckline, "libra_head": high[h],
+                          "libra_first_shoulder": high[l],
+                          "libra_entry_786": high[h]-amp*(1-0.786),
+                          "libra_stop": high[h]+(float(atr) if ok(atr) and float(atr)>0 else amp*0.03),
+                          "libra_tp1_break_candle_close": close[-1] if confirmed else None,
+                          "libra_tp2_extension_1272": neckline-amp*1.272 if confirmed else None,
+                          "libra_tp3_extension_1618": neckline-amp*1.618 if confirmed else None}
+                if confirmed: pts, reason = 5, ["bearish_libra_head_shoulders_neckline_close_break"]
+                elif forming: pts, reason = 2, ["bearish_libra_head_shoulders_forming"]
+                else: reason = ["bearish_libra_structure_invalidated"]
+    ts = d.iloc[-1].get("ts")
+    base.update(fields)
+    base.update({"libra_state": state, "libra_direction": direction, "libra_points": pts,
+                 "libra_reasons": reason or ["libra_pattern_not_detected"],
+                 "libra_breakout_candle_time": datetime.fromtimestamp(int(ts)/1000,tz=timezone.utc).isoformat() if ok(ts) else None})
+    for key in ("libra_entry_786","libra_first_shoulder","libra_stop","libra_tp1_break_candle_close",
+                "libra_tp2_extension_1272","libra_tp3_extension_1618","libra_neckline","libra_head"):
+        if ok(base.get(key)): base[key] = round(float(base[key]), 12)
+    return base
+
+
 def assess_breakout(price, resistance, prior_high, volume_ratio, return_1h, return_4h, atr, upper_wick_pct):
     """Classify breakout readiness from closed candles only; no intrabar/look-ahead data."""
     if not all(ok(v) for v in (price, resistance, volume_ratio, return_1h, atr)) or price <= 0 or resistance <= 0:
@@ -312,6 +396,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     breakout=assess_breakout(price, resistance, float(x.priorhigh) if ok(x.priorhigh) else None, vr, ret1, ret4, atr, float(x.upperwick) if ok(x.upperwick) else None)
     breakout_state=breakout["state"]
     patterns=technical_pattern_assessment(h)
+    libra=libra_pattern_assessment(h, atr)
     spread=None
     if ok(ticker.get("bid")) and ok(ticker.get("ask")) and ticker["bid"]>0 and ticker["ask"]>=ticker["bid"]:
         spread=(ticker["ask"]-ticker["bid"])/((ticker["ask"]+ticker["bid"])/2)*100
@@ -388,7 +473,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     )
     reasons.extend(early_reasons)
     early_setup_points += obv_points
-    entry += int(breakout.get("score", 0)) + int(patterns.get("points", 0))
+    entry += int(breakout.get("score", 0)) + int(patterns.get("points", 0)) + int(libra.get("libra_points", 0))
     if patterns.get("head_shoulders_state") == "breakdown_confirmed":
         entry=max(0, entry-3)
         flags.append("head_shoulders_breakdown_risk")
@@ -464,6 +549,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "candlestick_patterns":"; ".join(patterns.get("candlestick_patterns",[])),
       "head_shoulders_state":patterns.get("head_shoulders_state"),
       "inverse_head_shoulders_state":patterns.get("inverse_head_shoulders_state"),
+      **libra,
       "early_watch_score":early_watch["early_watch_score"],
       "early_watch_candidate":early_watch["early_watch_candidate"],
       "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
@@ -538,7 +624,7 @@ def main():
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
       "early_watchlist_count":len(early_watchlist),"early_watchlist":[{k:v for k,v in row.items()} for row in early_watchlist],
       "regimes":regimes,"errors_count":len(errors),"trading_enabled":False,"telegram_enabled":False,
-      "scoring_note":"Spot-only research score, not a calibrated probability. Main candidate gate is initially 70/100 and requires breakout readiness plus a plausible +20% target scenario. Score includes BTC/ETH context; potential_score_excluding_market_regime isolates setup points; risk_score_heuristic_0_100 is a penalty index where higher means more risk. Market-cap rank has no direct score bonus or penalty. Technical layer includes trend/EMA/RSI/ATR, volume and relative strength, OBV-style flow proxy, compression, breakout/retest, Fibonacci, Parabolic SAR, basic candles and heuristic head-and-shoulders patterns. Verified news, fundamentals, tokenomics/unlocks, holder concentration and the exact Libra indicator are not integrated and remain unknown. TP1 +20%, TP2 +30%, TP3 +50% are conditional scenarios, not promises. Historical point-in-time calibration of this exact combined score is still required before interpreting 70/80/90 bands as hit-rate differences.",
+      "scoring_note":"Spot-only research score, not a calibrated probability. Main candidate gate is initially 70/100 and requires breakout readiness plus a plausible +20% target scenario. Score includes BTC/ETH context; potential_score_excluding_market_regime isolates setup points; risk_score_heuristic_0_100 is a penalty index where higher means more risk. Market-cap rank has no direct score bonus or penalty. Technical layer includes trend/EMA/RSI/ATR, volume and relative strength, OBV-style flow proxy, compression, breakout/retest, Fibonacci, Parabolic SAR, basic candles and heuristic head-and-shoulders patterns. Verified news, fundamentals, tokenomics/unlocks, holder concentration and news/fundamentals remain unintegrated; Libra-like pattern detection is heuristic and requires chart-labelled validation. TP1 +20%, TP2 +30%, TP3 +50% are conditional scenarios, not promises. Historical point-in-time calibration of this exact combined score is still required before interpreting 70/80/90 bands as hit-rate differences.",
       "candidates":[r for r in results if r["status"]=="watch_candidate"],"all_results":results,"errors":errors}
     (REPORTS/"early_radar_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     eligible_results=[r for r in results if r["status"]=="watch_candidate"]
