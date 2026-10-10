@@ -54,7 +54,32 @@ def features(d):
 
 def calculate_score(structure, volume, entry, regime_score):
     """Normalize bounded setup points; bearish benchmark context may subtract points."""
-    return round(max(0, min(100, (structure + volume + entry + regime_score) / 87 * 100)), 1)
+    return round(max(0, min(100, (structure + volume + entry + regime_score) / 92 * 100)), 1)
+
+
+def assess_breakout(price, resistance, prior_high, volume_ratio, return_1h, return_4h, atr, upper_wick_pct):
+    """Classify breakout readiness from closed candles only; no intrabar/look-ahead data."""
+    if not all(ok(v) for v in (price, resistance, volume_ratio, return_1h, atr)) or price <= 0 or resistance <= 0:
+        return {"state": "unknown", "score": 0, "distance_to_resistance_pct": None,
+                "confirmed": False, "approaching": False, "retest": False,
+                "reasons": ["breakout_data_incomplete"]}
+    distance = (float(resistance) / float(price) - 1.0) * 100.0
+    confirmed = bool(price > resistance and volume_ratio >= 1.5 and return_1h > 0)
+    approaching = bool(0 <= distance <= 2.0 and volume_ratio >= 1.0 and return_1h >= -0.5
+                       and (not ok(upper_wick_pct) or upper_wick_pct <= 3.0))
+    retest = bool(-1.5 <= distance < 0 and volume_ratio >= 0.8 and return_1h >= -1.0
+                  and (not ok(return_4h) or return_4h > -5.0))
+    if confirmed:
+        state, score, reasons = "confirmed", 5, ["breakout_confirmed_closed_candle_volume"]
+    elif approaching:
+        state, score, reasons = "approaching", 5, ["resistance_within_2pct_volume_support"]
+    elif retest:
+        state, score, reasons = "retest_watch", 3, ["breakout_level_retest_watch"]
+    else:
+        state, score, reasons = "not_ready", 0, []
+    return {"state": state, "score": score, "distance_to_resistance_pct": round(distance, 2),
+            "confirmed": confirmed, "approaching": approaching, "retest": retest,
+            "reasons": reasons}
 
 
 def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d, relative_60d, relative_90d, volume_ratio, return_1h, return_4h, rsi, close, ema20):
@@ -99,62 +124,54 @@ def early_watch_is_eligible(*, score, min_score, blocked, spread_pct, structural
     stop_ok = ok(structural_risk_pct) and 0 < float(structural_risk_pct) <= 12
     return bool(float(score) >= int(min_score) and not blocked and not severe_quality and spread_ok and stop_ok)
 
-def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags):
-    """Build evidence-labelled reference targets; never describe any target as certain."""
-    # Use resistance levels above price, with a small ATR buffer so TP1 is before
-    # the likely supply zone rather than exactly at the resistance wick.
+def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags, breakout_state="not_ready"):
+    """Build spot upside scenarios from +20%; targets remain conditional, not forecasts."""
     levels = []
     for label, level in [("1h", resistance_1h), ("4h", resistance_4h), ("1d", resistance_1d)]:
         if ok(level) and float(level) > price + 0.25 * atr:
             levels.append((float(level), label))
     levels.sort(key=lambda item: item[0])
-    near_resistance = levels[0][0] if levels else None
-    tp1_cap = near_resistance - 0.25 * atr if near_resistance is not None else None
-    tp1_r = price + 1.0 * risk
-    tp1 = min(tp1_r, tp1_cap) if tp1_cap is not None else tp1_r
-    # TP1 is only labelled usable if it leaves a meaningful net move and is not
-    # squeezed below the minimum R multiple by nearby overhead supply.
-    tp1_r_multiple = (tp1 - price) / risk if risk > 0 else 0
-    if tp1 <= price or tp1_r_multiple < 0.6:
-        tp1_status = "NO_CLEAN_TP1"
-        tp1 = None
-    elif near_resistance is not None and tp1_cap <= tp1_r:
-        tp1_status = "STRUCTURE_BASED_NEAR_RESISTANCE"
-    else:
-        tp1_status = "ATR_RISK_BASED_PROVISIONAL"
-    tp2_candidate = price + 2.0 * risk
-    next_resistance = next((level for level, label in levels if label in ("4h", "1d") and level > (tp1 or price) + 0.25 * atr), None)
-    tp2_cap = next_resistance - 0.25 * atr if next_resistance is not None else None
-    # Require room for the full 2R reference before higher-timeframe supply.
-    # A tiny gap above TP1 is not enough evidence to publish TP2.
-    tp2 = tp2_candidate if tp2_cap is not None and tp2_cap >= tp2_candidate and tp2_candidate > (tp1 or price) + 0.25 * atr else None
-    daily_resistance = next((level for level, label in reversed(levels) if label == "1d" and level > (tp2 or tp1 or price) + 0.25 * atr), None)
-    tp3_candidate = price + 3.0 * risk
-    tp3 = min(tp3_candidate, daily_resistance - 0.25 * atr) if daily_resistance is not None else tp3_candidate
-    tp3 = tp3 if tp2 is not None and tp3 > tp2 + 0.25 * atr and trend_4h == "bullish" else None
-    if "extended_move" in flags or "btc_4h_bearish" in flags:
-        runner_rule = "TP1 sonrası pozisyonun daha büyük kısmını korumayı düşün; TP2/TP3 yalnızca yeni teyit gelirse"
-    else:
-        runner_rule = "TP1 sonrası küçük bir runner tutulabilir; 4h yapı ve momentum bozulursa runner kapatılır"
-    return {
-        "tp1_reference": round(tp1, 12) if tp1 is not None else None,
-        "tp1_status": tp1_status,
-        "tp1_r_multiple_gross": round(tp1_r_multiple, 2) if tp1 is not None else None,
-        "tp1_evidence": "nearest detected overhead resistance with ATR buffer; if no resistance is detected, provisional 1R reference",
-        "tp2_reference": round(tp2, 12) if tp2 is not None else None,
-        "tp2_status": "CONDITIONAL_EXTENSION_NOT_BASE_CASE" if tp2 is not None else "NOT_ISSUED_INSUFFICIENT_ROOM",
-        "tp3_reference": round(tp3, 12) if tp3 is not None else None,
-        "tp3_status": "SPECULATIVE_RUNNER_ONLY" if tp3 is not None else "NOT_ISSUED_INSUFFICIENT_CONFIRMATION_OR_ROOM",
-        "nearby_resistance_reference": round(near_resistance, 12) if near_resistance is not None else None,
-        "management_guidance": {
-            "tp1": "At TP1, consider taking a partial profit rather than automatically waiting for TP2. Size depends on setup tier and risk tolerance.",
-            "after_tp1": "Only keep the remainder for TP2/TP3 while price holds the breakout/support structure; if the breakout fails or 4h momentum deteriorates, protect the remaining profit instead of waiting for a distant target.",
-            "runner_rule": runner_rule,
-            "invalidation": "If price closes below structural invalidation/support, the original setup is invalidated; do not keep the target unchanged.",
-        },
-        "confidence_note": "No TP is certain. TP1 is the nearest evidence-based/provisional reference; TP2 and TP3 are conditional and are omitted when room/confirmation is inadequate. These levels are uncalibrated until historical hit-rate and adverse-excursion tests validate them."
-    }
+    targets = {20: price * 1.20, 30: price * 1.30, 50: price * 1.50, 100: price * 2.0}
 
+    def obstacles(target_pct):
+        target = targets[target_pct]
+        return [(level, tf) for level, tf in levels if level < target - 0.25 * atr]
+
+    blockers20 = obstacles(20)
+    daily_blockers20 = [x for x in blockers20 if x[1] == "1d"]
+    tp1_eligible = not daily_blockers20 and (not blockers20 or breakout_state in {"confirmed", "approaching", "retest_watch"})
+    tp1_status = "SCENARIO_PLUS_20_ROOM_SUPPORTED" if tp1_eligible else "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE"
+    tp2_eligible = not obstacles(30) and breakout_state in {"confirmed", "approaching"}
+    tp3_eligible = not [x for x in obstacles(50) if x[1] in {"4h", "1d"}] and trend_4h == "bullish" and breakout_state == "confirmed"
+    if "extended_move" in flags:
+        tp1_eligible = False
+        tp1_status = "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT"
+    return {
+        "minimum_upside_target_pct": 20,
+        "tp1_reference": round(targets[20], 12) if tp1_eligible else None,
+        "tp1_upside_pct": 20.0 if tp1_eligible else None,
+        "tp1_status": tp1_status,
+        "tp1_r_multiple_gross": round((targets[20] - price) / risk, 2) if tp1_eligible and risk > 0 else None,
+        "tp1_evidence": "Spot upside scenario at +20%; eligibility depends on overhead resistance, breakout state and entry extension.",
+        "tp2_reference": round(targets[30], 12) if tp2_eligible else None,
+        "tp2_upside_pct": 30.0 if tp2_eligible else None,
+        "tp2_status": "CONDITIONAL_PLUS_30_SCENARIO" if tp2_eligible else "NOT_ISSUED_RESISTANCE_OR_BREAKOUT_CONFIRMATION",
+        "tp3_reference": round(targets[50], 12) if tp3_eligible else None,
+        "tp3_upside_pct": 50.0 if tp3_eligible else None,
+        "tp3_status": "SPECULATIVE_PLUS_50_EXTENSION" if tp3_eligible else "NOT_ISSUED_CONFIRMATION_OR_ROOM",
+        "tp100_reference": round(targets[100], 12) if tp3_eligible and trend_4h == "bullish" else None,
+        "tp100_status": "EXTREME_SCENARIO_ONLY" if tp3_eligible and trend_4h == "bullish" else "NOT_ISSUED",
+        "target_20_potential_eligible": bool(tp1_eligible),
+        "overhead_resistance_levels": [{"timeframe": tf, "price": round(level, 12),
+                                        "distance_pct": round((level / price - 1) * 100, 2)}
+                                       for level, tf in levels],
+        "management_guidance": {
+            "tp1": "TP1 is the minimum +20% spot scenario, not a guaranteed return. Re-evaluate if structure deteriorates before target.",
+            "after_tp1": "TP2/TP3 are optional extensions only while breakout/support structure holds; protect gains if the structure fails.",
+            "invalidation": "If price closes below structural invalidation/support, the original setup is invalidated; do not keep targets unchanged.",
+        },
+        "confidence_note": "Targets are price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
+    }
 
 def build_support_resistance_comment(price, support, resistance, trend_1h, trend_4h, room_pct, flags):
     """Return a short Turkish note only when it adds decision-relevant context."""
@@ -196,6 +213,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     room=(resistance/price-1)*100 if resistance>price else 0
     above=(price/support-1)*100 if support>0 else 999
     breakout_confirmed=bool(price>resistance and ok(x.vr) and float(x.vr)>=1.5 and ret1>0)
+    breakout=assess_breakout(price, resistance, float(x.priorhigh) if ok(x.priorhigh) else None, vr, ret1, ret4, atr, float(x.upperwick) if ok(x.upperwick) else None)
+    breakout_state=breakout["state"]
     spread=None
     if ok(ticker.get("bid")) and ok(ticker.get("ask")) and ticker["bid"]>0 and ticker["ask"]>=ticker["bid"]:
         spread=(ticker["ask"]-ticker["bid"])/((ticker["ask"]+ticker["bid"])/2)*100
@@ -209,6 +228,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if ok(x.priorhigh) and price>=x.priorhigh*.985 and price<=x.priorhigh*1.025: structure+=5; reasons.append("near prior 20-bar breakout level")
     if breakout_confirmed:
         structure+=5; reasons.append("confirmed close above prior 48h high with relative-volume expansion")
+    if breakout_state == "approaching": reasons.append("breakout approaching: price within 2% of 48h resistance with supportive volume")
+    elif breakout_state == "retest_watch": reasons.append("breakout-level retest watch: price holding near prior resistance")
+    reasons.extend(breakout.get("reasons", []))
     volume=0; flags=[]
     obv_metrics=obv_flow_metrics(h, 20)
     obv_accumulation_watch=obv_metrics["obv_accumulation_watch"]
@@ -266,6 +288,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     )
     reasons.extend(early_reasons)
     early_setup_points += obv_points
+    entry += int(breakout.get("score", 0))
     score=calculate_score(structure,volume,entry+early_setup_points,regime_score)
     # Separate raw setup potential from benchmark context so a strong coin setup
     # is not confused with a favourable overall market regime.
@@ -306,6 +329,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         volume_ratio=vr, return_1h=ret1, return_4h=ret4, rsi=rsi,
         close=price, ema20=float(x.ema20) if ok(x.ema20) else None
     )
+    tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags,breakout_state)
     early_watch["early_watch_candidate"] = early_watch_is_eligible(
         score=early_watch["early_watch_score"],
         min_score=int(RULES.get("early_watch_min_score", 36)),
@@ -313,15 +337,16 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         spread_pct=spread,
         structural_risk_pct=risk_pct,
         quality_class=qclass,
-    )
-    tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags)
+    ) and tp_plan.get("target_20_potential_eligible", False) and breakout_state in {"approaching","confirmed","retest_watch"}
     analysis_comment_tr=build_support_resistance_comment(price,support,resistance,regime(fs["1h"])["state"],regime(fs["4h"])["state"],room,flags)
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,
       "take_profit_plan":tp_plan,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
-      "breakout_confirmed":breakout_confirmed,
+      "breakout_confirmed":breakout_confirmed,"breakout_state":breakout_state,"breakout_score":breakout.get("score",0),
+      "breakout_distance_to_resistance_pct":breakout.get("distance_to_resistance_pct"),"breakout_reasons":"; ".join(breakout.get("reasons",[])),
+      "target_20_potential_eligible":tp_plan.get("target_20_potential_eligible",False),
       "early_watch_score":early_watch["early_watch_score"],
       "early_watch_candidate":early_watch["early_watch_candidate"],
       "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
