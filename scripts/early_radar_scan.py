@@ -54,7 +54,7 @@ def features(d):
 
 def calculate_score(structure, volume, entry, regime_score):
     """Normalize bounded setup points; bearish benchmark context may subtract points."""
-    return round(max(0, min(100, (structure + volume + entry + regime_score) / 92 * 100)), 1)
+    return round(max(0, min(100, (structure + volume + entry + regime_score) / 90 * 100)), 1)
 
 
 def assess_breakout(price, resistance, prior_high, volume_ratio, return_1h, return_4h, atr, upper_wick_pct):
