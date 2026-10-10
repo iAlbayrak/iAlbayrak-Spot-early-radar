@@ -58,3 +58,8 @@ No exchange order endpoints, order placement, trading API credentials, account a
 ## Large-upside target evaluation
 
 The backtest additionally measures whether +20%, +30% and +50% price levels were touched within each horizon, median hours-to-touch, and maximum adverse excursion before a target touch. Rates use complete horizons only; an incomplete recent observation is excluded. A candle high touching a level is a historical price-path observation, not a guarantee of an executable fill, not a probability forecast, and not net profit after fees. Compare target-touch rate with adverse excursion and sample size; large targets are expected to be rare.
+
+
+## Support/resistance commentary in each scan result
+
+Each symbol result includes the recent 48-hour support and resistance references, percentage distance above support, percentage room to resistance when resistance remains overhead, and a concise Turkish `analysis_comment_tr`. The comment describes whether overhead room is narrow/moderate/wider, summarizes 1h/4h trend context, and flags bearish BTC or an extended move when relevant. If price is already above the recent resistance reference, the wording switches to breakout-hold context rather than claiming there is still room up to that resistance. These levels are recent-candle references, not guaranteed barriers or trade instructions.
