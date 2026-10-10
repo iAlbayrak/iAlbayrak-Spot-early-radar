@@ -9,6 +9,8 @@ Run `python scripts/quality_screen.py`, then `python scripts/early_radar_scan.py
 - **Watch candidates:** setups clearing configured score and risk gates. Zero candidates is a valid result.
 - **Research watchlist:** ranked observations even when no candidate clears the gates. Not a buy list.
 - **Risk context:** EMA structure, RSI, ATR, support/resistance, relative strength vs BTC, range compression, spread and chase-risk flags.
+- **Early volume anomaly:** current closed-candle volume is compared with the previous 20 closed candles, excluding the current candle from its own baseline. A >=2x ratio is a watch feature, not proof of accumulation or a standalone signal.
+- Daily trend is optional when history is short: 1h/4h history remains required, while daily regime is explicitly marked unknown.
 - Short daily history is unknown rather than positive evidence. Recent listings with insufficient 1h/4h history are skipped with explicit reasons.
 
 ## First-pass historical evaluation
