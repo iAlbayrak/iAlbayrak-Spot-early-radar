@@ -6,6 +6,9 @@ from pathlib import Path
 from typing import Any
 import ccxt
 import pandas as pd
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from early_radar_shared import early_setup_points as shared_early_setup_points
 
 ROOT=Path(__file__).resolve().parents[1]
 SETTINGS=json.loads((ROOT/"config/settings.json").read_text(encoding="utf-8"))
@@ -44,6 +47,8 @@ def features(d):
     d["priorlow"]=d.low.shift(1).rolling(20,min_periods=10).min()
     d["range_pct"]=(d.high.rolling(20,min_periods=10).max()-d.low.rolling(20,min_periods=10).min())/c.replace(0,float("nan"))*100
     d["range_pct_prev"]=d["range_pct"].shift(20)  # compare non-overlapping windows
+    for bars, label in [(30, "ret_30d"), (60, "ret_60d"), (90, "ret_90d")]:
+        d[label]=(c/c.shift(bars)-1)*100
     d["upperwick"]=(d.high-pd.concat([d.open,c],axis=1).max(axis=1))/d.open.replace(0,float("nan"))*100
     return d
 
@@ -204,14 +209,16 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     compression=False
     if ok(x.range_pct) and ok(x.range_pct_prev) and x.range_pct_prev>0:
         compression=float(x.range_pct)<=float(x.range_pct_prev)*0.75
-    early_setup_points=0
-    if rel.get("4h") is not None and rel["4h"]>2:
-        early_setup_points+=4
-        if rel["4h"]>5: early_setup_points+=2
-    if compression:
-        early_setup_points+=3
-        reasons.append("range contraction versus prior non-overlapping 20-bar window; watch clue only")
-    if breakout_confirmed: early_setup_points+=2
+    for label in ("30d","60d","90d"):
+        coin_col=f"ret_{label}"
+        coin_value=float(day.iloc[-1][coin_col]) if len(day) and ok(day.iloc[-1].get(coin_col)) else None
+        btc_value=regimes.get("BTC/USDT",{}).get("1d",{}).get(f"return_{label}_pct")
+        rel[label]=round(coin_value-float(btc_value),3) if ok(coin_value) and ok(btc_value) else None
+    early_setup_points, early_reasons=shared_early_setup_points(
+        rel.get("4h"), compression, breakout_confirmed,
+        rel.get("30d"), rel.get("60d"), rel.get("90d")
+    )
+    reasons.extend(early_reasons)
     score=calculate_score(structure,volume,entry+early_setup_points,regime_score)
     # Separate raw setup potential from benchmark context so a strong coin setup
     # is not confused with a favourable overall market regime.
@@ -287,6 +294,10 @@ def main():
                     regimes[s][tf]=regime(frame)
                     if len(frame)>1:
                         regimes[s][tf]["return_pct"]=round((float(frame.iloc[-1].close)/float(frame.iloc[-2].close)-1)*100,4)
+                    if tf=="1d":
+                        for bars,label in [(30,"30d"),(60,"60d"),(90,"90d")]:
+                            if len(frame)>bars:
+                                regimes[s][tf][f"return_{label}_pct"]=round((float(frame.iloc[-1].close)/float(frame.iloc[-1-bars].close)-1)*100,4)
                 except Exception as e: regimes[s][tf]={"state":"unknown","error":str(e)}; errors.append({"symbol":s,"timeframe":tf,"error":str(e)})
         selected=[r for r in rows if r.get("symbol") in markets and r.get("symbol") in tickers and r.get("symbol") not in ("BTC/USDT","ETH/USDT")][:int(RULES["max_symbols"])]
         for i,row in enumerate(selected,1):
