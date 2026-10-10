@@ -100,3 +100,11 @@ The report always keeps calculated support/resistance references and distances a
 - Backtest requests up to 1,095 days of hourly candles using CCXT `since` pagination, subject to MEXC history/API availability. Actual candle count is authoritative.
 - A deterministic matched-count random-entry baseline is reported with the same evaluation/cost assumptions, minimum spacing and complete-horizon eligibility.
 - Stop/target outcome summaries include fee/slippage scenarios for 0.1%, 0.3%, 0.5% and 1.0% slippage per side. Costs are modeled assumptions, not measured fills.
+
+
+## OBV proxy and rolling out-of-sample review (2026-10-10)
+
+- The scanner now calculates a 20-candle signed-volume ratio from closed OHLCV candles. If the signed-volume ratio is at least 0.20 while the 20-candle price return stays between -2% and +4%, it records an `obv_accumulation_watch` and adds only 3 heuristic points. This is a research flag, not proof of hidden/whale accumulation; candle direction is only a proxy for buy/sell aggressor volume.
+- True CVD is not calculated: it requires trade-level aggressor-side information. The scan must not label the OHLCV proxy as CVD.
+- The backtest records the OBV proxy at baseline signal time and adds fixed-parameter rolling out-of-sample fold summaries over later portions of each symbol's history. These folds assess stability only. No threshold/weight optimization is performed, and the baseline trigger remains distinct from the scanner's full multi-timeframe score/tier engine.
+- The OBV feature is intentionally low-weight and separately reported. Its usefulness must be assessed against sample size, adverse excursion, transaction-cost scenarios, and the matched-count random-entry baseline before increasing its influence.
