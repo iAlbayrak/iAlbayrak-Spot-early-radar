@@ -96,7 +96,9 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     rounded((28, 408, W-28, 550))
     text(55, 416, f"{score}/44 ERKEN İZLEME", 36, GREEN, True)
     text(480, 430, reason.upper(), 23, AMBER, True)
-    text(55, 458, "Ham puan; olasılık veya %20–30 tahmini DEĞİL", 20, AMBER, True)
+    text(55, 458, "Puan olasılık değildir · TP1 senaryosu en az +20%", 20, AMBER, True)
+    breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
+    text(55, 484, f"{breakout_label} · mesafe: {pct(row.get('breakout_distance_to_resistance_pct'))}", 19, GREEN if row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
     main_score = row.get("score")
     tier = str(row.get("setup_tier", ""))
     tier_label = {
@@ -152,6 +154,12 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
             "NOT_ISSUED_INSUFFICIENT_ROOM": "Yeterli alan yok",
             "NOT_ISSUED_INSUFFICIENT_CONFIRMATION_OR_ROOM": "Teyit/alan yetersiz",
             "NO_CLEAN_TP1": "Temiz TP1 yok",
+            "SCENARIO_PLUS_20_ROOM_SUPPORTED": "+20% alan senaryosu uygun",
+            "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE": "+20% önünde direnç",
+            "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT": "Giriş uzamış; yeniden değerlendir",
+            "CONDITIONAL_PLUS_30_SCENARIO": "Koşullu +30% senaryosu",
+            "SPECULATIVE_PLUS_50_EXTENSION": "Spekülatif +50% uzatma",
+            "NOT_ISSUED_RESISTANCE_OR_BREAKOUT_CONFIRMATION": "Direnç/kırılım teyidi yetersiz",
         }.get(status, "Referans")
         text(650, y+9, status_text, 16, MUTED)
         if i < 2:
@@ -251,23 +259,36 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     current, alerts = {}, []
 
+    # Merge main spot candidates and early breakout-watch candidates.
+    alert_rows = {}
+    for row in report.get("candidates", []):
+        if row.get("target_20_potential_eligible") and row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}:
+            alert_rows[str(row.get("symbol", ""))] = {**row, "_alert_kind": "MAIN_SPOT_CANDIDATE"}
     for row in report.get("early_watchlist", []):
         symbol = str(row.get("symbol", ""))
-        score = int(row.get("early_watch_score") or 0)
+        if symbol and row.get("early_watch_candidate") and row.get("target_20_potential_eligible"):
+            alert_rows.setdefault(symbol, {**row, "_alert_kind": "EARLY_BREAKOUT_WATCH"})
+
+    rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
+    for symbol, row in alert_rows.items():
+        is_main = row.get("_alert_kind") == "MAIN_SPOT_CANDIDATE"
+        score = int(row.get("score") or 0) if is_main else int(row.get("early_watch_score") or 0)
+        threshold = int(rules.get("candidate_min_score", 70)) if is_main else MIN_SCORE
         old = previous.get(symbol, {})
-        if not symbol or score < MIN_SCORE:
-            # Low-score symbols are deliberately not left active; they can alert if they later qualify.
+        if not symbol or score < threshold:
             if symbol:
                 current[symbol] = {**old, "score": score, "active": False, "last_seen_utc": now.isoformat()}
             continue
         last_score = int(old.get("score") or 0)
-        active_before = bool(old.get("active", False))
+        active_before = bool(old.get("active", False)) and old.get("alert_kind") == row.get("_alert_kind")
         is_new = not active_before
         upgraded = active_before and score >= last_score + UPGRADE_POINTS
         if is_new or upgraded:
-            alerts.append((row, "YENİ İZLEME" if is_new else f"PUAN +{score-last_score}"))
+            reason = ("YENİ SPOT ADAYI" if is_main else "YENİ KIRILIM İZLEME") if is_new else f"PUAN +{score-last_score}"
+            alerts.append((row, reason))
         current[symbol] = {
-            "score": score, "active": True, "last_seen_utc": now.isoformat(),
+            "score": score, "active": True, "alert_kind": row.get("_alert_kind"),
+            "last_seen_utc": now.isoformat(),
             "last_alert_utc": now.isoformat() if (is_new or upgraded) else old.get("last_alert_utc"),
         }
 
@@ -278,9 +299,11 @@ def main() -> int:
     sent = 0
     # No daily or per-scan quota: send every newly qualifying/meaningfully upgraded
     # candidate that has already passed scanner quality vetoes. Quiet days are fine.
-    ranked_alerts = sorted(alerts, key=lambda item: item[0].get("early_watch_score", 0), reverse=True)
+    ranked_alerts = sorted(alerts, key=lambda item: (item[0].get("score", 0) if item[0].get("_alert_kind") == "MAIN_SPOT_CANDIDATE" else item[0].get("early_watch_score", 0)), reverse=True)
     for row, reason in ranked_alerts:
-        send_card(token, chat_id, row, reason, report.get("regimes", {}))
+        kind = row.get("_alert_kind", "EARLY_BREAKOUT_WATCH")
+        caption = f"🟢 {row.get('symbol', '?')} · SPOT +20% POTANSİYEL ADAYI · ANA PUAN {row.get('score', 0)}/100" if kind == "MAIN_SPOT_CANDIDATE" else f"🟡 {row.get('symbol', '?')} · ERKEN KIRILIM İZLEME · {row.get('early_watch_score', 0)}/44"
+        send_card(token, chat_id, row, reason, report.get("regimes", {}), caption=caption)
         sent += 1
     print(f"TELEGRAM_ALERTS_SENT={sent}")
 
