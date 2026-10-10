@@ -200,8 +200,22 @@ def summarize(rows: list[dict]) -> dict:
         "mean_mae_pct": round(float(np.mean([r["mae_pct"] for r in complete])), 4),
         "cost_sensitivity": {
             f"round_trip_cost_{2 * (fee + slip):.2f}pct": {
-                "mean_net_close_return_pct": round(float(np.mean([float(r["raw_close_return_pct"]) - 2 * (fee + slip) for r in complete])), 4),
-                "positive_net_return_pct": round(100 * float(np.mean([float(r["raw_close_return_pct"]) - 2 * (fee + slip) > 0 for r in complete])), 2),
+                "mean_net_close_return_pct": round(float(np.mean([
+                    (float(r["raw_close_return_pct"]) if valid(r.get("raw_close_return_pct"))
+                     else float(r["estimated_net_close_return_pct"]) + 2 * (
+                         float(RULES.get("backtest_fee_pct_per_side", 0.1))
+                         + float(RULES.get("backtest_slippage_pct_per_side", 0.1))
+                     )) - 2 * (fee + slip)
+                    for r in complete
+                ])), 4),
+                "positive_net_return_pct": round(100 * float(np.mean([
+                    (float(r["raw_close_return_pct"]) if valid(r.get("raw_close_return_pct"))
+                     else float(r["estimated_net_close_return_pct"]) + 2 * (
+                         float(RULES.get("backtest_fee_pct_per_side", 0.1))
+                         + float(RULES.get("backtest_slippage_pct_per_side", 0.1))
+                     )) - 2 * (fee + slip) > 0
+                    for r in complete
+                ])), 2),
             }
             for slip in (0.1, 0.3, 0.5, 1.0)
             for fee in (float(RULES.get("backtest_fee_pct_per_side", 0.1)),)
@@ -285,7 +299,14 @@ def main():
                 d = d.dropna().drop_duplicates("ts").sort_values("ts").reset_index(drop=True)
                 d = add_features(d)
                 indices = [int(i) for i in np.flatnonzero(d["signal"].fillna(False).to_numpy())]
+                kept, last_i = [], -min_gap
+                for i in indices:
+                    # Match the baseline to retained events, not clustered raw trigger bars.
+                    if i - last_i >= min_gap:
+                        kept.append(i)
+                        last_i = i
                 # Matched-count random-entry baseline, spaced and with complete 7d horizon.
+                # Use the same event count after signal de-clustering, not the raw trigger count.
                 max_horizon = max(horizons.values())
                 eligible_random = list(range(200, max(200, len(d) - max_horizon - 1)))
                 rng.shuffle(eligible_random)
@@ -293,7 +314,7 @@ def main():
                 for candidate_i in eligible_random:
                     if all(abs(candidate_i - prev) >= min_gap for prev in random_kept):
                         random_kept.append(candidate_i)
-                    if len(random_kept) >= len(indices):
+                    if len(random_kept) >= len(kept):
                         break
                 for random_i in sorted(random_kept):
                     for row in evaluate_signal(d, random_i, horizons, fee_pct, slippage_pct):
@@ -303,12 +324,6 @@ def main():
                             "baseline_type": "matched_count_random_entry",
                         })
                         random_baseline_rows.append(row)
-                kept, last_i = [], -min_gap
-                for i in indices:
-                    # Avoid treating a cluster of adjacent signal bars as independent events.
-                    if i - last_i >= min_gap:
-                        kept.append(i)
-                        last_i = i
                 split_idx = int(len(d) * 0.7)
                 # Fixed-parameter rolling out-of-sample folds assess stability, not optimization.
                 wf_start = int(len(d) * 0.40)
