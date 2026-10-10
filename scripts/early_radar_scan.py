@@ -117,16 +117,37 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if ok(x.range_pct) and ok(x.range_pct_prev) and x.range_pct_prev>0:
         compression=float(x.range_pct)<=float(x.range_pct_prev)*0.75
     if compression: reasons.append("20h range compression: possible coil, needs breakout confirmation")
-    raw=structure+volume+entry+regime_score
     score=calculate_score(structure,volume,entry,regime_score)
+    # Separate raw setup potential from benchmark context so a strong coin setup
+    # is not confused with a favourable overall market regime.
+    potential_score=calculate_score(structure,volume,entry,0)
     if flags_daily_unknown: flags.append("daily_trend_unknown_short_history")
     stoplo=max(0,price-1.5*atr); stophi=max(0,price-atr)
     invalid=max(0,min(support-.25*atr,stophi))
     risk=max(atr,min(price-invalid,2*atr))
     if room<2: flags.append("limited_resistance_room")
-    blocked=any(a in flags for a in RULES["blocking_flags"])
+    quality_risk={"liquidity_ok_for_research":0,"watchlist":12,"caution":25,
+      "high_execution_risk":50,"needs_data_review":60}.get(qclass,20)
+    flag_risk={"spread_unknown":12,"spread_very_wide":35,"wide_spread":20,
+      "extended_move":18,"upper_wick_supply_risk":8,"btc_4h_bearish":8,
+      "btc_daily_bearish":5,"volume_without_price_progress":20,
+      "limited_resistance_room":15,"underperforming_btc_4h":8,
+      "daily_trend_unknown_short_history":5}
+    risk_score=max(0,min(100,quality_risk+sum(flag_risk.get(flag,0) for flag in set(flags))))
+    severe_quality=qclass in {"high_execution_risk","needs_data_review"}
+    blocked=any(a in flags for a in RULES["blocking_flags"]) or severe_quality
     eligible=score>=RULES["candidate_min_score"] and not blocked
-    return {"symbol":symbol,"price_last_closed_1h":price,"score":score,"status":"watch_candidate" if eligible else "monitor_or_reject",
+    if eligible and potential_score>=80 and risk_score<=20:
+        tier="A"
+    elif eligible and risk_score<=45:
+        tier="B"
+    elif potential_score>=55:
+        tier="C_HIGH_RISK_OR_UNCONFIRMED"
+    else:
+        tier="REJECT_OR_LOW_SETUP_QUALITY"
+    return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
+      "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,
+      "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"btc_eth_regime":regime_score},
       "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
@@ -188,7 +209,7 @@ def main():
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
       "regimes":regimes,"errors_count":len(errors),"trading_enabled":False,"telegram_enabled":False,
-      "scoring_note":"Initial unvalidated heuristic ranking, not probability-calibrated. Bearish BTC regime now subtracts score points; research watchlist is not a buy list. Historical backtest is a separate first-pass research report, not strategy validation. Fundamental/news analysis is not yet integrated.",
+      "scoring_note":"Heuristic scores are not calibrated probabilities. score includes BTC/ETH regime; potential_score_excluding_market_regime isolates technical setup points; risk_score_heuristic_0_100 is a transparent penalty index, not a probability. High-execution-risk and needs-data-review quality classes cannot become watch candidates. A/B/C labels are research tiers, not buy recommendations. Market-cap, tokenomics, unlocks and news are not integrated because verified coverage is not yet available.",
       "candidates":results,"errors":errors}
     (REPORTS/"early_radar_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     fields=list(results[0].keys()) if results else ["symbol","score","status","risk_flags"]
