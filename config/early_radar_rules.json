@@ -6,7 +6,7 @@
     "4h": 50,
     "1d": 20
   },
-  "candidate_min_score": 68,
+  "candidate_min_score": 60,
   "severe_quality_veto_classes": [
     "high_execution_risk",
     "needs_data_review"
@@ -38,7 +38,8 @@
     "Early setup scoring rewards relative strength, range compression, and confirmed breakout volume; heuristic weights require validation.",
     "Tier A is disabled while fundamental/tokenomics coverage is unknown.",
     "The scanner and current backtest do not yet share a point-in-time scoring function; backtest metrics must not be interpreted as validation of scanner tiers.",
-    "A breakout above the prior 48h high with expanding volume is not blocked solely because the old resistance is no longer overhead."
+    "A breakout above the prior 48h high with expanding volume is not blocked solely because the old resistance is no longer overhead.",
+    "The normalized score denominator was updated after adding early-setup points; the candidate threshold was adjusted to 60 as an initial research setting, not a calibrated optimum."
   ],
   "research_watchlist_size": 20,
   "backtest_max_symbols": 15,
