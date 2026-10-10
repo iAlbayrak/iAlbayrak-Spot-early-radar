@@ -44,6 +44,10 @@ def add_features(frame: pd.DataFrame) -> pd.DataFrame:
     gain = delta.clip(lower=0).ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
     loss = (-delta.clip(upper=0)).ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
     d["rsi"] = 100 - 100 / (1 + gain / loss.replace(0, np.nan))
+    # Handle edge cases explicitly so monotonic rises do not become NaN/neutral.
+    d.loc[(loss == 0) & (gain > 0), "rsi"] = 100
+    d.loc[(gain == 0) & (loss > 0), "rsi"] = 0
+    d.loc[(gain == 0) & (loss == 0), "rsi"] = 50
     # Exclude the signal candle from its own baseline to avoid diluting spikes.
     d["vol_avg"] = d["volume"].shift(1).rolling(20, min_periods=20).mean()
     d["rel_volume"] = d["volume"] / d["vol_avg"].replace(0, np.nan)
