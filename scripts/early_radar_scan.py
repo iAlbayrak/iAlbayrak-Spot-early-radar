@@ -260,7 +260,6 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "resistance_room_pct":round(room,2),"analysis_comment_tr":analysis_comment_tr,"spread_pct":round(spread,4) if spread is not None else None,"quality_class":qclass,
       "entry_reference_low":round(max(support,price-.5*atr),12),"entry_reference_high":round(min(price+.15*atr,(float(x.priorhigh)*1.01 if ok(x.priorhigh) else price+.15*atr)),12),
       "atr_stop_zone_low":round(stoplo,12),"atr_stop_zone_high":round(stophi,12),"structural_invalidation_reference":round(invalid,12),
-      "illustrative_target_1":round(price+2*risk,12),"illustrative_target_2":round(price+3*risk,12),
       "reasons":"; ".join(reasons),"risk_flags":"; ".join(flags),
       "last_closed_1h_utc":datetime.fromtimestamp(int(x.ts)/1000,tz=timezone.utc).isoformat(),
       "disclaimer":"Research ranking only, not a probability or buy instruction. Manually review all levels."}
@@ -313,10 +312,13 @@ def main():
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
       "regimes":regimes,"errors_count":len(errors),"trading_enabled":False,"telegram_enabled":False,
       "scoring_note":"Heuristic scores are not calibrated probabilities. score includes BTC/ETH regime; potential_score_excluding_market_regime isolates technical setup points; risk_score_heuristic_0_100 is a transparent penalty index, not a probability. High-execution-risk and needs-data-review quality classes cannot become watch candidates. A/B/C labels are research tiers, not buy recommendations. Market-cap, tokenomics, unlocks and news are not integrated because verified coverage is not yet available.",
-      "candidates":results,"errors":errors}
+      "candidates":[r for r in results if r["status"]=="watch_candidate"],"all_results":results,"errors":errors}
     (REPORTS/"early_radar_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    eligible_results=[r for r in results if r["status"]=="watch_candidate"]
     fields=list(results[0].keys()) if results else ["symbol","score","status","risk_flags"]
     with (REPORTS/"early_radar_candidates.csv").open("w",newline="",encoding="utf-8") as f:
+        w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(eligible_results)
+    with (REPORTS/"early_radar_all_results.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(results)
     with (REPORTS/"early_radar_watchlist.csv").open("w",newline="",encoding="utf-8") as f:
         watch_fields=list(watchlist[0].keys()) if watchlist else ["symbol","score","status","risk_flags"]
