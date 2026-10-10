@@ -95,14 +95,21 @@ def test_tp2_and_tp3_are_omitted_when_higher_timeframe_confirmation_is_missing()
 
 
 
-def test_support_resistance_comment_explains_levels_and_market_caution():
+def test_comment_is_omitted_when_it_adds_no_useful_context():
     comment = MODULE.build_support_resistance_comment(
         price=100.0, support=96.0, resistance=106.0,
-        trend_1h="bullish", trend_4h="mixed", room_pct=6.0,
-        flags=["btc_4h_bearish"]
+        trend_1h="bullish", trend_4h="bullish", room_pct=6.0,
+        flags=[]
     )
-    assert "Destek 96" in comment
-    assert "direnç 106" in comment
-    assert "%6.0 alan" in comment
-    assert "BTC 4s görünümü ters rüzgâr" in comment
-    assert "garanti değildir" in comment
+    assert comment is None
+
+
+def test_comment_is_short_and_only_mentions_material_cautions():
+    comment = MODULE.build_support_resistance_comment(
+        price=100.0, support=96.0, resistance=101.0,
+        trend_1h="bullish", trend_4h="mixed", room_pct=1.0,
+        flags=["btc_4h_bearish", "extended_move"]
+    )
+    assert "Fiyat kısa vadede uzamış" in comment
+    assert "Direnç yakın" in comment
+    assert len(comment.split(". ")) <= 2
