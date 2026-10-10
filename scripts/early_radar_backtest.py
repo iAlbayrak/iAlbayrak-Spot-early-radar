@@ -166,6 +166,27 @@ def summarize(rows: list[dict]) -> dict:
             for slip in (0.1, 0.3, 0.5, 1.0)
             for fee in (float(RULES.get("backtest_fee_pct_per_side", 0.1)),)
         },
+        "stop_target_cost_sensitivity": {
+            f"slippage_{slip:.1f}pct_per_side": {
+                "mean_net_realized_return_pct": round(float(np.mean([
+                    (float(r["target_price_2r"]) / float(r["entry_price_next_open"]) - 1) * 100
+                    if r["target_stop_outcome"] == "target"
+                    else (float(r["stop_price_atr_1_5"]) / float(r["entry_price_next_open"]) - 1) * 100
+                    if r["target_stop_outcome"] in {"stop", "stop_first_ambiguous"}
+                    else float(r["raw_close_return_pct"])
+                    ) - 2 * (float(RULES.get("backtest_fee_pct_per_side", 0.1)) + slip)
+                    for r in complete
+                ])), 4),
+                "positive_net_realized_return_pct": round(100 * float(np.mean([
+                    ((float(r["target_price_2r"]) / float(r["entry_price_next_open"]) - 1) * 100
+                     if r["target_stop_outcome"] == "target"
+                     else (float(r["stop_price_atr_1_5"]) / float(r["entry_price_next_open"]) - 1) * 100
+                     if r["target_stop_outcome"] in {"stop", "stop_first_ambiguous"}
+                     else float(r["raw_close_return_pct"])) - 2 * (float(RULES.get("backtest_fee_pct_per_side", 0.1)) + slip)) > 0
+                    for r in complete
+                ])), 2)
+            } for slip in (0.1, 0.3, 0.5, 1.0)
+        },
         "target_first_pct": round(100 * sum(x == "target" for x in outcomes) / len(complete), 2),
         "stop_first_or_ambiguous_pct": round(100 * sum(x in {"stop", "stop_first_ambiguous"} for x in outcomes) / len(complete), 2),
         "neither_hit_pct": round(100 * sum(x == "neither" for x in outcomes) / len(complete), 2),
