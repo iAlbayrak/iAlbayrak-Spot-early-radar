@@ -79,6 +79,12 @@ def test_short_daily_history_is_not_a_hard_scan_requirement():
     assert 'or len(fs["1d"])<minimums["1d"]' not in source
 
 
+def test_unknown_fundamentals_prevent_tier_a():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert '"fundamentals_unknown" not in flags' in source
+    assert '"fundamentals_status":"unknown_not_integrated"' in source
+
+
 def test_setup_potential_is_separate_from_market_regime_and_high_risk_quality_is_blocked():
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     assert '"potential_score_excluding_market_regime":potential_score' in source
