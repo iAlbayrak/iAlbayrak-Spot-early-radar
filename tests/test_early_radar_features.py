@@ -63,5 +63,32 @@ def test_short_daily_history_is_not_a_hard_scan_requirement():
 def test_setup_potential_is_separate_from_market_regime_and_high_risk_quality_is_blocked():
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     assert '"potential_score_excluding_market_regime":potential_score' in source
-    assert 'severe_quality=qclass in {"high_execution_risk","needs_data_review"}' in source
+    assert 'severe_quality=qclass in set(RULES.get("severe_quality_veto_classes",["high_execution_risk","needs_data_review"]))' in source
     assert '"risk_score_heuristic_0_100":risk_score' in source
+
+
+def test_tp1_is_capped_before_nearby_resistance_and_tp3_is_not_guaranteed():
+    plan = MODULE.build_tp_plan(
+        price=100.0, atr=2.0, risk=4.0,
+        resistance_1h=106.0, resistance_4h=112.0, resistance_1d=125.0,
+        trend_4h="bullish", flags=[]
+    )
+    assert plan["tp1_reference"] is not None
+    assert plan["tp1_reference"] < 106.0
+    assert plan["tp1_status"] == "STRUCTURE_BASED_NEAR_RESISTANCE"
+    assert plan["tp2_status"] == "CONDITIONAL_EXTENSION_NOT_BASE_CASE"
+    assert plan["tp3_status"] == "SPECULATIVE_RUNNER_ONLY"
+    assert "No TP is certain" in plan["confidence_note"]
+
+
+def test_tp2_and_tp3_are_omitted_when_higher_timeframe_confirmation_is_missing():
+    plan = MODULE.build_tp_plan(
+        price=100.0, atr=2.0, risk=4.0,
+        resistance_1h=106.0, resistance_4h=106.5, resistance_1d=None,
+        trend_4h="mixed", flags=["btc_4h_bearish"]
+    )
+    assert plan["tp2_reference"] is None
+    assert plan["tp3_reference"] is None
+    assert plan["tp2_status"] == "NOT_ISSUED_INSUFFICIENT_ROOM"
+    assert plan["tp3_status"] == "NOT_ISSUED_INSUFFICIENT_CONFIRMATION_OR_ROOM"
+    assert "protect" in plan["management_guidance"]["after_tp1"].lower()
