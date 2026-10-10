@@ -17,9 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports" / "early_radar_report.json"
 STATE_PATH = ROOT / "config" / "telegram_alert_state.json"
 # Early-watch scores are raw heuristic points, not percentages or probabilities.
-MIN_SCORE = 33
+MIN_SCORE = 36
 UPGRADE_POINTS = 5
-MAX_ALERTS_PER_SCAN = 6
+MAX_ALERTS_PER_SCAN = 2
 W, H = 1080, 1420
 BG = "#0b101a"
 PANEL = "#151f2e"
