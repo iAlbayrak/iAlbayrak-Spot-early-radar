@@ -232,3 +232,19 @@ def test_early_watch_alerts_apply_quality_vetoes():
         score=40, min_score=36, blocked=False, spread_pct=0.2,
         structural_risk_pct=14.0, quality_class="liquidity_ok_for_research"
     ) is False
+
+
+
+def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_statuses():
+    source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
+    assert 'f"{score}/44 HAM PUAN"' in source
+    assert "Olasılık veya %20–30 hedef tahmini DEĞİL" in source
+    assert "NOT_ISSUED_INSUFFICIENT_ROOM" in source
+    assert "NOT_ISSUED_INSUFFICIENT_CONFIRMATION_OR_ROOM" in source
+    assert "float(value)/float(price)-1" in source
+
+
+def test_telegram_has_no_arbitrary_per_scan_alert_quota():
+    source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
+    assert "MAX_ALERTS_PER_SCAN" not in source
+    assert "for row, reason in ranked_alerts:" in source
