@@ -17,14 +17,16 @@ GitHub will not show the secret value after saving; a blank display later is nor
 
 ## 3. Test the connection
 
-Open **Actions → Spot Early Radar Live Monitor → Run workflow**, choose branch `main`, tick `test_telegram`, then run it. A successful run sends one connection-test message. Untick it for ordinary scans.
+Open **Actions → Spot Early Radar Live Monitor → Run workflow**, choose branch `main`, tick `test_telegram`, then run it. A successful run sends one sample image card marked as a design test, not a real market signal. Untick it for ordinary scans.
 
 If the secrets are absent, ordinary scanning still runs but Telegram sends are skipped. A test run with missing secrets fails to send a test message and reports that secrets are missing.
 
 ## 4. Live behavior
 
 - Scheduled scan: once an hour at minute 7 UTC, after the previous 1h candle should have closed.
-- Alerts are sent for a symbol entering the early-watch list or its score rising by at least 5 points since the last active observation.
+- A symbol must reach at least 36 raw early-watch points (maximum 44 in the current heuristic) to qualify for Telegram. This is a selective initial threshold, not a calibrated probability or return forecast.
+- At most two new/meaningfully upgraded cards are sent per hourly scan, highest score first; unchanged observations do not send the same alert every hour.
+- Alerts are sent for a symbol entering the qualified early-watch list or its score rising by at least 5 points since the last active observation.
 - Repeated unchanged observations do not send the same alert every hour.
 - Alert scores are exploratory ranks, not calibrated probabilities or buy instructions. Early-watch clues can produce false positives; review liquidity, spread, chart structure and news manually.
 - No orders, trading APIs, or automated buying/selling are present.
