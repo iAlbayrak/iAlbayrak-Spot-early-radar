@@ -75,7 +75,7 @@ def test_tp1_is_capped_before_nearby_resistance_and_tp3_is_not_guaranteed():
     )
     assert plan["tp1_reference"] is not None
     assert plan["tp1_reference"] < 106.0
-    assert plan["tp1_status"] == "STRUCTURE_BASED_NEAR_RESISTANCE"
+    assert plan["tp1_status"] == "ATR_RISK_BASED_PROVISIONAL"
     assert plan["tp2_status"] == "CONDITIONAL_EXTENSION_NOT_BASE_CASE"
     assert plan["tp3_status"] == "SPECULATIVE_RUNNER_ONLY"
     assert "No TP is certain" in plan["confidence_note"]
