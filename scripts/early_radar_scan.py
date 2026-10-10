@@ -8,7 +8,7 @@ import ccxt
 import pandas as pd
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from early_radar_shared import early_setup_points as shared_early_setup_points
+from early_radar_shared import early_setup_points as shared_early_setup_points, obv_flow_metrics
 
 ROOT=Path(__file__).resolve().parents[1]
 SETTINGS=json.loads((ROOT/"config/settings.json").read_text(encoding="utf-8"))
