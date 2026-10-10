@@ -36,6 +36,7 @@
     "Short daily history is flagged unknown rather than silently treated as bullish; minimum 1h/4h history still applies.",
     "Backtest is a separate read-only first-pass study on a bounded liquid-symbol sample, not proof of profitability.",
     "Early setup scoring rewards relative strength, range compression, and confirmed breakout volume; heuristic weights require validation.",
+    "A separate exploratory early watchlist ranks pre-move clues without weakening candidate vetoes; threshold 15 is an uncalibrated research setting.",
     "Tier A is disabled while fundamental/tokenomics coverage is unknown.",
     "The scanner and current backtest do not yet share a point-in-time scoring function; backtest metrics must not be interpreted as validation of scanner tiers.",
     "A breakout above the prior 48h high with expanding volume is not blocked solely because the old resistance is no longer overhead.",
@@ -47,6 +48,7 @@
     "A deterministic matched-count random-entry baseline is reported beside the simple technical signal."
   ],
   "research_watchlist_size": 20,
+  "early_watchlist_size": 30,
   "backtest_max_symbols": 15,
   "backtest_ohlcv_limit": 1000,
   "backtest_fee_pct_per_side": 0.1,
