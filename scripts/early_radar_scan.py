@@ -57,6 +57,39 @@ def calculate_score(structure, volume, entry, regime_score):
     return round(max(0, min(100, (structure + volume + entry + regime_score) / 87 * 100)), 1)
 
 
+def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d, relative_60d, relative_90d, volume_ratio, return_1h, return_4h, rsi, close, ema20):
+    """Rank quiet pre-move clues separately from confirmed/eligible setups."""
+    score = 0
+    reasons = []
+    if compression:
+        score += 10
+        reasons.append("range_compression")
+    if obv_watch:
+        score += 10
+        reasons.append("positive_obv_style_flow_with_contained_price")
+    long_rs = [v for v in (relative_30d, relative_60d, relative_90d) if ok(v)]
+    if len(long_rs) >= 2 and sum(v > 0 for v in long_rs) >= 2:
+        score += 8
+        reasons.append("multiweek_relative_strength")
+    if ok(relative_4h) and relative_4h >= 1.0:
+        score += 5
+        reasons.append("short_term_relative_strength")
+    if ok(volume_ratio) and volume_ratio >= 1.2 and ok(return_1h) and -1.0 <= return_1h <= 2.0:
+        score += 6
+        reasons.append("volume_expansion_before_price_spike")
+    if ok(close) and ok(ema20) and ema20 > 0 and abs(close / ema20 - 1) <= 0.025:
+        score += 3
+        reasons.append("price_near_1h_ema20")
+    if ok(rsi) and 42 <= rsi <= 62:
+        score += 2
+        reasons.append("momentum_not_extreme")
+    if ok(return_4h) and return_4h <= -8:
+        reasons.append("strong_recent_4h_weakness")
+    return {"early_watch_score": score, "early_watch_candidate": score >= 15,
+            "early_watch_reasons": reasons,
+            "early_watch_note": "Exploratory pre-move watch only; not a buy signal or calibrated probability."}
+
+
 def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags):
     """Build evidence-labelled reference targets; never describe any target as certain."""
     # Use resistance levels above price, with a small ATR buffer so TP1 is before
@@ -257,6 +290,13 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         tier="C_HIGH_RISK_OR_UNCONFIRMED"
     else:
         tier="REJECT_OR_LOW_SETUP_QUALITY"
+    early_watch = early_watch_assessment(
+        compression=compression, obv_watch=obv_accumulation_watch,
+        relative_4h=rel.get("4h"), relative_30d=rel.get("30d"),
+        relative_60d=rel.get("60d"), relative_90d=rel.get("90d"),
+        volume_ratio=vr, return_1h=ret1, return_4h=ret4, rsi=rsi,
+        close=price, ema20=float(x.ema20) if ok(x.ema20) else None
+    )
     tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags)
     analysis_comment_tr=build_support_resistance_comment(price,support,resistance,regime(fs["1h"])["state"],regime(fs["4h"])["state"],room,flags)
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
@@ -265,6 +305,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "breakout_confirmed":breakout_confirmed,
+      "early_watch_score":early_watch["early_watch_score"],
+      "early_watch_candidate":early_watch["early_watch_candidate"],
+      "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
+      "early_watch_note":early_watch["early_watch_note"],
       "fundamentals_status":"unknown_not_integrated" if "fundamentals_unknown" in flags else "integrated",
       "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,
       "obv_flow_ratio_20h":obv_metrics["obv_flow_ratio"],"obv_price_return_20h_pct":obv_metrics["obv_price_return_pct"],"obv_accumulation_watch":obv_accumulation_watch,
@@ -328,10 +372,12 @@ def main():
     results.sort(key=lambda r:(r["status"]=="watch_candidate",r["score"]),reverse=True)
     # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
+    early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)[:int(RULES.get("early_watchlist_size",30))]
     REPORTS.mkdir(parents=True,exist_ok=True)
     report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":SETTINGS["exchange"],
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
+      "early_watchlist_count":len(early_watchlist),"early_watchlist":[{k:v for k,v in row.items()} for row in early_watchlist],
       "regimes":regimes,"errors_count":len(errors),"trading_enabled":False,"telegram_enabled":False,
       "scoring_note":"Heuristic scores are not calibrated probabilities. score includes BTC/ETH regime; potential_score_excluding_market_regime isolates technical setup points; risk_score_heuristic_0_100 is a transparent penalty index, not a probability. High-execution-risk and needs-data-review quality classes cannot become watch candidates. A/B/C labels are research tiers, not buy recommendations. Market-cap, tokenomics, unlocks and news are not integrated because verified coverage is not yet available.",
       "candidates":[r for r in results if r["status"]=="watch_candidate"],"all_results":results,"errors":errors}
@@ -345,6 +391,9 @@ def main():
     with (REPORTS/"early_radar_watchlist.csv").open("w",newline="",encoding="utf-8") as f:
         watch_fields=list(watchlist[0].keys()) if watchlist else ["symbol","score","status","risk_flags"]
         w=csv.DictWriter(f,fieldnames=watch_fields,extrasaction="ignore"); w.writeheader(); w.writerows(watchlist)
+    with (REPORTS/"early_radar_early_watchlist.csv").open("w",newline="",encoding="utf-8") as f:
+        watch_fields=list(early_watchlist[0].keys()) if early_watchlist else ["symbol","early_watch_score","early_watch_candidate","early_watch_reasons"]
+        w=csv.DictWriter(f,fieldnames=watch_fields,extrasaction="ignore"); w.writeheader(); w.writerows(early_watchlist)
     print(f"SYMBOLS_SCANNED={len(results)}"); print(f"WATCH_CANDIDATES={report['candidate_count']}")
     print(f"ERROR_COUNT={len(errors)}"); print(f"RESEARCH_WATCHLIST={len(watchlist)}")
     print("TRADING_ENABLED=false"); print("TELEGRAM_ENABLED=false")
