@@ -57,7 +57,8 @@
     "TP1 starts at +20% from the last closed price. TP2 (+30%) and TP3 (+50%) are only displayed when breakout confirmation and overhead-resistance context support the scenario; +100% is an extreme scenario only.",
     "Technical indicators such as candles, chart patterns, Fibonacci, Parabolic SAR and any named third-party indicator are not all currently implemented. Do not claim an engine is integrated until code and tests verify it.",
     "Verified news, fundamentals, token supply/unlocks, holder concentration and exchange-flow coverage remain unintegrated and must be reported as unknown rather than silently assumed positive.",
-    "Breakout proximity uses prior 48h resistance and closed-candle volume. It is a heuristic and requires walk-forward historical validation."
+    "Breakout proximity uses prior 48h resistance and closed-candle volume. It is a heuristic and requires walk-forward historical validation.",
+    "Libra pattern module follows user-provided approximation: close-based neckline break, TP1 breakout candle close, TP2/TP3 1.272/1.618 impulse extensions, 78.6% retracement/first-shoulder entry references and stop beyond head with ATR buffer. It is heuristic and must be validated on chart-labelled examples."
   ],
   "research_watchlist_size": 20,
   "early_watchlist_size": 30,
