@@ -159,6 +159,14 @@ def summarize(rows: list[dict]) -> dict:
         "positive_net_close_return_pct": round(float((values > 0).mean() * 100), 2),
         "mean_mfe_pct": round(float(np.mean([r["mfe_pct"] for r in complete])), 4),
         "mean_mae_pct": round(float(np.mean([r["mae_pct"] for r in complete])), 4),
+        "cost_sensitivity": {
+            f"round_trip_cost_{2 * (fee + slip):.2f}pct": {
+                "mean_net_close_return_pct": round(float(np.mean([float(r["raw_close_return_pct"]) - 2 * (fee + slip) for r in complete])), 4),
+                "positive_net_return_pct": round(100 * float(np.mean([float(r["raw_close_return_pct"]) - 2 * (fee + slip) > 0 for r in complete])), 2),
+            }
+            for slip in (0.1, 0.3, 0.5, 1.0)
+            for fee in (float(RULES.get("backtest_fee_pct_per_side", 0.1)),)
+        },
         "target_first_pct": round(100 * sum(x == "target" for x in outcomes) / len(complete), 2),
         "stop_first_or_ambiguous_pct": round(100 * sum(x in {"stop", "stop_first_ambiguous"} for x in outcomes) / len(complete), 2),
         "neither_hit_pct": round(100 * sum(x == "neither" for x in outcomes) / len(complete), 2),
@@ -229,14 +237,20 @@ def main():
                     if i - last_i >= min_gap:
                         kept.append(i)
                         last_i = i
-                split_ts = int(d.iloc[int(len(d) * 0.7)]["ts"])
+                split_idx = int(len(d) * 0.7)
+                split_ts = int(d.iloc[split_idx]["ts"])
                 for i in kept:
                     evaluated = evaluate_signal(d, i, horizons, fee_pct, slippage_pct)
                     for row in evaluated:
+                        is_train = int(d.iloc[i]["ts"]) < split_ts
+                        horizon_bars = horizons[row["horizon"]]
+                        # Purge training observations whose evaluation window reaches into test data.
+                        purged = bool(is_train and (i + horizon_bars) >= split_idx)
                         row.update({
                             "symbol": symbol,
                             "signal_time_utc": datetime.fromtimestamp(int(d.iloc[i]["ts"]) / 1000, tz=timezone.utc).isoformat(),
-                            "split": "train" if int(d.iloc[i]["ts"]) < split_ts else "test",
+                            "split": "train" if is_train else "test",
+                            "split_purged": purged,
                         })
                         signal_rows.append(row)
             except Exception as exc:
@@ -252,7 +266,7 @@ def main():
     for split in ["all", "train", "test"]:
         metrics[split] = {}
         for horizon in ["6h", "24h", "3d", "7d"]:
-            subset = [r for r in signal_rows if r["horizon"] == horizon and (split == "all" or r["split"] == split)]
+            subset = [r for r in signal_rows if r["horizon"] == horizon and (split == "all" or r["split"] == split) and not (split == "train" and r.get("split_purged", False))]
             metrics[split][horizon] = summarize(subset)
     report = {
         "project": SETTINGS["project_name"],
@@ -267,7 +281,9 @@ def main():
         "entry_model": "next candle open after a closed-candle signal",
         "signal_definition": "close>EMA20>EMA50; RSI 45-68; relative volume >=1.5; green candle; close within 2.5% of prior 20-candle high",
         "exit_model": "descriptive horizon returns plus first touch of 1.5 ATR stop or 2R target; same-candle both-hit is conservatively classified as stop first",
-        "walk_forward_split": "first 70% of each symbol's fetched history is train; last 30% is test, by signal timestamp",
+        "walk_forward_split": "first 70% of each symbol's fetched history is train; last 30% is test, by signal timestamp; training observations whose horizon crosses the split boundary are purged from train metrics",
+        "train_boundary_purged_rows": sum(bool(r.get("split_purged")) for r in signal_rows),
+        "cost_sensitivity_assumptions": "Reports mean/positive net close returns under 0.1% fee per side and 0.1%, 0.3%, 0.5%, 1.0% slippage per side; these are scenarios, not measured fills.",
         "metrics": metrics,
         "errors_count": len(errors),
         "errors": errors,
