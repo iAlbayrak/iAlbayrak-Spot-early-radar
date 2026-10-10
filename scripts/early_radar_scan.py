@@ -43,7 +43,7 @@ def features(d):
     d["priorhigh"]=d.high.shift(1).rolling(20,min_periods=10).max()
     d["priorlow"]=d.low.shift(1).rolling(20,min_periods=10).min()
     d["range_pct"]=(d.high.rolling(20,min_periods=10).max()-d.low.rolling(20,min_periods=10).min())/c.replace(0,float("nan"))*100
-    d["range_pct_prev"]=d["range_pct"].shift(10)
+    d["range_pct_prev"]=d["range_pct"].shift(20)  # compare non-overlapping windows
     d["upperwick"]=(d.high-pd.concat([d.open,c],axis=1).max(axis=1))/d.open.replace(0,float("nan"))*100
     return d
 
@@ -209,17 +209,20 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         early_setup_points+=4
         if rel["4h"]>5: early_setup_points+=2
     if compression:
-        early_setup_points+=6
-        reasons.append("20h range compression: early watch clue, breakout confirmation still needed")
+        early_setup_points+=3
+        reasons.append("range contraction versus prior non-overlapping 20-bar window; watch clue only")
     if breakout_confirmed: early_setup_points+=2
     score=calculate_score(structure,volume,entry+early_setup_points,regime_score)
     # Separate raw setup potential from benchmark context so a strong coin setup
     # is not confused with a favourable overall market regime.
     potential_score=calculate_score(structure,volume,entry+early_setup_points,0)
     if flags_daily_unknown: flags.append("daily_trend_unknown_short_history")
-    stoplo=max(0,price-1.5*atr); stophi=max(0,price-atr)
-    invalid=max(0,min(support-.25*atr,stophi))
-    risk=max(atr,min(price-invalid,2*atr))
+    invalid=max(0.0,support-0.25*max(atr, float(y.atr) if ok(y.atr) and y.atr>0 else atr))
+    stoplo=invalid; stophi=invalid
+    risk=price-invalid if invalid>0 and invalid<price else 0.0
+    risk_pct=(risk/price*100) if price>0 else None
+    if risk<=0: flags.append("invalid_structural_risk")
+    if risk_pct is not None and risk_pct>12: flags.append("structural_stop_too_wide")
     if room<2 and not breakout_confirmed: flags.append("limited_resistance_room")
     if not RULES.get("fundamentals_integrated",False): flags.append("fundamentals_unknown")
     quality_risk={"liquidity_ok_for_research":0,"watchlist":12,"caution":25,
@@ -228,10 +231,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "extended_move":18,"upper_wick_supply_risk":8,"btc_4h_bearish":8,
       "btc_daily_bearish":5,"volume_without_price_progress":20,
       "limited_resistance_room":15,"underperforming_btc_4h":8,
-      "daily_trend_unknown_short_history":5,"fundamentals_unknown":10}
+      "daily_trend_unknown_short_history":5,"structural_stop_too_wide":25,"invalid_structural_risk":50}
     risk_score=max(0,min(100,quality_risk+sum(flag_risk.get(flag,0) for flag in set(flags))))
     severe_quality=qclass in set(RULES.get("severe_quality_veto_classes",["high_execution_risk","needs_data_review"]))
-    blocked=any(a in flags for a in RULES["blocking_flags"]) or severe_quality
+    blocked=any(a in flags for a in RULES["blocking_flags"]) or severe_quality or "structural_stop_too_wide" in flags or "invalid_structural_risk" in flags
     eligible=score>=RULES["candidate_min_score"] and not blocked
     tier_rules=RULES.get("tier_rules",{})
     if eligible and "fundamentals_unknown" not in flags and potential_score>=tier_rules.get("tier_a_min_potential_score",80) and risk_score<=tier_rules.get("tier_a_max_risk_score",20):
@@ -252,6 +255,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "breakout_confirmed":breakout_confirmed,
       "fundamentals_status":"unknown_not_integrated" if "fundamentals_unknown" in flags else "integrated",
       "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,
+      "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,
+      "stop_model":"48h structural support minus 4h ATR buffer; R targets use this exact distance",
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
       "rsi_1h":round(rsi,2),"relative_volume_20h":round(vr,2) if ok(vr) else None,"volume_anomaly_ratio_vs_prior_20h":round(vr,2) if ok(vr) else None,
       "volume_anomaly_watch":bool(ok(vr) and vr>=2.0),"return_1h_pct":round(ret1,2),"return_4h_pct":round(ret4,2),
