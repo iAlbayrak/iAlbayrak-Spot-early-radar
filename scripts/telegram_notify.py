@@ -93,11 +93,20 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     text(580, 312, "4S", 20, MUTED); text(658, 307, trend_label(regimes, "ETH/USDT", "4h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "4h") == "AŞAĞI" else WHITE, True)
 
     section(365, "ERKEN İZLEME / SİNYAL GÜCÜ")
-    rounded((28, 408, W-28, 535))
-    text(55, 418, f"{score}/44 HAM PUAN", 38, GREEN, True)
+    rounded((28, 408, W-28, 550))
+    text(55, 416, f"{score}/44 ERKEN İZLEME", 36, GREEN, True)
     text(480, 430, reason.upper(), 23, AMBER, True)
-    text(55, 463, "Olasılık veya %20–30 hedef tahmini DEĞİL", 21, AMBER, True)
-    text(55, 496, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 21, MUTED)
+    text(55, 458, "Ham puan; olasılık veya %20–30 tahmini DEĞİL", 20, AMBER, True)
+    main_score = row.get("score")
+    tier = str(row.get("setup_tier", ""))
+    tier_label = {
+        "A_HIGH_QUALITY": "YÜKSEK KALİTE",
+        "B_WATCH_OR_CONDITIONAL": "KOŞULLU",
+        "C_HIGH_RISK_OR_UNCONFIRMED": "RİSKLİ / TEYİTSİZ",
+        "REJECT_OR_LOW_SETUP_QUALITY": "DÜŞÜK KALİTE / ELE",
+    }.get(tier, "KALİTE SINIFI BELİRSİZ")
+    text(55, 486, f"ANA RADAR: {fmt(main_score, 4)}/100 · {tier_label}", 20, WHITE, True)
+    text(55, 518, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 20, MUTED)
 
     section(560, "SPOT TAKİP PLANI")
     rounded((28, 604, W-28, 880))
