@@ -1,0 +1,39 @@
+import importlib.util
+from pathlib import Path
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("early_radar_scan", ROOT / "scripts" / "early_radar_scan.py")
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def sample_frame(n=260, slope=0.25):
+    close = 100 + np.arange(n) * slope + np.sin(np.arange(n) / 5) * 0.5
+    return pd.DataFrame({
+        "ts": np.arange(n) * 3_600_000,
+        "open": close - 0.1,
+        "high": close + 0.6,
+        "low": close - 0.6,
+        "close": close,
+        "volume": 1000 + (np.arange(n) % 7) * 25,
+    })
+
+
+def test_features_create_expected_columns():
+    d = MODULE.features(sample_frame())
+    for name in ["atr", "ema20", "ema50", "ema200", "rsi", "vr", "priorhigh", "range_pct"]:
+        assert name in d.columns
+    assert np.isfinite(d.iloc[-1]["ema50"])
+
+
+def test_regime_has_valid_state():
+    result = MODULE.regime(sample_frame())
+    assert result["state"] in {"bullish", "bearish", "mixed"}
+    assert "last_closed_utc" in result
+
+
+def test_short_history_is_explicitly_unknown():
+    result = MODULE.regime(sample_frame(30))
+    assert result["state"] == "unknown"
