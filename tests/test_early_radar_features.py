@@ -146,3 +146,10 @@ def test_scanner_candidate_output_is_separated_from_full_results():
     assert '"candidates":[r for r in results if r["status"]=="watch_candidate"]' in source
     assert '"all_results":results' in source
     assert 'early_radar_all_results.csv' in source
+
+
+def test_range_compression_uses_non_overlapping_comparison_window():
+    d = sample_frame(100)
+    result = MODULE.features(d)
+    assert result.loc[40, "range_pct_prev"] == result.loc[20, "range_pct"]
+    assert result.loc[40, "range_pct_prev"] != result.loc[30, "range_pct"]
