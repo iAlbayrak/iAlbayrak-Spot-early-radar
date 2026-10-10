@@ -14,11 +14,11 @@ Independent spot-market research project for detecting early bullish reversals a
 3. Define reproducible technical features and backtests before enabling Telegram alerts.
 
 ## Initial data policy
-- Binance public spot OHLCV is the first candidate data source.
+- MEXC public spot OHLCV is the first validation source because the GitHub-hosted runner received HTTP 451 from Binance. Binance can be reconsidered as a market source later if accessible from the runner.
 - BTC/USDT and ETH/USDT are market-regime references.
 - 1h, 4h, and 1d candles provide entry context and broader structure.
 - Only closed candles are used for analysis.
-- Additional exchanges and broader coin-universe sources are added after their coverage and reliability are tested.
+- Additional exchanges (including Binance or Gate.io where accessible) and broader coin-universe sources are added only after coverage, regional access, and reliability are tested.
 
 ## Safety and research rules
 - No exchange trading credentials; no order placement.
