@@ -19,7 +19,6 @@ STATE_PATH = ROOT / "config" / "telegram_alert_state.json"
 # Early-watch scores are raw heuristic points, not percentages or probabilities.
 MIN_SCORE = 36
 UPGRADE_POINTS = 5
-MAX_ALERTS_PER_SCAN = 2
 W, H = 1080, 1420
 BG = "#0b101a"
 PANEL = "#151f2e"
@@ -95,9 +94,10 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
 
     section(365, "ERKEN İZLEME / SİNYAL GÜCÜ")
     rounded((28, 408, W-28, 535))
-    text(55, 424, f"{score} PUAN", 44, GREEN, True)
+    text(55, 418, f"{score}/44 HAM PUAN", 38, GREEN, True)
     text(480, 430, reason.upper(), 23, AMBER, True)
-    text(55, 484, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 23, MUTED)
+    text(55, 463, "Olasılık veya %20–30 hedef tahmini DEĞİL", 21, AMBER, True)
+    text(55, 496, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 21, MUTED)
 
     section(560, "SPOT TAKİP PLANI")
     rounded((28, 604, W-28, 880))
@@ -123,11 +123,28 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         ("TP2", tp.get("tp2_reference")),
         ("TP3", tp.get("tp3_reference")),
     ]
+    target_status = [
+        tp.get("tp1_status", "—"),
+        tp.get("tp2_status", "—"),
+        tp.get("tp3_status", "—"),
+    ]
     for i, (label, value) in enumerate(targets):
-        y = 966 + i*61
-        rounded((52, y, 150, y+42), fill="#0c4b3b", outline=GREEN, radius=12)
-        text(76, y+7, label, 22, GREEN, True)
-        text(190, y+5, fmt(value), 27, WHITE, True)
+        y = 960 + i*61
+        rounded((52, y, 150, y+42), fill="#0c4b3b" if value is not None else PANEL2,
+                outline=GREEN if value is not None else BORDER, radius=12)
+        text(76, y+7, label, 22, GREEN if value is not None else MUTED, True)
+        text(190, y+5, fmt(value), 25, WHITE if value is not None else MUTED, True)
+        status = target_status[i]
+        status_text = {
+            "STRUCTURE_BASED_NEAR_RESISTANCE": "Direnç bazlı",
+            "ATR_RISK_BASED_PROVISIONAL": "Geçici 1R referansı",
+            "CONDITIONAL_EXTENSION_NOT_BASE_CASE": "Koşullu hedef",
+            "SPECULATIVE_RUNNER_ONLY": "Spekülatif uzatma",
+            "NOT_ISSUED_INSUFFICIENT_ROOM": "Yeterli alan yok",
+            "NOT_ISSUED_INSUFFICIENT_CONFIRMATION_OR_ROOM": "Teyit/alan yetersiz",
+            "NO_CLEAN_TP1": "Temiz TP1 yok",
+        }.get(status, "Referans")
+        text(430, y+9, status_text, 18, MUTED)
         if i < 2:
             d.line((52, y+51, W-52, y+51), fill=BORDER, width=2)
 
@@ -250,23 +267,12 @@ def main() -> int:
             current[symbol] = {**old, "active": False}
 
     sent = 0
+    # No daily or per-scan quota: send every newly qualifying/meaningfully upgraded
+    # candidate that has already passed scanner quality vetoes. Quiet days are fine.
     ranked_alerts = sorted(alerts, key=lambda item: item[0].get("early_watch_score", 0), reverse=True)
-    selected_alerts = ranked_alerts[:MAX_ALERTS_PER_SCAN]
-    # Keep capped alerts pending so they can be sent on a later scan.
-    for row, reason in ranked_alerts[MAX_ALERTS_PER_SCAN:]:
-        symbol = str(row.get("symbol", ""))
-        old = previous.get(symbol, {})
-        if old.get("active", False):
-            current[symbol]["score"] = int(old.get("score") or 0)
-            current[symbol]["last_alert_utc"] = old.get("last_alert_utc")
-            current[symbol]["active"] = True
-        else:
-            current[symbol]["active"] = False
-    for row, reason in selected_alerts:
+    for row, reason in ranked_alerts:
         send_card(token, chat_id, row, reason, report.get("regimes", {}))
         sent += 1
-    if len(alerts) > MAX_ALERTS_PER_SCAN:
-        print(f"TELEGRAM_ALERTS_SUPPRESSED={len(alerts)-MAX_ALERTS_PER_SCAN}")
     print(f"TELEGRAM_ALERTS_SENT={sent}")
 
     STATE_PATH.write_text(json.dumps({
