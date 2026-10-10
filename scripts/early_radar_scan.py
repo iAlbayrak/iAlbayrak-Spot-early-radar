@@ -312,7 +312,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     risk_score=max(0,min(100,quality_risk+sum(flag_risk.get(flag,0) for flag in set(flags))))
     severe_quality=qclass in set(RULES.get("severe_quality_veto_classes",["high_execution_risk","needs_data_review"]))
     blocked=any(a in flags for a in RULES["blocking_flags"]) or severe_quality or "structural_stop_too_wide" in flags or "invalid_structural_risk" in flags
-    eligible=score>=RULES["candidate_min_score"] and not blocked
+    tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags,breakout_state)
+    eligible=(score>=RULES["candidate_min_score"] and not blocked
+              and tp_plan.get("target_20_potential_eligible", False)
+              and breakout_state in {"approaching","confirmed","retest_watch"})
     tier_rules=RULES.get("tier_rules",{})
     if eligible and "fundamentals_unknown" not in flags and potential_score>=tier_rules.get("tier_a_min_potential_score",80) and risk_score<=tier_rules.get("tier_a_max_risk_score",20):
         tier="A"
@@ -329,7 +332,6 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         volume_ratio=vr, return_1h=ret1, return_4h=ret4, rsi=rsi,
         close=price, ema20=float(x.ema20) if ok(x.ema20) else None
     )
-    tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags,breakout_state)
     early_watch["early_watch_candidate"] = early_watch_is_eligible(
         score=early_watch["early_watch_score"],
         min_score=int(RULES.get("early_watch_min_score", 36)),
