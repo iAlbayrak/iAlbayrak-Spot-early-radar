@@ -406,7 +406,12 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "daily_trend_unknown_short_history":5,"structural_stop_too_wide":25,"invalid_structural_risk":50}
     risk_score=max(0,min(100,quality_risk+sum(flag_risk.get(flag,0) for flag in set(flags))))
     severe_quality=qclass in set(RULES.get("severe_quality_veto_classes",["high_execution_risk","needs_data_review"]))
-    blocked=any(a in flags for a in RULES["blocking_flags"]) or severe_quality or "structural_stop_too_wide" in flags or "invalid_structural_risk" in flags
+    blocking_flags=set(RULES["blocking_flags"])
+    # Nearby resistance is expected in an imminent-breakout/retest setup; it is not
+    # an automatic veto when the breakout classifier explicitly identifies that setup.
+    if breakout_state in {"approaching","confirmed","retest_watch"}:
+        blocking_flags.discard("limited_resistance_room")
+    blocked=any(a in flags for a in blocking_flags) or severe_quality or "structural_stop_too_wide" in flags or "invalid_structural_risk" in flags
     tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags,breakout_state)
     eligible=(score>=RULES["candidate_min_score"] and not blocked
               and tp_plan.get("target_20_potential_eligible", False)
