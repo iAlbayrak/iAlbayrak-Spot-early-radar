@@ -153,3 +153,13 @@ def test_range_compression_uses_non_overlapping_comparison_window():
     result = MODULE.features(d)
     assert result.loc[40, "range_pct_prev"] == result.loc[20, "range_pct"]
     assert result.loc[40, "range_pct_prev"] != result.loc[30, "range_pct"]
+
+def test_shared_early_setup_prefers_multiweek_relative_strength():
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from early_radar_shared import early_setup_points
+    persistent, reasons = early_setup_points(8.0, False, False, 4.0, 3.0, -1.0)
+    short_burst, _ = early_setup_points(8.0, False, False, None, None, None)
+    assert persistent == 5
+    assert short_burst == 1
+    assert "multiweek_relative_strength" in reasons
