@@ -185,3 +185,27 @@ def test_obv_helper_does_not_claim_cvd_or_accumulation_from_short_history():
     result = obv_flow_metrics(sample_frame(10), 20)
     assert result["obv_flow_ratio"] is None
     assert result["obv_accumulation_watch"] is False
+
+
+def test_early_watch_layer_can_flag_quiet_pre_move_clues_without_candidate_status():
+    result = MODULE.early_watch_assessment(
+        compression=True, obv_watch=False, relative_4h=1.4,
+        relative_30d=4.0, relative_60d=2.0, relative_90d=-3.0,
+        volume_ratio=1.3, return_1h=0.8, return_4h=2.0,
+        rsi=54.0, close=100.0, ema20=99.0
+    )
+    assert result["early_watch_candidate"] is True
+    assert result["early_watch_score"] >= 15
+    assert "range_compression" in result["early_watch_reasons"]
+    assert "volume_expansion_before_price_spike" in result["early_watch_reasons"]
+
+
+def test_early_watch_does_not_flag_no_evidence_as_pre_move_setup():
+    result = MODULE.early_watch_assessment(
+        compression=False, obv_watch=False, relative_4h=-2.0,
+        relative_30d=-5.0, relative_60d=-3.0, relative_90d=-8.0,
+        volume_ratio=0.5, return_1h=-0.5, return_4h=-9.0,
+        rsi=35.0, close=90.0, ema20=100.0
+    )
+    assert result["early_watch_candidate"] is False
+    assert result["early_watch_score"] == 0
