@@ -106,31 +106,21 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
 
 
 def build_support_resistance_comment(price, support, resistance, trend_1h, trend_4h, room_pct, flags):
-    """Create a concise Turkish explanation from calculated levels; descriptive, not a trade instruction."""
-    support_gap = (price / support - 1) * 100 if support and support > 0 else None
-    parts = []
-    if support_gap is not None:
-        parts.append(f"Destek {support:.8g} (fiyata %{support_gap:.1f} aşağıda)")
-    else:
-        parts.append("Destek seviyesi güvenilir biçimde hesaplanamadı")
-    if resistance is not None and resistance > price:
-        parts.append(f"direnç {resistance:.8g} (dirence %{room_pct:.1f} alan)")
-        if room_pct < 2:
-            parts.append("direnç yakın; yukarı alan dar")
-        elif room_pct < 4:
-            parts.append("dirence kadar alan orta düzeyde")
-        else:
-            parts.append("dirence kadar alan görece geniş")
-    elif resistance is not None:
-        parts.append(f"son 48 saatlik direnç {resistance:.8g} aşılmış görünüyor; kırılımın korunması önemli")
-    else:
-        parts.append("yakın direnç net değil")
-    parts.append(f"1s trend {trend_1h}, 4s trend {trend_4h}")
-    if "btc_4h_bearish" in flags:
-        parts.append("BTC 4s görünümü ters rüzgâr oluşturuyor")
+    """Return a short Turkish note only when it adds decision-relevant context."""
+    notes = []
+    # Prefer the most actionable caution; do not restate every field already in the report.
+    if "volume_without_price_progress" in flags:
+        notes.append("Hacim yüksek ama fiyat ilerlemiyor; satış baskısı olabilir")
     if "extended_move" in flags:
-        parts.append("fiyat kısa vadede uzamış; yukarıdan kovalamaya dikkat")
-    return ". ".join(parts) + ". Seviyeler son mumlardan türetilen yaklaşık referanslardır; garanti değildir."
+        notes.append("Fiyat kısa vadede uzamış; yukarıdan kovalamak riskli")
+    if room_pct < 2:
+        notes.append("Direnç yakın; yukarı alan dar")
+    if "btc_4h_bearish" in flags:
+        notes.append("BTC 4s görünümü altcoinler için ters rüzgâr oluşturabilir")
+    if trend_1h != trend_4h and "unknown" not in (trend_1h, trend_4h):
+        notes.append("1s ve 4s trendleri uyumsuz; teyit zayıf")
+    # Keep alerts readable: at most two short observations, and no filler disclaimer.
+    return ". ".join(notes[:2]) + "." if notes else None
 
 def regime(d):
     if len(d)<55:return {"state":"unknown"}
