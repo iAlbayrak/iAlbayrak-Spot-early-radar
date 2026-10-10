@@ -56,7 +56,7 @@ def select_stratified_sample(rows: list[dict[str, Any]], size: int) -> list[dict
         return []
     ordered = sorted(
         rows,
-        key=lambda r: r["quote_volume_24h"] if r["quote_volume_24h"] is not None else -1,
+        key=lambda r: r["quote_volume_24h_usdt"] if r["quote_volume_24h_usdt"] is not None else -1,
         reverse=True,
     )
     if len(ordered) <= size:
