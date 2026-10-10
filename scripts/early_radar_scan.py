@@ -42,6 +42,11 @@ def features(d):
     d["upperwick"]=(d.high-pd.concat([d.open,c],axis=1).max(axis=1))/d.open.replace(0,float("nan"))*100
     return d
 
+def calculate_score(structure, volume, entry, regime_score):
+    """Normalize bounded setup points; bearish benchmark context may subtract points."""
+    return round(max(0, min(100, (structure + volume + entry + regime_score) / 67 * 100)), 1)
+
+
 def regime(d):
     if len(d)<55:return {"state":"unknown"}
     x=features(d).iloc[-1]
@@ -90,7 +95,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if eth.get("4h",{}).get("state")=="bullish": regime_score+=3
     if btc.get("4h",{}).get("state")=="bearish": regime_score-=5; flags.append("btc_4h_bearish")
     if btc.get("1d",{}).get("state")=="bearish": regime_score-=3; flags.append("btc_daily_bearish")
-    regime_score=max(0,min(10,regime_score))
+    regime_score=max(-8,min(10,regime_score))
     # Relative strength is measured against BTC using matched closed-candle horizons.
     rel={}
     for tf,df,benchmark_key in [("1h",h,"1h"),("4h",f,"4h"),("1d",day,"1d")]:
@@ -109,11 +114,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         compression=float(x.range_pct)<=float(x.range_pct_prev)*0.75
     if compression: reasons.append("20h range compression: possible coil, needs breakout confirmation")
     raw=structure+volume+entry+regime_score
-    score=round(max(0,min(100,raw/65*100)),1)
+    score=calculate_score(structure,volume,entry,regime_score)
     if flags_daily_unknown: flags.append("daily_trend_unknown_short_history")
     stoplo=max(0,price-1.5*atr); stophi=max(0,price-atr)
     invalid=max(0,min(support-.25*atr,stophi))
-    risk=max(atr,price-invalid)
+    risk=max(atr,min(price-invalid,2*atr))
     if room<2: flags.append("limited_resistance_room")
     blocked=any(a in flags for a in RULES["blocking_flags"])
     eligible=score>=RULES["candidate_min_score"] and not blocked
