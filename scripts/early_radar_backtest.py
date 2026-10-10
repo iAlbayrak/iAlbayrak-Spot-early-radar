@@ -1,0 +1,258 @@
+"""Read-only historical evaluation of a deliberately simple early-move setup.
+
+This is research, not a trading engine. It never submits orders. Signals use only
+closed candles; entry is the next candle open. Results are descriptive and are
+not evidence of future profitability.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+
+import ccxt
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+SETTINGS = json.loads((ROOT / "config/settings.json").read_text(encoding="utf-8"))
+RULES = json.loads((ROOT / "config/early_radar_rules.json").read_text(encoding="utf-8"))
+REPORTS = ROOT / "reports"
+
+
+def valid(value):
+    try:
+        return value is not None and math.isfinite(float(value))
+    except (TypeError, ValueError):
+        return False
+
+
+def add_features(frame: pd.DataFrame) -> pd.DataFrame:
+    d = frame.copy().reset_index(drop=True)
+    close = d["close"]
+    previous = close.shift(1)
+    true_range = pd.concat(
+        [d["high"] - d["low"], (d["high"] - previous).abs(), (d["low"] - previous).abs()],
+        axis=1,
+    ).max(axis=1)
+    d["atr"] = true_range.rolling(14, min_periods=14).mean()
+    d["ema20"] = close.ewm(span=20, adjust=False).mean()
+    d["ema50"] = close.ewm(span=50, adjust=False).mean()
+    delta = close.diff()
+    gain = delta.clip(lower=0).ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
+    loss = (-delta.clip(upper=0)).ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
+    d["rsi"] = 100 - 100 / (1 + gain / loss.replace(0, np.nan))
+    d["vol_avg"] = d["volume"].rolling(20, min_periods=20).mean()
+    d["rel_volume"] = d["volume"] / d["vol_avg"].replace(0, np.nan)
+    # Prior resistance excludes the current candle to avoid look-ahead.
+    d["prior_high"] = d["high"].shift(1).rolling(20, min_periods=20).max()
+    d["signal"] = (
+        (d["close"] > d["ema20"])
+        & (d["ema20"] > d["ema50"])
+        & d["rsi"].between(45, 68)
+        & (d["rel_volume"] >= 1.5)
+        & (d["close"] > d["open"])
+        & (d["close"] >= d["prior_high"] * 0.975)
+        & (d["close"] <= d["prior_high"] * 1.025)
+    )
+    return d
+
+
+def evaluate_signal(d: pd.DataFrame, i: int, horizons: dict[str, int], fee_pct: float, slippage_pct: float):
+    """Evaluate at next open. Same-candle stop/target ambiguity is counted as stop first."""
+    entry_i = i + 1
+    if entry_i >= len(d) or not valid(d.iloc[i]["atr"]) or float(d.iloc[i]["atr"]) <= 0:
+        return []
+    entry = float(d.iloc[entry_i]["open"])
+    if entry <= 0:
+        return []
+    atr = float(d.iloc[i]["atr"])
+    stop = entry - 1.5 * atr
+    risk = entry - stop
+    target = entry + 2.0 * risk
+    if stop <= 0:
+        return []
+    cost_pct = 2.0 * (fee_pct + slippage_pct)
+    rows = []
+    for label, bars in horizons.items():
+        end = min(entry_i + bars, len(d) - 1)
+        if end < entry_i:
+            continue
+        path = d.iloc[entry_i : end + 1]
+        high_max = float(path["high"].max())
+        low_min = float(path["low"].min())
+        raw_close_return = (float(path.iloc[-1]["close"]) / entry - 1) * 100
+        net_close_return = raw_close_return - cost_pct
+        mfe = (high_max / entry - 1) * 100
+        mae = (low_min / entry - 1) * 100
+        outcome = "neither"
+        first_hit_bars = None
+        for offset, candle in enumerate(path.itertuples(index=False), start=0):
+            hit_stop = float(candle.low) <= stop
+            hit_target = float(candle.high) >= target
+            if hit_stop and hit_target:
+                outcome, first_hit_bars = "stop_first_ambiguous", offset + 1
+                break
+            if hit_stop:
+                outcome, first_hit_bars = "stop", offset + 1
+                break
+            if hit_target:
+                outcome, first_hit_bars = "target", offset + 1
+                break
+        rows.append({
+            "horizon": label,
+            "entry_time_utc": datetime.fromtimestamp(int(d.iloc[entry_i]["ts"]) / 1000, tz=timezone.utc).isoformat(),
+            "entry_price_next_open": entry,
+            "stop_price_atr_1_5": stop,
+            "target_price_2r": target,
+            "raw_close_return_pct": round(raw_close_return, 4),
+            "estimated_net_close_return_pct": round(net_close_return, 4),
+            "mfe_pct": round(mfe, 4),
+            "mae_pct": round(mae, 4),
+            "target_stop_outcome": outcome,
+            "bars_to_first_hit": first_hit_bars,
+            "bars_available": len(path),
+            "complete_horizon": len(path) == bars,
+        })
+    return rows
+
+
+def summarize(rows: list[dict]) -> dict:
+    if not rows:
+        return {"n": 0}
+    values = np.array([float(r["estimated_net_close_return_pct"]) for r in rows], dtype=float)
+    outcomes = [r["target_stop_outcome"] for r in rows]
+    complete = [r for r in rows if r["complete_horizon"]]
+    return {
+        "n": len(rows),
+        "complete_horizon_n": len(complete),
+        "mean_net_close_return_pct": round(float(values.mean()), 4),
+        "median_net_close_return_pct": round(float(np.median(values)), 4),
+        "positive_net_close_return_pct": round(float((values > 0).mean() * 100), 2),
+        "mean_mfe_pct": round(float(np.mean([r["mfe_pct"] for r in rows])), 4),
+        "mean_mae_pct": round(float(np.mean([r["mae_pct"] for r in rows])), 4),
+        "target_first_pct": round(100 * sum(x == "target" for x in outcomes) / len(rows), 2),
+        "stop_first_or_ambiguous_pct": round(100 * sum(x in {"stop", "stop_first_ambiguous"} for x in outcomes) / len(rows), 2),
+        "neither_hit_pct": round(100 * sum(x == "neither" for x in outcomes) / len(rows), 2),
+        "warning": "Pooled overlapping symbol observations are not independent; inspect sample size and walk-forward split.",
+    }
+
+
+def main():
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    ex = getattr(ccxt, SETTINGS["exchange"])({
+        "enableRateLimit": True, "timeout": 30000, "options": {"defaultType": "spot"}
+    })
+    errors, signal_rows = [], []
+    try:
+        markets = ex.load_markets()
+        tickers = ex.fetch_tickers()
+        universe_path = REPORTS / "spot_quality_universe.csv"
+        if not universe_path.exists():
+            raise FileNotFoundError("Run scripts/quality_screen.py first.")
+        universe = list(csv.DictReader(universe_path.open(encoding="utf-8")))
+        universe = [r for r in universe if r.get("symbol") in markets and r.get("symbol") in tickers]
+        universe.sort(key=lambda r: float(r.get("quote_volume_24h_usdt") or 0), reverse=True)
+        # Keep the first run bounded; broad coverage comes after this method is validated.
+        selected = [r for r in universe if r.get("symbol") not in {"BTC/USDT", "ETH/USDT"}][
+            : int(RULES.get("backtest_max_symbols", 15))
+        ]
+        horizons = {"6h": 6, "24h": 24, "3d": 72, "7d": 168}
+        fee_pct = float(RULES.get("backtest_fee_pct_per_side", 0.1))
+        slippage_pct = float(RULES.get("backtest_slippage_pct_per_side", 0.1))
+        min_gap = int(RULES.get("backtest_min_signal_gap_bars", 24))
+        lookback = int(RULES.get("backtest_ohlcv_limit", 1000))
+        for n, item in enumerate(selected, 1):
+            symbol = item["symbol"]
+            try:
+                raw = ex.fetch_ohlcv(symbol, timeframe="1h", limit=lookback)
+                if not raw or len(raw) < 250:
+                    errors.append({"symbol": symbol, "error": "insufficient_1h_history", "candles": len(raw or [])})
+                    continue
+                d = pd.DataFrame(raw, columns=["ts", "open", "high", "low", "close", "volume"])
+                # Drop the current, still-open candle and malformed rows.
+                d = d[d["ts"] + 3_600_000 <= ex.milliseconds()].copy()
+                for col in ["open", "high", "low", "close", "volume"]:
+                    d[col] = pd.to_numeric(d[col], errors="coerce")
+                d = d.dropna().drop_duplicates("ts").sort_values("ts").reset_index(drop=True)
+                d = add_features(d)
+                indices = [int(i) for i in np.flatnonzero(d["signal"].fillna(False).to_numpy())]
+                kept, last_i = [], -min_gap
+                for i in indices:
+                    # Avoid treating a cluster of adjacent signal bars as independent events.
+                    if i - last_i >= min_gap:
+                        kept.append(i)
+                        last_i = i
+                split_ts = int(d.iloc[int(len(d) * 0.7)]["ts"])
+                for i in kept:
+                    evaluated = evaluate_signal(d, i, horizons, fee_pct, slippage_pct)
+                    for row in evaluated:
+                        row.update({
+                            "symbol": symbol,
+                            "signal_time_utc": datetime.fromtimestamp(int(d.iloc[i]["ts"]) / 1000, tz=timezone.utc).isoformat(),
+                            "split": "train" if int(d.iloc[i]["ts"]) < split_ts else "test",
+                        })
+                        signal_rows.append(row)
+            except Exception as exc:
+                errors.append({"symbol": symbol, "error": f"{type(exc).__name__}: {exc}"})
+            print(f"BACKTEST_PROGRESS={n}/{len(selected)}")
+    finally:
+        try:
+            ex.close()
+        except Exception:
+            pass
+
+    metrics = {}
+    for split in ["all", "train", "test"]:
+        metrics[split] = {}
+        for horizon in ["6h", "24h", "3d", "7d"]:
+            subset = [r for r in signal_rows if r["horizon"] == horizon and (split == "all" or r["split"] == split)]
+            metrics[split][horizon] = summarize(subset)
+    report = {
+        "project": SETTINGS["project_name"],
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "mode": "read_only_historical_research_no_trading",
+        "exchange": SETTINGS["exchange"],
+        "timeframe": "1h",
+        "symbols_with_data": len(set(r["symbol"] for r in signal_rows)),
+        "signal_events": len({(r["symbol"], r["signal_time_utc"]) for r in signal_rows}),
+        "fee_pct_per_side": fee_pct,
+        "slippage_pct_per_side": slippage_pct,
+        "entry_model": "next candle open after a closed-candle signal",
+        "signal_definition": "close>EMA20>EMA50; RSI 45-68; relative volume >=1.5; green candle; close within 2.5% of prior 20-candle high",
+        "exit_model": "descriptive horizon returns plus first touch of 1.5 ATR stop or 2R target; same-candle both-hit is conservatively classified as stop first",
+        "walk_forward_split": "first 70% of each symbol's fetched history is train; last 30% is test, by signal timestamp",
+        "metrics": metrics,
+        "errors_count": len(errors),
+        "errors": errors,
+        "signals": signal_rows,
+        "limitations": [
+            "This is a first-pass, narrow-universe historical screen, not a validated strategy.",
+            "The available exchange candle window and selected liquid symbols limit sample size and create survivorship/selection bias.",
+            "Signals can overlap across symbols and market regimes; observations are not independent.",
+            "Fees/slippage are configurable assumptions, not measured fills; spread and market impact are not reconstructed historically.",
+            "The 70/30 split is chronological per symbol, but this is not a full parameter walk-forward optimization.",
+            "No orders are submitted and no trading credentials are used.",
+        ],
+        "trading_enabled": False,
+        "telegram_enabled": False,
+    }
+    (REPORTS / "early_radar_backtest.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    fields = list(signal_rows[0]) if signal_rows else ["symbol", "signal_time_utc", "split", "horizon", "estimated_net_close_return_pct"]
+    with (REPORTS / "early_radar_backtest_signals.csv").open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(signal_rows)
+    print(f"BACKTEST_SYMBOLS_WITH_SIGNALS={report['symbols_with_data']}")
+    print(f"BACKTEST_SIGNAL_EVENTS={report['signal_events']}")
+    print(f"BACKTEST_ERRORS={len(errors)}")
+    print("TRADING_ENABLED=false")
+    print("TELEGRAM_ENABLED=false")
+    print("REPORTS=reports/early_radar_backtest.json,reports/early_radar_backtest_signals.csv")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
