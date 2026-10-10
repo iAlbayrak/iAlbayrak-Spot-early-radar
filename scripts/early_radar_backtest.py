@@ -205,12 +205,11 @@ def summarize(rows: list[dict]) -> dict:
         "stop_target_cost_sensitivity": {
             f"slippage_{slip:.1f}pct_per_side": {
                 "mean_net_realized_return_pct": round(float(np.mean([
-                    realized_gross_return(r)
-                    ) - 2 * (float(RULES.get("backtest_fee_pct_per_side", 0.1)) + slip)
+                    realized_gross_return(r) - 2 * (float(RULES.get("backtest_fee_pct_per_side", 0.1)) + slip)
                     for r in complete
                 ])), 4),
                 "positive_net_realized_return_pct": round(100 * float(np.mean([
-                    realized_gross_return(r) - 2 * (float(RULES.get("backtest_fee_pct_per_side", 0.1)) + slip)) > 0
+                    realized_gross_return(r) - 2 * (float(RULES.get("backtest_fee_pct_per_side", 0.1)) + slip) > 0
                     for r in complete
                 ])), 2)
             } for slip in (0.1, 0.3, 0.5, 1.0)
