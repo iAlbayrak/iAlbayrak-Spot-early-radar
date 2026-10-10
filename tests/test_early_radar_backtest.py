@@ -99,3 +99,12 @@ def test_shared_baseline_signal_predicate_is_deterministic():
     from early_radar_shared import base_momentum_signal
     assert base_momentum_signal(110, 108, 105, 55, 2.0, 109, 108)
     assert not base_momentum_signal(110, 108, 105, 55, 1.0, 109, 108)
+
+
+def test_backtest_reports_rolling_out_of_sample_and_obv_fields_in_source():
+    source = (ROOT / "scripts" / "early_radar_backtest.py").read_text(encoding="utf-8")
+    assert "rolling_out_of_sample_fixed_signal_metrics" in source
+    assert "obv_accumulation_research" in source
+    d = BT.add_features(frame(80))
+    assert "obv_flow_ratio" in d
+    assert "obv_accumulation_watch" in d
