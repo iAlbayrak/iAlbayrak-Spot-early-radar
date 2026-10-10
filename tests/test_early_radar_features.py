@@ -297,3 +297,37 @@ def test_technical_pattern_engine_reports_fibonacci_sar_candles_and_head_shoulde
     assert result["head_shoulders_state"] in {"not_detected", "forming", "breakdown_confirmed", "unknown"}
     assert result["inverse_head_shoulders_state"] in {"not_detected", "forming", "breakout_confirmed", "unknown"}
     assert 0 <= result["points"] <= 5
+
+
+def test_libra_bullish_breakout_uses_close_and_fibonacci_extensions():
+    n = 60
+    close = np.full(n, 98.5, dtype=float)
+    opn = close.copy()
+    high = np.full(n, 99.5, dtype=float)
+    low = np.full(n, 98.0, dtype=float)
+    # Three troughs: left shoulder, lower head, right shoulder.
+    low[10], low[20], low[30] = 95.0, 90.0, 95.2
+    high[15], high[25] = 100.0, 101.0
+    close[-2], opn[-2], high[-2], low[-2] = 99.0, 98.5, 99.5, 98.0
+    close[-1], opn[-1], high[-1], low[-1] = 102.0, 99.0, 103.0, 98.5
+    frame = pd.DataFrame({
+        "ts": np.arange(n) * 3_600_000, "open": opn, "high": high,
+        "low": low, "close": close, "volume": np.full(n, 1000.0)
+    })
+    result = MODULE.libra_pattern_assessment(frame, atr=1.0)
+    assert result["libra_state"] == "confirmed"
+    assert result["libra_direction"] == "bullish"
+    assert result["libra_tp1_break_candle_close"] == 102.0
+    assert result["libra_tp2_extension_1272"] > result["libra_neckline"]
+    assert result["libra_tp3_extension_1618"] > result["libra_tp2_extension_1272"]
+    assert result["libra_stop"] < result["libra_head"]
+    assert result["libra_entry_786"] > result["libra_head"]
+
+
+def test_libra_report_fields_are_exposed_in_scanner_and_card():
+    scanner = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    notifier = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
+    assert "libra_pattern_assessment(h, atr)" in scanner
+    assert '"libra_tp2_extension_1272"' in scanner
+    assert "LIBRA" in notifier
+    assert "libra_tp3_extension_1618" in notifier
