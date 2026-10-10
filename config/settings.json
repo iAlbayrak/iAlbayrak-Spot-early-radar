@@ -1,10 +1,17 @@
 {
   "project_name": "spot-early-radar",
   "mode": "data_validation_only",
-  "exchange": "binance",
+  "exchange": "mexc",
   "quote_currency": "USDT",
-  "reference_symbols": ["BTC/USDT", "ETH/USDT"],
-  "timeframes": ["1h", "4h", "1d"],
+  "reference_symbols": [
+    "BTC/USDT",
+    "ETH/USDT"
+  ],
+  "timeframes": [
+    "1h",
+    "4h",
+    "1d"
+  ],
   "ohlcv_limit": 200,
   "max_symbols_to_probe": 12,
   "telegram_enabled": false,
