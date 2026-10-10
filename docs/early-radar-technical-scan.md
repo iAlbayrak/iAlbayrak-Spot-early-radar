@@ -30,6 +30,18 @@ The backtest currently:
 
 Costs default to 0.1% fee per side and 0.1% slippage per side; these are assumptions, not measured fills. If both stop and target are touched in the same candle, the outcome is conservatively classified as stop-first. The report includes incomplete-horizon flags so recent signals are not mistaken for complete 7-day observations.
 
+## Evidence-labelled take-profit planning
+
+The scan now emits a `take_profit_plan` with separate TP1/TP2/TP3 references and management notes. These are research references only; the scanner does not place orders or decide for the user.
+
+- **TP1:** conservative reference capped at 1R and/or just before the nearest detected overhead resistance. If there is no clean target room, the plan can explicitly return `NO_CLEAN_TP1`. If no overhead resistance is detected, the 1R reference is labelled provisional rather than certain.
+- **TP2:** issued only when a distinct higher-timeframe (4h/1d) resistance reference leaves enough room beyond TP1. Otherwise it is omitted instead of inventing a distant target.
+- **TP3:** a speculative runner reference only when a daily resistance reference exists and the 4h trend is bullish. Otherwise it is omitted.
+- **Partial profit management:** TP1 should trigger a deliberate review and consideration of a partial exit, not an automatic assumption that TP2 will arrive. Keep a remainder only while the breakout/support structure and 4h momentum remain healthy. If the breakout fails or structural invalidation is reached, protect remaining capital rather than keeping old targets unchanged.
+- **Evidence vs certainty:** no target is guaranteed. The current TP rules are heuristic and are not yet calibrated against historical TP1/TP2/TP3 hit rates, time-to-hit, fees/slippage, and maximum adverse excursion. They must be evaluated out of sample before being treated as reliable.
+
+The intended next validation step is a target-specific backtest: for each emitted target, measure hit rate by setup tier and market regime, time-to-hit, maximum adverse move before hit, and whether price revisits/breaks the entry before the target. Only complete horizons count in target-hit rates.
+
 ## Limitations
 
 - Neither scanner scores nor backtest results are validated predictors of future returns.
