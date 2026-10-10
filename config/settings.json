@@ -1,6 +1,6 @@
 {
   "project_name": "spot-early-radar",
-  "mode": "data_validation_only",
+  "mode": "read_only_research_no_trading",
   "exchange": "mexc",
   "quote_currency": "USDT",
   "reference_symbols": [
@@ -13,7 +13,7 @@
     "1d"
   ],
   "ohlcv_limit": 200,
-  "max_symbols_to_probe": 12,
+  "max_symbols_to_probe": 200,
   "telegram_enabled": false,
   "trade_execution_enabled": false
 }
