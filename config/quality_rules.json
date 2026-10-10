@@ -1,0 +1,25 @@
+{
+  "quote_volume_usdt": {
+    "liquid_min": 1000000,
+    "watch_min": 250000,
+    "thin_min": 50000
+  },
+  "spread_percent": {
+    "good_max": 0.15,
+    "acceptable_max": 0.5,
+    "wide_max": 1.0
+  },
+  "history_requirements_closed_candles": {
+    "1h": 168,
+    "4h": 180,
+    "1d": 120
+  },
+  "ohlcv_sample_size": 60,
+  "ohlcv_limit": 200,
+  "timeframes": ["1h", "4h", "1d"],
+  "notes": [
+    "Liquidity tiers prioritize research and do not by themselves generate buy signals.",
+    "Low-volume assets are retained in the discovery universe but may be unsuitable for a real entry on a chosen exchange.",
+    "OHLCV history checks are stratified samples, not yet a complete historical-data audit of every symbol."
+  ]
+}
