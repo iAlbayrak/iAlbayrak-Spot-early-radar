@@ -70,3 +70,16 @@ The backtest additionally measures whether +20%, +30% and +50% price levels were
 ## Optional concise commentary
 
 The report always keeps calculated support/resistance references and distances as structured fields. The Turkish `analysis_comment_tr` is optional: it is left empty when it would only repeat existing fields. When useful, it adds at most two short cautions, such as overhead resistance being very close, price being extended, high volume without price progress, a bearish BTC crosswind, or conflicting 1h/4h trends. The goal is to keep alerts readable and surface only context that may change a manual review.
+
+
+## Review-driven early-detection and evaluation updates
+
+- The discovery scan now considers up to 200 current symbols ranked by current 24h quote volume. This broadens coverage but does not remove historical-universe or survivorship bias; the scanner can still miss coins that were quiet before their move.
+- Relative strength versus BTC, range compression and a volume-confirmed close above the previous 48-hour high contribute explicit heuristic score points. Volume anomalies are graded by size instead of receiving identical points at 1.5x and 2x. This is an unvalidated research adjustment, not proof of earlier or better signals.
+- The current candle is excluded from the 48-hour support/resistance calculation. A close above that previous high with expanding volume is not automatically rejected by the limited-resistance-room flag.
+- The RSI calculation now handles monotonic gains, monotonic losses and flat-price series explicitly.
+- Tokenomics/fundamental data remain unavailable in the current pipeline. Each scan records `fundamentals_unknown`, adds a risk penalty, and blocks Tier A while this information is unknown. This is a data-quality precaution, not a claim that lower tiers are safe.
+- The normalized score scale and candidate threshold were adjusted together; the current threshold is an initial setting and still needs forward-test evidence.
+- `early_radar_candidates.csv` now contains eligible candidates only. All evaluated symbols are retained in `early_radar_all_results.csv` for auditing.
+- Backtest reports now purge training observations whose evaluation horizon crosses the 70/30 boundary and include a simple slippage sensitivity table (0.1%, 0.3%, 0.5%, 1.0% per side). These are assumptions, not measured execution costs.
+- Critical limitation remains: the backtest signal is still not the same point-in-time, multi-timeframe scoring function as the live research scan. Do not treat its metrics as validation of scanner scores or tiers. A shared signal definition and longer point-in-time historical universe are still required.
