@@ -117,7 +117,7 @@ def main() -> int:
             text = (
                 f"╭━━━━━━━━━━━━━━━━━━\n"
                 f"│ 🔎 {symbol}\n"
-                f"│ SPOT · ERKEN İZLEME   {score}/100\n"
+                f"│ SPOT · ERKEN İZLEME   PUAN {score}\n"
                 f"├━━━━━━━━━━━━━━━━━━\n"
                 f"│ Son fiyat: {fmt(price)} USDT\n"
                 f"│ BTC 1s/4s: {trend_label('BTC/USDT','1h')} / {trend_label('BTC/USDT','4h')}\n"
