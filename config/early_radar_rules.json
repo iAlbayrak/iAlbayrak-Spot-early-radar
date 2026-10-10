@@ -45,7 +45,10 @@
     "Structural invalidation is the single stop reference; R-based targets use its exact distance. Structural risk above 12% is excluded from candidate eligibility.",
     "Compression compares non-overlapping 20-bar windows; the contribution is deliberately reduced pending validation.",
     "Historical backtest attempts up to 1095 days of 1h candles via since-pagination; actual coverage depends on exchange retention and API support.",
-    "A deterministic matched-count random-entry baseline is reported beside the simple technical signal."
+    "A deterministic matched-count random-entry baseline is reported beside the simple technical signal.",
+    "Live early-watch alerts require at least 36 raw heuristic points (maximum 44); this is a selective starting threshold, not a calibrated probability or guaranteed-return forecast.",
+    "Telegram sends at most two newly qualifying/meaningfully upgraded early-watch cards per hourly scan, prioritizing the highest raw scores; remaining candidates stay eligible for later scans.",
+    "Large-move target scenarios (20%/30%+) must be assessed separately from setup score using resistance room, volatility, liquidity and forward outcome tracking; the score itself does not forecast a specific return."
   ],
   "research_watchlist_size": 20,
   "early_watchlist_size": 30,
@@ -55,5 +58,8 @@
   "backtest_slippage_pct_per_side": 0.1,
   "backtest_min_signal_gap_bars": 24,
   "fundamentals_integrated": false,
-  "backtest_history_days": 1095
+  "backtest_history_days": 1095,
+  "early_watch_min_score": 36,
+  "early_watch_alert_max_per_scan": 2,
+  "early_watch_score_max_raw": 44
 }
