@@ -85,9 +85,11 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
         reasons.append("momentum_not_extreme")
     if ok(return_4h) and return_4h <= -8:
         reasons.append("strong_recent_4h_weakness")
-    return {"early_watch_score": score, "early_watch_candidate": score >= 15,
+    # Require several independent pre-move clues; this is a raw score, not a probability.
+    min_score = int(RULES.get("early_watch_min_score", 36))
+    return {"early_watch_score": score, "early_watch_candidate": score >= min_score,
             "early_watch_reasons": reasons,
-            "early_watch_note": "Exploratory pre-move watch only; not a buy signal or calibrated probability."}
+            "early_watch_note": "Selective pre-move research ranking; raw points, not probability or guaranteed return."}
 
 
 def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags):
