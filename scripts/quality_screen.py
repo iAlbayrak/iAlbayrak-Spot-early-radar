@@ -258,10 +258,12 @@ def main() -> int:
     )
     with (REPORT_DIR / "spot_quality_universe.csv").open("w", newline="", encoding="utf-8") as handle:
         fields = [
-            "liquidity_rank", "symbol", "last", "quote_volume_24h_usdt",
-            "spread_percent", "volume_class", "spread_class", "quality_class"
+            "liquidity_rank", "symbol", "base", "quote", "last",
+            "quote_volume_24h_usdt", "volume_source", "spread_percent",
+            "volume_class", "spread_class", "quality_class", "market_active",
+            "ticker_timestamp_utc"
         ]
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="raise")
         writer.writeheader()
         writer.writerows(market_rows)
 
