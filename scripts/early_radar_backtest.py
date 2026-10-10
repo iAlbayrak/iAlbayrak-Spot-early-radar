@@ -77,7 +77,7 @@ def evaluate_signal(d: pd.DataFrame, i: int, horizons: dict[str, int], fee_pct: 
     cost_pct = 2.0 * (fee_pct + slippage_pct)
     rows = []
     for label, bars in horizons.items():
-        end = min(entry_i + bars, len(d) - 1)
+        end = min(entry_i + bars - 1, len(d) - 1)
         if end < entry_i:
             continue
         path = d.iloc[entry_i : end + 1]
