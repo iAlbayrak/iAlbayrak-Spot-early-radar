@@ -58,3 +58,10 @@ def test_short_daily_history_is_not_a_hard_scan_requirement():
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     assert 'len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"]:' in source
     assert 'or len(fs["1d"])<minimums["1d"]' not in source
+
+
+def test_setup_potential_is_separate_from_market_regime_and_high_risk_quality_is_blocked():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert '"potential_score_excluding_market_regime":potential_score' in source
+    assert 'severe_quality=qclass in {"high_execution_risk","needs_data_review"}' in source
+    assert '"risk_score_heuristic_0_100":risk_score' in source
