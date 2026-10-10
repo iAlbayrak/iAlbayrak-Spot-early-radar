@@ -92,3 +92,17 @@ def test_tp2_and_tp3_are_omitted_when_higher_timeframe_confirmation_is_missing()
     assert plan["tp2_status"] == "NOT_ISSUED_INSUFFICIENT_ROOM"
     assert plan["tp3_status"] == "NOT_ISSUED_INSUFFICIENT_CONFIRMATION_OR_ROOM"
     assert "protect" in plan["management_guidance"]["after_tp1"].lower()
+
+
+
+def test_support_resistance_comment_explains_levels_and_market_caution():
+    comment = MODULE.build_support_resistance_comment(
+        price=100.0, support=96.0, resistance=106.0,
+        trend_1h="bullish", trend_4h="mixed", room_pct=6.0,
+        flags=["btc_4h_bearish"]
+    )
+    assert "Destek 96" in comment
+    assert "direnç 106" in comment
+    assert "%6.0 alan" in comment
+    assert "BTC 4s görünümü ters rüzgâr" in comment
+    assert "garanti değildir" in comment
