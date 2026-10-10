@@ -183,7 +183,7 @@ def main():
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
       "regimes":regimes,"errors_count":len(errors),"trading_enabled":False,"telegram_enabled":False,
-      "scoring_note":"Initial unvalidated heuristic ranking, not probability-calibrated. Research watchlist is not a buy list. Fundamental/news analysis and historical backtesting are not yet integrated.",
+      "scoring_note":"Initial unvalidated heuristic ranking, not probability-calibrated. Bearish BTC regime now subtracts score points; research watchlist is not a buy list. Historical backtest is a separate first-pass research report, not strategy validation. Fundamental/news analysis is not yet integrated.",
       "candidates":results,"errors":errors}
     (REPORTS/"early_radar_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     fields=list(results[0].keys()) if results else ["symbol","score","status","risk_flags"]
