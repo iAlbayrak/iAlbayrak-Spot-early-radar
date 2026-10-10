@@ -4,11 +4,14 @@ This repository is a manual, read-only research scanner for MEXC spot markets. I
 
 ## Technical scan
 
-Run `python scripts/quality_screen.py`, then `python scripts/early_radar_scan.py`. The scanner evaluates up to 80 liquid symbols with closed 1h/4h/1d candles and BTC/ETH context.
+Run `python scripts/quality_screen.py`, then `python scripts/early_radar_scan.py`. The scanner evaluates up to 200 symbols from the current MEXC spot universe ranked by 24h quote volume, using closed 1h/4h/1d candles and BTC/ETH context. This is a wider discovery scan, but it is still not a point-in-time historical universe and can miss lower-volume early movers.
 
 - **Watch candidates:** setups clearing configured score and risk gates. Zero candidates is a valid result.
 - **Research watchlist:** ranked observations even when no candidate clears the gates. Not a buy list.
-- **Risk context:** EMA structure, RSI, ATR, support/resistance, relative strength vs BTC, range compression, spread and chase-risk flags.
+- **Risk context:** EMA structure, RSI, ATR, support/resistance references excluding the current candle, relative strength vs BTC, range compression, spread and chase-risk flags.
+- **Early setup scoring:** relative strength, range compression, and confirmed close above the prior 48h high with expanding volume now contribute score points. Volume expansion is graded rather than giving the same points to every ratio above 1.5x. These heuristic weights are not calibrated and may still miss moves.
+- **Breakout logic:** a confirmed breakout above the prior 48h high with expanding volume is not automatically vetoed just because the prior resistance is now behind price. Higher-timeframe overhead supply still needs review.
+- **Unknown fundamentals:** tokenomics are not integrated; a `fundamentals_unknown` risk flag is set and Tier A is disabled until verified coverage exists. This is a conservative data-quality gate, not proof that Tier B/C assets are safe.
 - **Separated layers:** `score` includes BTC/ETH regime; `potential_score_excluding_market_regime` measures the technical setup without that regime adjustment; `risk_score_heuristic_0_100` is a transparent penalty index, not a probability.
 - **Research tiers:** A = eligible setup with high technical score and lower heuristic risk; B = eligible but less clean; C = high-risk or unconfirmed observation; REJECT = weak setup. These are not buy instructions.
 - **Quality veto:** `high_execution_risk` and `needs_data_review` classifications are barred from becoming watch candidates, though they can remain visible in the research watchlist. This prevents a high technical score from overriding severe liquidity/data concerns.
@@ -20,6 +23,8 @@ Run `python scripts/quality_screen.py`, then `python scripts/early_radar_scan.py
 ## First-pass historical evaluation
 
 Run `python scripts/early_radar_backtest.py` after the quality screen. The manual GitHub Actions workflow runs this step after the technical scan and includes its reports in the artifact.
+
+The backtest currently uses a separate simple 1h signal definition and does **not** validate the scanner’s score, 4h/daily regime, quality veto, tier, or take-profit plan. Treat its metrics as context only until the scanner’s point-in-time signal/scoring function is shared with the backtest.
 
 The backtest currently:
 - uses up to 15 high-volume USDT pairs and up to 1,000 available 1h candles per pair;
@@ -46,6 +51,8 @@ The intended next validation step is a target-specific backtest: for each emitte
 
 - Neither scanner scores nor backtest results are validated predictors of future returns.
 - The backtest is a narrow first pass: bounded liquid-symbol sample, possible survivorship/selection bias, overlapping market observations, and no historical spread/order-book reconstruction.
+- The scan universe is expanded to 200 current high-volume symbols, but the historical backtest remains limited to 15 current high-volume symbols. This does not solve delisted-coin or historical-universe bias.
+- `early_radar_candidates.csv` and `report["candidates"]` now contain only eligible watch candidates; all scanned results are preserved separately in `early_radar_all_results.csv` and `report["all_results"]`.
 - Relative strength and range compression are context clues, not standalone signals.
 - Robust geometric OBO/TOBO/double-bottom recognition and fundamental/news/unlock/on-chain inputs are not integrated. The next fundamental layer should use a documented source and explicit coverage/unknown states before it can influence tiering.
 - Do not lower candidate thresholds simply to generate more signals. Evaluate out-of-sample results and sample size first.
