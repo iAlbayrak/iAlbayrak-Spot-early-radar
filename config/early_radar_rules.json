@@ -7,6 +7,16 @@
     "1d": 20
   },
   "candidate_min_score": 68,
+  "severe_quality_veto_classes": [
+    "high_execution_risk",
+    "needs_data_review"
+  ],
+  "tier_rules": {
+    "tier_a_min_potential_score": 80,
+    "tier_a_max_risk_score": 20,
+    "tier_b_max_risk_score": 45,
+    "tier_c_min_potential_score": 55
+  },
   "blocking_flags": [
     "spread_very_wide",
     "limited_resistance_room",
@@ -16,6 +26,11 @@
     "Initial research thresholds only; not backtested.",
     "No trading credentials, order placement, or Telegram sends.",
     "Scores are rankings, not calibrated probabilities.",
+    "Potential score excludes BTC/ETH regime; context-adjusted score includes it.",
+    "Risk score is a transparent heuristic penalty index, not a probability.",
+    "High-execution-risk and needs-data-review classes are vetoed from candidate eligibility.",
+    "A/B/C tiers are research labels, not buy recommendations.",
+    "Market-cap, supply, unlock and holder concentration risks remain unknown until a verified source is integrated.",
     "Fundamental/news layer is not yet integrated.",
     "The research watchlist ranks the best available observations even if no candidate clears stricter gates; it is not an alert or buy list.",
     "Short daily history is flagged unknown rather than silently treated as bullish; minimum 1h/4h history still applies.",
