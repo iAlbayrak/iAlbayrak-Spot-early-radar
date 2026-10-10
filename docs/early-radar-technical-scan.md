@@ -1,15 +1,21 @@
 # Early Radar Technical Scan
 
-This is the first read-only technical screening stage. It selects up to 80 pairs by 24h USDT quote volume from the latest quality-universe CSV and evaluates closed 1h, 4h, and 1d candles plus BTC/ETH regimes.
+This is a manual, read-only technical research scan. It refreshes the MEXC spot quality universe, then evaluates up to 80 symbols selected by 24h quote volume using closed 1h, 4h, and 1d candles plus BTC/ETH context.
 
-It measures EMA structure, RSI, ATR, recent support/resistance, relative volume with candle response, breakout proximity, spread and extension/chase risk. The report contains reference entry area, ATR stop zone, structural invalidation reference and illustrative targets.
+## Output layers
+- **Watch candidates:** setups clearing the configured score and risk gates. Zero candidates is a valid result in a weak or unclear market.
+- **Research watchlist:** a ranked shortlist of the best observations even when no candidate clears the gates. This is for monitoring/review, not a buy list.
+- **Risk flags:** limited resistance room, volume without price progress, wide/unknown spread, extension/chase risk, BTC regime and short daily history.
+- **Context:** EMA structure, RSI, ATR, support/resistance, relative strength versus BTC, range compression, observed spread and illustrative entry/stop/target references.
 
-Limitations:
-- Initial heuristic only; score is a ranking, not a win probability or a buy recommendation.
+## Limitations
+- Initial heuristic only; score is a ranking, not a win probability or recommendation.
+- Relative strength and range compression are contextual clues, not standalone signals.
 - No robust geometric TOBO/double-bottom/OBO recognition yet.
-- No fundamental/news, unlock, on-chain or verified catalyst integration yet.
-- No backtesting or calibration yet; all levels require manual review.
-- The top-volume sample may miss small-cap early movers. Expand via tested stratified sampling later.
-- Run the quality-screen workflow first and commit the generated reports/spot_quality_universe.csv snapshot into the repo before running this workflow.
+- No integrated fundamental/news/unlock/on-chain feed yet.
+- No backtest or calibration yet. Next research phase should implement point-in-time historical signal evaluation with forward returns, maximum favourable/adverse excursion, target-before-invalidation, fees/slippage and walk-forward splits.
+- Top-volume sampling can miss smaller early movers. Improve universe sampling with tested stratification rather than simply lowering the score threshold.
+- Recent listings with insufficient 1h/4h history are skipped with explicit reasons; short daily history is flagged unknown and does not count as positive evidence.
 
-Safety: manual workflow only. No API keys, account access, trading endpoints, orders, scheduled runs or Telegram sends.
+## Safety
+No trading credentials, account access, exchange order endpoints, order placement, Telegram sends or scheduled runs. Every decision and trade remains manual.
