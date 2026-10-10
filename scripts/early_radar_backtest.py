@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from early_radar_shared import base_momentum_signal, obv_flow_metrics
+from early_radar_shared import base_momentum_signal, obv_flow_columns
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = json.loads((ROOT / "config/settings.json").read_text(encoding="utf-8"))
@@ -57,6 +57,10 @@ def add_features(frame: pd.DataFrame) -> pd.DataFrame:
     d["rel_volume"] = d["volume"] / d["vol_avg"].replace(0, np.nan)
     # Prior resistance excludes the current candle to avoid look-ahead.
     d["prior_high"] = d["high"].shift(1).rolling(20, min_periods=20).max()
+    obv = obv_flow_columns(d, 20)
+    d["obv_flow_ratio"] = obv["obv_flow_ratio"]
+    d["obv_price_return_pct"] = obv["obv_price_return_pct"]
+    d["obv_accumulation_watch"] = obv["obv_accumulation_watch"]
     d["signal"] = [
         base_momentum_signal(row.close, row.ema20, row.ema50, row.rsi,
                              row.rel_volume, row.open, row.prior_high)
@@ -306,6 +310,9 @@ def main():
                         kept.append(i)
                         last_i = i
                 split_idx = int(len(d) * 0.7)
+                # Fixed-parameter rolling out-of-sample folds assess stability, not optimization.
+                wf_start = int(len(d) * 0.40)
+                wf_span = max(1, len(d) - wf_start)
                 split_ts = int(d.iloc[split_idx]["ts"])
                 for i in kept:
                     evaluated = evaluate_signal(d, i, horizons, fee_pct, slippage_pct)
@@ -314,11 +321,15 @@ def main():
                         horizon_bars = horizons[row["horizon"]]
                         # Purge training observations whose evaluation window reaches into test data.
                         purged = bool(is_train and (i + horizon_bars) >= split_idx)
+                        fold_no = min(4, max(1, int((i - wf_start) / wf_span * 4) + 1)) if i >= wf_start else 0
                         row.update({
                             "symbol": symbol,
                             "signal_time_utc": datetime.fromtimestamp(int(d.iloc[i]["ts"]) / 1000, tz=timezone.utc).isoformat(),
                             "split": "train" if is_train else "test",
                             "split_purged": purged,
+                            "walk_forward_fold": f"oos_fold_{fold_no}" if fold_no else "warmup_train",
+                            "obv_flow_ratio_at_signal": float(d.iloc[i]["obv_flow_ratio"]) if valid(d.iloc[i]["obv_flow_ratio"]) else None,
+                            "obv_accumulation_watch_at_signal": bool(d.iloc[i]["obv_accumulation_watch"]),
                         })
                         signal_rows.append(row)
             except Exception as exc:
@@ -359,6 +370,15 @@ def main():
         },
         "random_entry_baseline_events": len({(r["symbol"], r["signal_time_utc"]) for r in random_baseline_rows}),
         "historical_coverage_days_requested": history_days,
+        "rolling_out_of_sample_fixed_signal_metrics": {
+            f"oos_fold_{fold}": {horizon: summarize([row for row in signal_rows if row.get("walk_forward_fold") == f"oos_fold_{fold}" and row["horizon"] == horizon]) for horizon in ["6h", "24h", "3d", "7d"]}
+            for fold in range(1, 5)
+        },
+        "obv_accumulation_research": {
+            "signal_definition": "20-candle signed OHLCV volume / total volume >= 0.20 while 20-candle price return is between -2% and +4%",
+            "events_on_baseline_signals": len({(row["symbol"], row["signal_time_utc"]) for row in signal_rows if row.get("obv_accumulation_watch_at_signal")}),
+            "note": "OBV-style proxy only; not trade-level CVD and not proof of accumulation. Included as a reported feature, not used to change the baseline trigger."
+        },
         "errors_count": len(errors),
         "errors": errors,
         "signals": signal_rows,
@@ -367,7 +387,8 @@ def main():
             "The available exchange candle window and selected liquid symbols limit sample size and create survivorship/selection bias.",
             "Signals can overlap across symbols and market regimes; observations are not independent.",
             "Fees/slippage are configurable assumptions, not measured fills; spread and market impact are not reconstructed historically.",
-            "The 70/30 split is chronological per symbol, but this is not a full parameter walk-forward optimization.",
+            "Rolling out-of-sample folds report fixed-parameter stability only; no parameter optimization is performed, and this is not full walk-forward optimization.",
+            "The OBV-style signed-volume feature is a proxy from candle direction and volume, not trade-level CVD or proof of accumulation.",
             "No orders are submitted and no trading credentials are used.",
         ],
         "trading_enabled": False,
