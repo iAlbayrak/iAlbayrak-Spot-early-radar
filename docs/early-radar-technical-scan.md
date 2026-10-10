@@ -91,3 +91,12 @@ The report always keeps calculated support/resistance references and distances a
 - Structural invalidation is now the single stop reference and R-based targets use the exact distance to it. Candidates with structural risk above 12% are excluded rather than pairing a narrow ATR risk with a much wider structural stop.
 - Unknown tokenomics still veto Tier A but no longer add the same arbitrary risk penalty to every coin.
 - The scanner/backtest signal mismatch remains a major limitation and is not claimed to be solved by this change. Current-volume ranking and a 15-symbol current-universe backtest still create selection bias. Multi-year point-in-time coverage and a shared scanner/backtest signal module remain required before score thresholds can be calibrated.
+
+
+## Follow-up validation implementation
+
+- Scanner and backtest import shared deterministic technical helpers. The baseline signal predicate is shared, but the full multi-timeframe candidate/tier decision is still not replayed historically; scanner score/tier validation remains incomplete.
+- Scanner computes 30/60/90-day relative strength versus BTC when enough closed daily bars exist. Persistent strength over at least two long horizons scores more than a single 4h burst.
+- Backtest requests up to 1,095 days of hourly candles using CCXT `since` pagination, subject to MEXC history/API availability. Actual candle count is authoritative.
+- A deterministic matched-count random-entry baseline is reported with the same evaluation/cost assumptions, minimum spacing and complete-horizon eligibility.
+- Stop/target outcome summaries include fee/slippage scenarios for 0.1%, 0.3%, 0.5% and 1.0% slippage per side. Costs are modeled assumptions, not measured fills.
