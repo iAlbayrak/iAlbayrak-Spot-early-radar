@@ -54,7 +54,7 @@ def features(d):
 
 def calculate_score(structure, volume, entry, regime_score):
     """Normalize bounded setup points; bearish benchmark context may subtract points."""
-    return round(max(0, min(100, (structure + volume + entry + regime_score) / 84 * 100)), 1)
+    return round(max(0, min(100, (structure + volume + entry + regime_score) / 87 * 100)), 1)
 
 
 def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags):
