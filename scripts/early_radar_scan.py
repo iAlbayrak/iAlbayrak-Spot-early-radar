@@ -105,6 +105,33 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
     }
 
 
+def build_support_resistance_comment(price, support, resistance, trend_1h, trend_4h, room_pct, flags):
+    """Create a concise Turkish explanation from calculated levels; descriptive, not a trade instruction."""
+    support_gap = (price / support - 1) * 100 if support and support > 0 else None
+    parts = []
+    if support_gap is not None:
+        parts.append(f"Destek {support:.8g} (fiyata %{support_gap:.1f} aşağıda)")
+    else:
+        parts.append("Destek seviyesi güvenilir biçimde hesaplanamadı")
+    if resistance is not None and resistance > price:
+        parts.append(f"direnç {resistance:.8g} (dirence %{room_pct:.1f} alan)")
+        if room_pct < 2:
+            parts.append("direnç yakın; yukarı alan dar")
+        elif room_pct < 4:
+            parts.append("dirence kadar alan orta düzeyde")
+        else:
+            parts.append("dirence kadar alan görece geniş")
+    elif resistance is not None:
+        parts.append(f"son 48 saatlik direnç {resistance:.8g} aşılmış görünüyor; kırılımın korunması önemli")
+    else:
+        parts.append("yakın direnç net değil")
+    parts.append(f"1s trend {trend_1h}, 4s trend {trend_4h}")
+    if "btc_4h_bearish" in flags:
+        parts.append("BTC 4s görünümü ters rüzgâr oluşturuyor")
+    if "extended_move" in flags:
+        parts.append("fiyat kısa vadede uzamış; yukarıdan kovalamaya dikkat")
+    return ". ".join(parts) + ". Seviyeler son mumlardan türetilen yaklaşık referanslardır; garanti değildir."
+
 def regime(d):
     if len(d)<55:return {"state":"unknown"}
     x=features(d).iloc[-1]
@@ -206,6 +233,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     else:
         tier="REJECT_OR_LOW_SETUP_QUALITY"
     tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags)
+    analysis_comment_tr=build_support_resistance_comment(price,support,resistance,regime(fs["1h"])["state"],regime(fs["4h"])["state"],room,flags)
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,
       "take_profit_plan":tp_plan,
@@ -216,7 +244,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "rsi_1h":round(rsi,2),"relative_volume_20h":round(vr,2) if ok(vr) else None,"volume_anomaly_ratio_vs_prior_20h":round(vr,2) if ok(vr) else None,
       "volume_anomaly_watch":bool(ok(vr) and vr>=2.0),"return_1h_pct":round(ret1,2),"return_4h_pct":round(ret4,2),
       "atr_1h_pct":round(atr/price*100,2),"support_recent_48h":support,"resistance_recent_48h":resistance,
-      "resistance_room_pct":round(room,2),"spread_pct":round(spread,4) if spread is not None else None,"quality_class":qclass,
+      "support_distance_pct":round((price/support-1)*100,2) if support>0 else None,
+      "resistance_room_pct":round(room,2),"analysis_comment_tr":analysis_comment_tr,"spread_pct":round(spread,4) if spread is not None else None,"quality_class":qclass,
       "entry_reference_low":round(max(support,price-.5*atr),12),"entry_reference_high":round(min(price+.15*atr,(float(x.priorhigh)*1.01 if ok(x.priorhigh) else price+.15*atr)),12),
       "atr_stop_zone_low":round(stoplo,12),"atr_stop_zone_high":round(stophi,12),"structural_invalidation_reference":round(invalid,12),
       "illustrative_target_1":round(price+2*risk,12),"illustrative_target_2":round(price+3*risk,12),
