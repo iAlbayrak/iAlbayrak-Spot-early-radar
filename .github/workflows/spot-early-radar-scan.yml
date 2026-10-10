@@ -26,12 +26,14 @@ jobs:
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
       - name: Refresh liquidity universe and sample history
         run: python scripts/quality_screen.py
-      - name: Run offline feature tests
+      - name: Run offline feature and backtest tests
         run: |
           pip install pytest numpy
           pytest -q
       - name: Run read-only technical scan
         run: python scripts/early_radar_scan.py
+      - name: Run read-only historical evaluation
+        run: python scripts/early_radar_backtest.py
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -43,5 +45,7 @@ jobs:
             reports/early_radar_report.json
             reports/early_radar_candidates.csv
             reports/early_radar_watchlist.csv
+            reports/early_radar_backtest.json
+            reports/early_radar_backtest_signals.csv
           if-no-files-found: warn
           retention-days: 14
