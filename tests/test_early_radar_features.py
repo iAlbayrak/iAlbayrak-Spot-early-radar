@@ -133,6 +133,9 @@ def test_breakout_classifier_distinguishes_approaching_confirmed_and_retest():
     assert approaching["score"] > 0
     confirmed = MODULE.assess_breakout(101.0, 100.0, 100.0, 2.0, 1.0, 2.0, 1.0, 1.0)
     assert confirmed["state"] == "confirmed"
+    extended = MODULE.assess_breakout(104.0, 100.0, 100.0, 2.0, 1.0, 2.0, 1.0, 1.0)
+    assert extended["state"] == "confirmed_extended"
+    assert extended["score"] == 0
     retest = MODULE.assess_breakout(100.5, 100.0, 100.2, 1.0, -0.2, 1.0, 1.0, 1.0)
     assert retest["state"] == "retest_watch"
 
