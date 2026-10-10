@@ -133,7 +133,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         rounded((52, y, 150, y+42), fill="#0c4b3b" if value is not None else PANEL2,
                 outline=GREEN if value is not None else BORDER, radius=12)
         text(76, y+7, label, 22, GREEN if value is not None else MUTED, True)
-        text(190, y+5, fmt(value), 25, WHITE if value is not None else MUTED, True)
+        text(190, y+5, (fmt(value) + (f" ({(float(value)/float(price)-1)*100:+.1f}%)" if value is not None and isinstance(price, (int, float)) and price > 0 else "")), 22, WHITE if value is not None else MUTED, True)
         status = target_status[i]
         status_text = {
             "STRUCTURE_BASED_NEAR_RESISTANCE": "Direnç bazlı",
@@ -144,7 +144,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
             "NOT_ISSUED_INSUFFICIENT_CONFIRMATION_OR_ROOM": "Teyit/alan yetersiz",
             "NO_CLEAN_TP1": "Temiz TP1 yok",
         }.get(status, "Referans")
-        text(430, y+9, status_text, 18, MUTED)
+        text(650, y+9, status_text, 16, MUTED)
         if i < 2:
             d.line((52, y+51, W-52, y+51), fill=BORDER, width=2)
 
