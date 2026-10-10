@@ -88,6 +88,21 @@ def evaluate_signal(d: pd.DataFrame, i: int, horizons: dict[str, int], fee_pct: 
         net_close_return = raw_close_return - cost_pct
         mfe = (high_max / entry - 1) * 100
         mae = (low_min / entry - 1) * 100
+        # Large-upside research targets: evaluate the first high-touch and the
+        # maximum adverse excursion before that touch (not a probability estimate).
+        large_targets = {}
+        for target_pct in (20, 30, 50):
+            level = entry * (1 + target_pct / 100)
+            hit_offset = next((offset for offset, candle in enumerate(path.itertuples(index=False), start=0)
+                               if float(candle.high) >= level), None)
+            if hit_offset is None:
+                adverse = (float(path["low"].min()) / entry - 1) * 100
+            else:
+                adverse = (float(path.iloc[:hit_offset + 1]["low"].min()) / entry - 1) * 100
+            large_targets[f"target_{target_pct}pct_hit"] = hit_offset is not None
+            large_targets[f"target_{target_pct}pct_bars_to_hit"] = (hit_offset + 1) if hit_offset is not None else None
+            large_targets[f"target_{target_pct}pct_mae_before_hit_pct"] = round(adverse, 4) if hit_offset is not None else None
+
         outcome = "neither"
         first_hit_bars = None
         for offset, candle in enumerate(path.itertuples(index=False), start=0):
@@ -116,6 +131,7 @@ def evaluate_signal(d: pd.DataFrame, i: int, horizons: dict[str, int], fee_pct: 
             "bars_to_first_hit": first_hit_bars,
             "bars_available": len(path),
             "complete_horizon": len(path) == bars,
+            **large_targets,
         })
     return rows
 
@@ -142,7 +158,24 @@ def summarize(rows: list[dict]) -> dict:
         "target_first_pct": round(100 * sum(x == "target" for x in outcomes) / len(complete), 2),
         "stop_first_or_ambiguous_pct": round(100 * sum(x in {"stop", "stop_first_ambiguous"} for x in outcomes) / len(complete), 2),
         "neither_hit_pct": round(100 * sum(x == "neither" for x in outcomes) / len(complete), 2),
-        "warning": "Metrics use complete horizons only. Pooled overlapping symbol observations are not independent; inspect sample size and walk-forward split.",
+        "large_upside_targets": {
+            f"+{target_pct}%": {
+                "hit_count": sum(bool(r.get(f"target_{target_pct}pct_hit")) for r in complete),
+                "hit_rate_pct": round(100 * sum(bool(r.get(f"target_{target_pct}pct_hit")) for r in complete) / len(complete), 2),
+                "median_bars_to_hit_when_hit": (
+                    round(float(np.median([r[f"target_{target_pct}pct_bars_to_hit"] for r in complete
+                                           if r.get(f"target_{target_pct}pct_hit")])), 2)
+                    if any(r.get(f"target_{target_pct}pct_hit") for r in complete) else None
+                ),
+                "mean_mae_before_target_pct_when_hit": (
+                    round(float(np.mean([r[f"target_{target_pct}pct_mae_before_hit_pct"] for r in complete
+                                         if r.get(f"target_{target_pct}pct_hit")])), 4)
+                    if any(r.get(f"target_{target_pct}pct_hit") for r in complete) else None
+                ),
+            }
+            for target_pct in (20, 30, 50)
+        },
+        "warning": "Metrics use complete horizons only. Large-upside target touches are based on candle highs, do not imply executable fills or probability, and use conservative first-touch timing only at candle resolution. Pooled overlapping symbol observations are not independent; inspect sample size and walk-forward split.",
     })
     return result
 
