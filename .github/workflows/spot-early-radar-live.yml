@@ -58,10 +58,18 @@ jobs:
       - name: Persist Telegram alert deduplication state
         if: always() && inputs.test_telegram != true
         run: |
-          if ! git diff --quiet -- config/telegram_alert_state.json config/telegram_alert_outcomes.json; then
+          # Older runs may not have created the optional outcomes file yet.
+          if [ -n "$(git status --porcelain -- config/telegram_alert_state.json config/telegram_alert_outcomes.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add config/telegram_alert_state.json config/telegram_alert_outcomes.json
+            git add -A -- config/telegram_alert_state.json
+            if [ -f config/telegram_alert_outcomes.json ]; then
+              git add -A -- config/telegram_alert_outcomes.json
+            fi
+            if git diff --cached --quiet; then
+              echo "No alert-state changes to commit."
+              exit 0
+            fi
             git commit -m "Update spot radar Telegram alert state"
             # Direct maintenance commits can land while this scan is running.
             # Rebase the state commit on the newest main before pushing.
