@@ -639,6 +639,8 @@ def main():
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
     early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)
     top10=sorted(results, key=lambda r:(r.get("score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)[:10]
+    for rank, row in enumerate(top10, 1):
+        row["top10_rank"] = rank
     REPORTS.mkdir(parents=True,exist_ok=True)
     report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":SETTINGS["exchange"],
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
