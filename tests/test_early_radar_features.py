@@ -222,15 +222,11 @@ def test_early_watch_does_not_flag_no_evidence_as_pre_move_setup():
     assert result["early_watch_score"] == 0
 
 
-def test_early_watch_is_discovery_not_an_execution_quality_gate():
-    assert MODULE.early_watch_is_eligible(score=12, min_score=12, blocked=False, spread_pct=0.8,
-        structural_risk_pct=14.0, quality_class="needs_data_review") is True
-    assert MODULE.early_watch_is_eligible(score=11, min_score=12, blocked=False, spread_pct=0.2,
-        structural_risk_pct=8.0, quality_class="liquidity_ok_for_research") is False
-    assert MODULE.early_watch_is_eligible(score=20, min_score=12, blocked=True, spread_pct=0.2,
-        structural_risk_pct=8.0, quality_class="liquidity_ok_for_research") is False
-
-
+def test_early_watch_respects_tradability_inputs():
+    assert MODULE.early_watch_is_eligible(score=30, min_score=30, blocked=False, spread_pct=0.2, structural_risk_pct=8.0, quality_class="liquidity_ok_for_research") is True
+    assert MODULE.early_watch_is_eligible(score=29, min_score=30, blocked=False, spread_pct=0.2, structural_risk_pct=8.0, quality_class="liquidity_ok_for_research") is False
+    assert MODULE.early_watch_is_eligible(score=40, min_score=30, blocked=False, spread_pct=1.2, structural_risk_pct=8.0, quality_class="liquidity_ok_for_research") is False
+    assert MODULE.early_watch_is_eligible(score=40, min_score=30, blocked=False, spread_pct=0.2, structural_risk_pct=14.0, quality_class="needs_data_review") is False
 
 def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_statuses():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
