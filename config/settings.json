@@ -13,6 +13,6 @@
     "1d"
   ],
   "ohlcv_limit": 200,
-  "telegram_enabled": false,
+  "telegram_enabled": true,
   "trade_execution_enabled": false
 }
