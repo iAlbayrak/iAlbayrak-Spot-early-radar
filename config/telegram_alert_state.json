@@ -1,26 +1,61 @@
 {
-  "updated_at_utc": "2026-10-11T16:55:40.033151+00:00",
-  "last_scan_at_utc": "2026-10-11T16:55:39.256658+00:00",
+  "updated_at_utc": "2026-10-11T17:23:33.996692+00:00",
+  "last_scan_at_utc": "2026-10-11T17:23:32.964487+00:00",
   "symbols": {
-    "BCH/USDT": {
+    "SOL/USDT": {
       "score": 0,
       "active": false,
-      "last_seen_utc": "2026-10-11T16:55:40.033151+00:00"
+      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
+    },
+    "BNB/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
+    },
+    "DOGE/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
+    },
+    "PUMP/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
     },
     "LTC/USDT": {
       "score": 0,
       "active": false,
-      "last_seen_utc": "2026-10-11T16:55:40.033151+00:00"
+      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
+    },
+    "BCH/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
+    },
+    "TRUMP/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
+    },
+    "XMR/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
+    },
+    "TAO/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
+    },
+    "CAKE/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
     },
     "ZEC/USDT": {
       "score": 0,
       "active": false,
       "last_seen_utc": "2026-10-11T16:55:40.033151+00:00"
-    },
-    "TAO/USDT": {
-      "score": 9,
-      "active": false,
-      "last_seen_utc": "2026-10-11T15:21:53.225240+00:00"
     },
     "ALGO/USDT": {
       "score": 39,
