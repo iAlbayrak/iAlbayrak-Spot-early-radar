@@ -94,5 +94,6 @@ jobs:
             reports/early_radar_all_results.csv
             reports/early_radar_watchlist.csv
             reports/early_radar_early_watchlist.csv
+            reports/early_radar_top10_potential.csv
           if-no-files-found: warn
           retention-days: 14
