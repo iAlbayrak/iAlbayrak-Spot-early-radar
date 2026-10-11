@@ -638,7 +638,29 @@ def main():
     # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
     early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)
-    top10=sorted(results, key=lambda r:(r.get("score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)[:10]
+    # Six-family equal-weight percentile ranking; this is relative rank, not a probability.
+    rank_features = {
+        "compression": lambda r: int(bool(r.get("range_compression_watch"))),
+        "obv_flow": lambda r: float(r.get("obv_flow_ratio_20h") or 0),
+        "multiweek_rs": lambda r: sum(1 for v in (r.get("relative_strength_vs_btc_pct_points") or {}).values() if isinstance(v, (int, float)) and v > 0),
+        "volume_change": lambda r: min(float(r.get("volume_anomaly_ratio_vs_prior_20h") or 0), 5.0),
+        "breakout_readiness": lambda r: int(r.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}),
+        "risk_adjusted_structure": lambda r: float(r.get("score", 0)) - float(r.get("risk_score_heuristic_0_100", 0)),
+    }
+    for name, feature in rank_features.items():
+        vals = sorted(feature(row) for row in results)
+        for row in results:
+            value = feature(row)
+            below = sum(v < value for v in vals)
+            equal = sum(v == value for v in vals)
+            row.setdefault("component_percentiles", {})[name] = round(100 * (below + (equal - 1) / 2) / max(1, len(vals) - 1), 1) if len(vals) > 1 else 50.0
+    for row in results:
+        ranks = list(row.get("component_percentiles", {}).values())
+        row["research_rank_percentile"] = round(sum(ranks) / len(ranks), 1) if ranks else 0.0
+        row["rank_basis"] = "equal-weight mean of six within-scan component percentiles; ranking only, not probability"
+    top10=sorted(results, key=lambda r:(r.get("research_rank_percentile",0),r.get("score",0)), reverse=True)[:10]
+    for rank, row in enumerate(top10, 1):
+        row["top10_rank"] = rank
     for rank, row in enumerate(top10, 1):
         row["top10_rank"] = rank
     REPORTS.mkdir(parents=True,exist_ok=True)
