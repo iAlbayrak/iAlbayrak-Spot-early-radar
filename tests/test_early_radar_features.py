@@ -330,3 +330,18 @@ def test_outcome_tracker_records_forward_returns_and_excursions():
     for horizon in ("1d", "3d", "7d", "14d", "30d"):
         assert horizon in source
     assert "mfe_pct" in source and "mae_pct" in source
+
+
+def test_score_model_audit_separates_direct_score_inputs_from_reported_pattern_evidence():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert '"score_model_audit"' in source
+    assert '"direct_score_inputs"' in source
+    assert '"technical_pattern_points_reported_only"' in source
+    assert '"analysis_evidence_groups"' in source
+    assert '"structure_and_patterns"' in source
+    assert '"price_volume_and_early_flow"' in source
+    assert '"market_context"' in source
+    assert '"risk_and_data_quality"' in source
+    # Reported pattern evidence remains visible but is not silently added to the main score.
+    assert 'entry+early_setup_points,regime_score' in source
+    assert 'early_setup_points = 0' in source
