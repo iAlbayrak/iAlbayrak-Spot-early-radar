@@ -383,7 +383,7 @@ def main() -> int:
         sent += 1
         outcome_data = json.loads(OUTCOME_PATH.read_text(encoding="utf-8")) if OUTCOME_PATH.exists() else {"alerts": []}
         outcome_data.setdefault("alerts", []).append({"alert_id": f"{symbol}|{now.isoformat()}", "symbol": symbol, "alerted_at_utc": now.isoformat(), "entry_reference_price": row.get("price_last_closed_1h"), "phase": row.get("alert_phase"), "breakout_state": row.get("breakout_state"), "top10_rank": row.get("top10_rank"), "score_components": row.get("score_components", {}), "tradability_label": row.get("tradability_label"), "outcomes": {}})
-        OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         # Persist each successful delivery immediately so later failures cannot resend it.
         persisted_symbols[symbol] = current[symbol]
         STATE_PATH.write_text(json.dumps({
