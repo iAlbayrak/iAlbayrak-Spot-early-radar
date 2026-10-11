@@ -317,6 +317,15 @@ def main() -> int:
             continue
         if row.get("setup_tier") in {"C_HIGH_RISK_OR_UNCONFIRMED", "REJECT_OR_LOW_SETUP_QUALITY"}:
             continue
+        # Risky movers remain visible in research reports but are not entry alerts.
+        if row.get("quality_class") != "liquidity_ok_for_research":
+            continue
+        spread_value = row.get("spread_pct")
+        stop_risk = row.get("structural_risk_pct")
+        if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
+            continue
+        if not isinstance(stop_risk, (int, float)) or stop_risk > 12:
+            continue
         price = row.get("price_last_closed_1h")
         entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
         invalidation = row.get("structural_invalidation_reference")
