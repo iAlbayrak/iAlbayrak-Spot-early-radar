@@ -19,7 +19,7 @@ STATE_PATH = ROOT / "config" / "telegram_alert_state.json"
 # Early-watch scores are raw heuristic points, not percentages or probabilities.
 MIN_SCORE = 36
 UPGRADE_POINTS = 5
-W, H = 1080, 1240
+W, H = 1080, 1250
 BG = "#0b101a"
 PANEL = "#151f2e"
 PANEL2 = "#1b2939"
@@ -191,9 +191,9 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
             current = candidate
     if current: lines.append(current)
     for i, line in enumerate(lines[:2]):
-        text(48, 1220+i*30, line, 20, MUTED)
+        text(48, 1195+i*24, line, 18, MUTED)
     # Compact footer: hide low-value raw pattern diagnostics.
-    text(48, 1220, "Ham puan; başarı olasılığı değildir.", 17, MUTED)
+    
     out = io.BytesIO()
     image.save(out, format="PNG", optimize=True)
     return out.getvalue()
