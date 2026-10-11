@@ -579,7 +579,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
       "early_watch_note":early_watch["early_watch_note"],
       "fundamentals_status":"unknown_not_integrated" if "fundamentals_unknown" in flags else "integrated",
-      "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,"distance_to_30d_high_pct":round(distance_high30,2) if high30 is not None else None,"distance_to_90d_high_pct":round(distance_high90,2) if high90 is not None else None,
+      "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,"base_duration_hours":int(min(20,len(h))),"base_depth_pct":round(float(x.range_pct),2) if ok(x.range_pct) else None,"listing_age_status":"unknown_not_integrated","unlock_status":"unknown_not_integrated","multi_exchange_confirmation_status":"not_integrated","distance_to_30d_high_pct":round(distance_high30,2) if high30 is not None else None,"distance_to_90d_high_pct":round(distance_high90,2) if high90 is not None else None,
       "obv_flow_ratio_20h":obv_metrics["obv_flow_ratio"],"obv_price_return_20h_pct":obv_metrics["obv_price_return_pct"],"obv_accumulation_watch":obv_accumulation_watch,
       "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,
       "stop_model":"48h structural support minus 4h ATR buffer; R targets use this exact distance",
