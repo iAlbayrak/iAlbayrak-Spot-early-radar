@@ -24,9 +24,9 @@ If the secrets are absent, ordinary scanning still runs but Telegram sends are s
 ## 4. Live behavior
 
 - Scheduled scan: once an hour at minute 7 UTC, after the previous 1h candle should have closed.
-- A symbol must reach at least 36 raw early-watch points (maximum 44 in the current heuristic) to qualify for Telegram. This is a selective initial threshold, not a calibrated probability or return forecast.
+- Early accumulation watch uses a lower discovery threshold and no longer requires price to be near a 48h breakout. Telegram cards display a unified 70-100 potential ranking, not a calibrated probability. The underlying raw clue points are not shown as the main score.
 - At most two new/meaningfully upgraded cards are sent per hourly scan, highest score first; unchanged observations do not send the same alert every hour.
-- Alerts are sent for a symbol entering the qualified early-watch list or its score rising by at least 5 points since the last active observation.
+- Alerts are sent for a symbol entering a tracked phase or its displayed potential score rising by at least 5 points since the last active observation. The scanner tracks accumulation/compression, trigger-near, confirmed breakout and already-moving/wait-for-retest phases.
 - Repeated unchanged observations do not send the same alert every hour.
 - Alert scores are exploratory ranks, not calibrated probabilities or buy instructions. Early-watch clues can produce false positives; review liquidity, spread, chart structure and news manually.
 - No orders, trading APIs, or automated buying/selling are present.
@@ -45,3 +45,8 @@ Telegram'a günlük veya tarama başına sabit sayıda alarm gönderme kotası u
 ## Büyük yükseliş hedefi için kanıt durumu
 
 Bu radarın ana hedefi, hareket başlamadan önce veya erken safhada %20–30 ve daha büyük yükseliş potansiyeli taşıyan spot coinleri bulmaktır. Mevcut puanlar bu sonucu henüz tahmin olasılığına dönüştürmez. Bunu iddia edebilmek için gerçek radar puanlamasını geçmiş mumlarda aynı kurallarla yeniden hesaplayan, geleceği görmeyen ve sonraki 14 gündeki +20%/+30% temasını, önceki olumsuz hareketi, karşılaştırma taban oranını ve örneklem büyüklüğünü raporlayan bir test gerekir. Mevcut basit momentum backtest'i gerçek radar puanının doğrulaması değildir.
+
+
+## Missed-mover diagnosis
+
+The scan exports `reports/early_radar_top10_potential.csv` each run, including a ranked top-ten list even when no candidate clears the stricter main gate. The `scripts/missed_mover_diagnostic.py` tool can replay historical closed candles for named coins or current top gainers and report when the scanner would first have alerted. Example: `python scripts/missed_mover_diagnostic.py --auto-top-gainers 15`. Historical spread is approximated and current quality ranks are not point-in-time ranks, so results are diagnostic rather than a complete unbiased backtest.
