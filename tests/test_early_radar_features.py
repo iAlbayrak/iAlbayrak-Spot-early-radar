@@ -237,7 +237,7 @@ def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_st
     assert 'f"{score}/100 POTANSİYEL PUANI"' in source
     assert "Puan olasılık değildir" in source
     assert "SCENARIO_PLUS_20_ROOM_SUPPORTED" in source
-    assert "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE" in source
+    assert "SCENARIO_PLUS_20_ROOM_TO_REVIEW_AGAINST_RESISTANCE" in source
     assert "KIRILIM YAKIN" in source
     assert "float(value)/float(price)-1" in source
 
