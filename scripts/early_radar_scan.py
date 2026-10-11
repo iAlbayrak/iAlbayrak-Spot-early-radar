@@ -581,7 +581,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "fundamentals_status":"unknown_not_integrated" if "fundamentals_unknown" in flags else "integrated",
       "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,"base_duration_hours":int(min(20,len(h))),"base_depth_pct":round(float(x.range_pct),2) if ok(x.range_pct) else None,"listing_age_status":"unknown_not_integrated","unlock_status":"unknown_not_integrated","multi_exchange_confirmation_status":"not_integrated","distance_to_30d_high_pct":round(distance_high30,2) if high30 is not None else None,"distance_to_90d_high_pct":round(distance_high90,2) if high90 is not None else None,
       "obv_flow_ratio_20h":obv_metrics["obv_flow_ratio"],"obv_price_return_20h_pct":obv_metrics["obv_price_return_pct"],"obv_accumulation_watch":obv_accumulation_watch,
-      "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,
+      "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,"tradability_label":("NOT_ACTIONABLE_SPREAD" if spread is not None and spread>1.0 else "NOT_ACTIONABLE_STOP" if risk_pct is not None and risk_pct>12 else "QUALITY_UNKNOWN" if qclass in {"unknown","needs_data_review"} else "RESEARCH_LIQUIDITY_OK" if qclass=="liquidity_ok_for_research" else "CAUTION"),
       "stop_model":"48h structural support minus 4h ATR buffer; R targets use this exact distance",
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
       "rsi_1h":round(rsi,2),"relative_volume_20h":round(vr,2) if ok(vr) else None,"volume_anomaly_ratio_vs_prior_20h":round(vr,2) if ok(vr) else None,
