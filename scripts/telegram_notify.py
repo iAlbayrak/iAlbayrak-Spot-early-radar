@@ -5,6 +5,7 @@ import io
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -255,13 +256,34 @@ def telegram_request(token: str, method: str, fields: dict, photo: bytes | None 
         parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"spot-radar.png\"\r\nContent-Type: image/png\r\n\r\n".encode() + photo + b"\r\n")
     parts.append(f"--{boundary}--\r\n".encode())
     request = urllib.request.Request(url, data=b"".join(parts), headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}, method="POST")
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            data = json.loads(response.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise RuntimeError(f"Telegram request failed: {exc}") from exc
-    if not data.get("ok"):
-        raise RuntimeError(f"Telegram API returned ok=false for {method}; verify bot token and chat ID.")
+    # Respect Telegram HTTP 429 retry_after and retry transient network errors.
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                data = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", errors="replace")
+            if exc.code == 429 and attempt < 4:
+                try:
+                    retry_after = max(1, int(json.loads(body).get("parameters", {}).get("retry_after", 5)))
+                except (ValueError, TypeError, json.JSONDecodeError):
+                    retry_after = 5
+                time.sleep(min(retry_after + 1, 60))
+                continue
+            raise RuntimeError(f"Telegram request failed: HTTP {exc.code}: {body[:300]}") from exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if attempt < 4:
+                time.sleep(min(2 ** attempt, 16))
+                continue
+            raise RuntimeError(f"Telegram request failed after retries: {exc}") from exc
+        if data.get("ok"):
+            return
+        parameters = data.get("parameters") or {}
+        if data.get("error_code") == 429 and attempt < 4:
+            time.sleep(min(max(1, int(parameters.get("retry_after", 5))) + 1, 60))
+            continue
+        raise RuntimeError(f"Telegram API error {data.get('error_code')}: {data.get('description', method)}")
+    raise RuntimeError(f"Telegram request failed after retries for {method}")
 
 
 def send_message(token: str, chat_id: str, message: str) -> None:
@@ -309,26 +331,39 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     current, alerts = {}, []
 
-    # Merge main spot candidates and early breakout-watch candidates.
+    # Only send actionable, fully checked main candidates. Early-watch and already-moving
+    # lists remain in the report but are not Telegram entry alerts.
     alert_rows = {}
     for row in report.get("candidates", []):
-        if row.get("target_20_potential_eligible") and row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}:
-            alert_rows[str(row.get("symbol", ""))] = {**row, "_alert_kind": "MAIN_SPOT_CANDIDATE"}
-    for row in report.get("early_watchlist", []):
         symbol = str(row.get("symbol", ""))
-        if symbol and row.get("early_watch_candidate"):
-            alert_rows.setdefault(symbol, {**row, "_alert_kind": "EARLY_WATCH"})
-
-    for row in report.get("top10_potential", []):
-        symbol = str(row.get("symbol", ""))
-        if symbol and row.get("alert_phase") == "ALREADY_MOVING_WAIT_FOR_RETEST":
-            alert_rows.setdefault(symbol, {**row, "_alert_kind": "MOVING_WATCH"})
+        if not symbol or not row.get("target_20_potential_eligible"):
+            continue
+        if row.get("breakout_state") != "confirmed":
+            continue
+        if row.get("setup_tier") in {"C_HIGH_RISK_OR_UNCONFIRMED", "REJECT_OR_LOW_SETUP_QUALITY"}:
+            continue
+        price = row.get("price_last_closed_1h")
+        entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
+        invalidation = row.get("structural_invalidation_reference")
+        tp1 = (row.get("take_profit_plan") or {}).get("tp1_reference")
+        if not all(isinstance(v, (int, float)) and v > 0 for v in
+                   (price, entry_low, entry_high, invalidation, tp1)):
+            continue
+        if not (entry_low <= price <= entry_high and invalidation < price and tp1 >= price * 1.20):
+            continue
+        score = row.get("score_70_100", row.get("score", 0))
+        try:
+            if float(score) < 80:
+                continue
+        except (TypeError, ValueError):
+            continue
+        alert_rows[symbol] = {**row, "_alert_kind": "CONFIRMED_ENTRY_SETUP"}
 
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     for symbol, row in alert_rows.items():
         is_main = row.get("_alert_kind") == "MAIN_SPOT_CANDIDATE"
         score = potential_score_70plus(row)
-        threshold = int(rules.get("candidate_min_score", 70)) if is_main else 70
+        threshold = max(80, int(rules.get("candidate_min_score", 70))) if is_main else 80
         old = previous.get(symbol, {})
         if not symbol or score < threshold:
             if symbol:
@@ -352,8 +387,8 @@ def main() -> int:
             current[symbol] = {**old, "active": False}
 
     sent = 0
-    # No daily or per-scan quota: send every newly qualifying or meaningfully upgraded setup.
-    ranked_alerts = sorted(alerts, key=lambda item: potential_score_70plus(item[0]), reverse=True)
+    # Limit delivery to the 3 strongest confirmed entry setups per scan.
+    ranked_alerts = sorted(alerts, key=lambda item: potential_score_70plus(item[0]), reverse=True)[:3]
     for row, reason in ranked_alerts:
         kind = row.get("_alert_kind", "EARLY_BREAKOUT_WATCH")
         caption = f"🟢 {row.get('symbol', '?')} · SPOT RADAR · {potential_score_70plus(row)}/100 · {row.get('alert_phase', 'İZLEME')}"
