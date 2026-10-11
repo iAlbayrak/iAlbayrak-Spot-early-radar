@@ -48,37 +48,11 @@ def pct(value):
 
 
 def potential_score_70plus(row: dict) -> int:
-    """Use the scanner's canonical score when available; never imply hit probability."""
-    canonical = row.get("score_70_100")
-    if canonical is not None:
-        try:
-            return int(max(70, min(100, round(float(canonical)))))
-        except (TypeError, ValueError):
-            pass
-    tp = row.get("take_profit_plan") or {}
-    raw = row.get("potential_score_excluding_market_regime", row.get("score", 0))
+    """Return explicit top-ten rank; never manufacture a score or probability."""
     try:
-        technical = max(0.0, min(12.0, (float(raw) - 35.0) * 0.30))
+        return int(row.get("top10_rank") or 0)
     except (TypeError, ValueError):
-        technical = 0.0
-    score = 70.0 + technical
-    if row.get("target_20_potential_eligible") or tp.get("tp1_reference") is not None:
-        score += 4.0
-    if tp.get("tp2_reference") is not None:
-        score += 3.0
-    if tp.get("tp3_reference") is not None:
-        score += 3.0
-    phase = row.get("alert_phase", row.get("breakout_state"))
-    score += {"ACCUMULATION_COMPRESSION_WATCH": 1.0, "TRIGGER_NEAR": 3.0,
-              "retest_watch": 3.0, "approaching": 3.0, "CONFIRMED_BREAKOUT": 5.0,
-              "confirmed": 5.0, "ALREADY_MOVING_WAIT_FOR_RETEST": 1.0}.get(phase, 0.0)
-    try:
-        risk = float(row.get("risk_score_heuristic_0_100", 20))
-        score -= max(0.0, min(7.0, (risk - 20.0) * 0.12))
-    except (TypeError, ValueError):
-        pass
-    return int(round(max(70.0, min(100.0, score))))
-
+        return 0
 
 def trend_label(regimes, symbol, tf):
     state = regimes.get(symbol, {}).get(tf, {}).get("state", "unknown")
@@ -127,7 +101,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
 
     section(365, "ERKEN İZLEME / SİNYAL GÜCÜ")
     rounded((28, 408, W-28, 550))
-    text(55, 416, f"{score}/100 POTANSİYEL PUANI", 36, GREEN, True)
+    text(55, 416, f"TOP-10 SIRASI: #{row.get('top10_rank', '—')}", 36, GREEN, True)
     text(480, 430, reason.upper(), 23, AMBER, True)
     text(55, 458, "Puan olasılık değildir · TP1 senaryosu en az +20%", 20, AMBER, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
@@ -292,7 +266,7 @@ def send_message(token: str, chat_id: str, message: str) -> None:
 
 def send_card(token: str, chat_id: str, row: dict, reason: str, regimes: dict, caption: str | None = None) -> None:
     image = draw_card(row, reason, regimes)
-    caption = caption or f"🟢 {row.get('symbol', '?')} · SPOT ERKEN İZLEME · {row.get('early_watch_score', 0)} puan"
+    caption = caption or f"🟢 {row.get('symbol', '?')} · SPOT RADAR"
     telegram_request(token, "sendPhoto", {"chat_id": chat_id, "caption": caption}, image)
 
 def main() -> int:
@@ -389,11 +363,11 @@ def main() -> int:
     sent = 0
     delivery_failed = False
     # Limit delivery to the 3 strongest confirmed entry setups per scan.
-    ranked_alerts = sorted(alerts, key=lambda item: potential_score_70plus(item[0]), reverse=True)[:3]
+    ranked_alerts = sorted(alerts, key=lambda item: potential_score_70plus(item[0]) or 999)[:3]
     persisted_symbols = dict(previous)
     for row, reason in ranked_alerts:
         symbol = str(row.get("symbol", ""))
-        caption = f"✅ {symbol} · TEYİTLİ SPOT SETUP · {potential_score_70plus(row)}/100"
+        caption = f"✅ {symbol} · TEYİTLİ SPOT SETUP · TOP-10 SIRA #{potential_score_70plus(row) or '—'}"
         try:
             send_card(token, chat_id, row, reason, report.get("regimes", {}), caption=caption)
         except Exception as exc:
