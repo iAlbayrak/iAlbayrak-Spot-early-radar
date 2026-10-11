@@ -47,8 +47,6 @@
     "A deterministic matched-count random-entry baseline is reported beside the simple technical signal.",
     "Live early-watch alerts require at least 36 raw heuristic points (maximum 44); this is a selective starting threshold, not a calibrated probability or guaranteed-return forecast.",
     "Large-move target scenarios (20%/30%+) must be assessed separately from setup score using resistance room, volatility, liquidity and forward outcome tracking; the score itself does not forecast a specific return.",
-    "Early-watch score is a raw heuristic point total with a maximum of 44; it is not a probability, forecast return, or directly comparable with the main 0–100 score.",
-    "Telegram sends every newly qualifying or meaningfully upgraded eligible early-watch candidate; there is no daily or per-scan alert quota.",
     "TP references must display both price and percentage distance from the last closed price. Missing TP2/TP3 is explicitly labelled with the reason; targets are not forced when structure/confirmation does not support them.",
     "Spot-only discovery objective: candidates must have a plausible +20% minimum upside scenario from current price; this is a scenario gate, not a return guarantee.",
     "Market-cap rank is not a direct score bonus or penalty. Score is based on point-in-time technical structure, breakout readiness, entry quality, volume, relative strength and risk.",
@@ -62,7 +60,12 @@
     "Prior 30-day highs are informational breakout references, not hard +20% target vetoes; resistance distance is reported for review.",
     "Early accumulation/compression alerts do not require price to already be within the breakout band.",
     "Universe widened to up to 500 highest-volume eligible USDT spot pairs; coverage is still exchange-specific and limited by the quality-screen source.",
-    "A top-ten potential ranking is emitted even when no candidate clears stricter gates; ranking scores are not calibrated probabilities."
+    "A top-ten potential ranking is emitted even when no candidate clears stricter gates; ranking scores are not calibrated probabilities.",
+    "Early-watch threshold is 30/44 to reduce random-series false triggers; not a calibrated probability.",
+    "Telegram is confirmed-entry only; accumulation and trigger-near are research phases, not entry alerts.",
+    "Ranking uses equal-weight mean of six within-scan component percentiles, not a probability.",
+    "ALREADY_MOVING has phase precedence; extended moves cannot be labelled accumulation.",
+    "Liquidity/spread/structural-stop quality is reported separately; unknown quality is not treated as positive."
   ],
   "research_watchlist_size": 20,
   "early_watchlist_size": 500,
@@ -73,6 +76,8 @@
   "backtest_min_signal_gap_bars": 24,
   "fundamentals_integrated": false,
   "backtest_history_days": 1095,
-  "early_watch_min_score": 12,
-  "early_watch_score_max_raw": 44
+  "early_watch_min_score": 30,
+  "early_watch_score_max_raw": 44,
+  "alert_budget_per_scan": 3,
+  "alert_cooldown_hours": 24
 }
