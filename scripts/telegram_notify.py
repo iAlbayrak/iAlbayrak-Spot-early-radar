@@ -19,7 +19,7 @@ STATE_PATH = ROOT / "config" / "telegram_alert_state.json"
 # Early-watch scores are raw heuristic points, not percentages or probabilities.
 MIN_SCORE = 36
 UPGRADE_POINTS = 5
-W, H = 1080, 1420
+W, H = 1080, 1240
 BG = "#0b101a"
 PANEL = "#151f2e"
 PANEL2 = "#1b2939"
@@ -94,7 +94,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
 
     section(365, "ERKEN İZLEME / SİNYAL GÜCÜ")
     rounded((28, 408, W-28, 550))
-    text(55, 416, f"{score}/44 ERKEN İZLEME", 36, GREEN, True)
+    text(55, 416, f"{score}/44 ERKEN PUAN", 36, GREEN, True)
     text(480, 430, reason.upper(), 23, AMBER, True)
     text(55, 458, "Puan olasılık değildir · TP1 senaryosu en az +20%", 20, AMBER, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
@@ -192,21 +192,8 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     if current: lines.append(current)
     for i, line in enumerate(lines[:2]):
         text(48, 1220+i*30, line, 20, MUTED)
-    fib = row.get("fibonacci_near")
-    sar_state = str(row.get("parabolic_sar_state", "unknown")).upper()
-    candle = str(row.get("candlestick_patterns") or "belirgin mum yok").replace("bullish_engulfing", "boğa yutan").replace("hammer", "çekiç").replace("doji_lower_rejection", "alt fitilli doji")
-    hs = str(row.get("inverse_head_shoulders_state", "unknown")).replace("breakout_confirmed", "ters O-B-O kırılımı teyitli").replace("forming", "oluşum izleniyor").replace("not_detected", "tespit edilmedi")
-    risk_index = row.get("risk_score_heuristic_0_100")
-    libra_state = str(row.get("libra_state", "unknown")).upper()
-    libra_direction = str(row.get("libra_direction") or "—").upper()
-    libra_tp1 = row.get("libra_tp1_break_candle_close")
-    libra_tp2 = row.get("libra_tp2_extension_1272")
-    libra_tp3 = row.get("libra_tp3_extension_1618")
-    text(48, 1230, f"LIBRA: {libra_state} · {libra_direction}", 17, GREEN if libra_state == "CONFIRMED" else AMBER if libra_state == "FORMING" else MUTED, True)
-    text(48, 1256, f"78.6 giriş: {fmt(row.get('libra_entry_786'), 6)} · Stop: {fmt(row.get('libra_stop'), 6)}", 17, MUTED)
-    text(48, 1282, f"Libra hedefleri: kapanış {fmt(libra_tp1, 6)} · Fib 127.2 {fmt(libra_tp2, 6)} · 161.8 {fmt(libra_tp3, 6)}", 16, MUTED)
-    text(48, 1308, f"Ters O-B-O: {hs} · Risk endeksi: {fmt(risk_index, 4)}/100", 17, AMBER if isinstance(risk_index, (int, float)) and risk_index >= 45 else MUTED)
-    text(48, 1350, "Puanlar olasılık değildir · Spot araştırma kartı", 17, MUTED)
+    # Compact footer: hide low-value raw pattern diagnostics.
+    text(48, 1220, "Ham puan; başarı olasılığı değildir.", 17, MUTED)
     out = io.BytesIO()
     image.save(out, format="PNG", optimize=True)
     return out.getvalue()
@@ -283,7 +270,13 @@ def main() -> int:
             alert_rows[str(row.get("symbol", ""))] = {**row, "_alert_kind": "MAIN_SPOT_CANDIDATE"}
     for row in report.get("early_watchlist", []):
         symbol = str(row.get("symbol", ""))
-        if symbol and row.get("early_watch_candidate") and row.get("target_20_potential_eligible"):
+        main_score = float(row.get("score") or 0)
+        tier = str(row.get("setup_tier") or "")
+        # Early score is a separate raw 0-44 ranking; low overall quality must veto alerts.
+        quality_rejected = tier == "REJECT_OR_LOW_SETUP_QUALITY" or main_score < 60
+        if (symbol and row.get("early_watch_candidate") and row.get("target_20_potential_eligible")
+                and row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}
+                and not quality_rejected):
             alert_rows.setdefault(symbol, {**row, "_alert_kind": "EARLY_BREAKOUT_WATCH"})
 
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
