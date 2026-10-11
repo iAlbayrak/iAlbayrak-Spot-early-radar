@@ -47,22 +47,27 @@ def pct(value):
 
 
 def potential_score_70plus(row: dict) -> int:
-    """Unified 70-100 ranking for qualifying spot setups; never a probability."""
+    """Rank candidate potential from 70 upward; this is not a hit probability."""
     tp = row.get("take_profit_plan") or {}
-    score = 70.0
-    if tp.get("target_20_potential_eligible"):
-        score += 5
-    if tp.get("tp2_reference") is not None:
-        score += 4
-    if tp.get("tp3_reference") is not None:
-        score += 4
-    score += {"approaching": 2, "retest_watch": 4, "confirmed": 6}.get(row.get("breakout_state"), 0)
+    raw = row.get("potential_score_excluding_market_regime", row.get("score", 0))
     try:
-        score += max(0.0, min(5.0, (float(row.get("potential_score_excluding_market_regime", row.get("score", 0))) - 50.0) / 10.0))
+        technical = max(0.0, min(12.0, (float(raw) - 35.0) * 0.30))
     except (TypeError, ValueError):
-        pass
+        technical = 0.0
+    score = 70.0 + technical
+    if row.get("target_20_potential_eligible") or tp.get("tp1_reference") is not None:
+        score += 4.0
+    if tp.get("tp2_reference") is not None:
+        score += 3.0
+    if tp.get("tp3_reference") is not None:
+        score += 3.0
+    phase = row.get("alert_phase", row.get("breakout_state"))
+    score += {"ACCUMULATION_COMPRESSION_WATCH": 1.0, "TRIGGER_NEAR": 3.0,
+              "retest_watch": 3.0, "approaching": 3.0, "CONFIRMED_BREAKOUT": 5.0,
+              "confirmed": 5.0, "ALREADY_MOVING_WAIT_FOR_RETEST": 1.0}.get(phase, 0.0)
     try:
-        score -= max(0.0, min(8.0, (float(row.get("risk_score_heuristic_0_100", 20)) - 20.0) * 0.15))
+        risk = float(row.get("risk_score_heuristic_0_100", 20))
+        score -= max(0.0, min(7.0, (risk - 20.0) * 0.12))
     except (TypeError, ValueError):
         pass
     return int(round(max(70.0, min(100.0, score))))
