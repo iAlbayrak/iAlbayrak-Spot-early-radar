@@ -652,6 +652,9 @@ def main():
     with (REPORTS/"early_radar_early_watchlist.csv").open("w",newline="",encoding="utf-8") as f:
         watch_fields=list(early_watchlist[0].keys()) if early_watchlist else ["symbol","early_watch_score","early_watch_candidate","early_watch_reasons"]
         w=csv.DictWriter(f,fieldnames=watch_fields,extrasaction="ignore"); w.writeheader(); w.writerows(early_watchlist)
+    with (REPORTS/"early_radar_top10_potential.csv").open("w",newline="",encoding="utf-8") as f:
+        top_fields=list(top10[0].keys()) if top10 else ["symbol","score","potential_score_excluding_market_regime","alert_phase"]
+        w=csv.DictWriter(f,fieldnames=top_fields,extrasaction="ignore"); w.writeheader(); w.writerows(top10)
     print(f"SYMBOLS_SCANNED={len(results)}"); print(f"WATCH_CANDIDATES={report['candidate_count']}")
     print(f"ERROR_COUNT={len(errors)}"); print(f"RESEARCH_WATCHLIST={len(watchlist)}")
     print("TRADING_ENABLED=false"); print("TELEGRAM_ENABLED=false")
