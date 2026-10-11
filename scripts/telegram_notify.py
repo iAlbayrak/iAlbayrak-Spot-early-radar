@@ -387,15 +387,31 @@ def main() -> int:
             current[symbol] = {**old, "active": False}
 
     sent = 0
+    delivery_failed = False
     # Limit delivery to the 3 strongest confirmed entry setups per scan.
     ranked_alerts = sorted(alerts, key=lambda item: potential_score_70plus(item[0]), reverse=True)[:3]
+    persisted_symbols = dict(previous)
     for row, reason in ranked_alerts:
-        kind = row.get("_alert_kind", "EARLY_BREAKOUT_WATCH")
-        caption = f"🟢 {row.get('symbol', '?')} · SPOT RADAR · {potential_score_70plus(row)}/100 · {row.get('alert_phase', 'İZLEME')}"
-        send_card(token, chat_id, row, reason, report.get("regimes", {}), caption=caption)
+        symbol = str(row.get("symbol", ""))
+        caption = f"✅ {symbol} · TEYİTLİ SPOT SETUP · {potential_score_70plus(row)}/100"
+        try:
+            send_card(token, chat_id, row, reason, report.get("regimes", {}), caption=caption)
+        except Exception as exc:
+            print(f"TELEGRAM_DELIVERY_STOPPED: {type(exc).__name__}: {exc}", file=sys.stderr)
+            delivery_failed = True
+            break
         sent += 1
+        # Persist each successful delivery immediately so later failures cannot resend it.
+        persisted_symbols[symbol] = current[symbol]
+        STATE_PATH.write_text(json.dumps({
+            "updated_at_utc": now.isoformat(), "last_scan_at_utc": report.get("generated_at_utc"),
+            "symbols": persisted_symbols
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"TELEGRAM_ALERTS_SENT={sent}")
+    print(f"TELEGRAM_ACTIONABLE_CANDIDATES={len(alert_rows)}")
 
+    if delivery_failed:
+        return 1
     STATE_PATH.write_text(json.dumps({
         "updated_at_utc": now.isoformat(), "last_scan_at_utc": report.get("generated_at_utc"), "symbols": current
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
