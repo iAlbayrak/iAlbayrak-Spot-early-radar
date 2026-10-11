@@ -92,25 +92,16 @@ def test_setup_potential_is_separate_from_market_regime_and_high_risk_quality_is
     assert '"risk_score_heuristic_0_100":risk_score' in source
 
 
-def test_spot_tp1_requires_plausible_plus_20_percent_room():
-    blocked = MODULE.build_tp_plan(
+def test_prior_resistance_is_reported_not_a_hard_plus_20_veto():
+    plan = MODULE.build_tp_plan(
         price=100.0, atr=2.0, risk=4.0,
         resistance_1h=106.0, resistance_4h=112.0, resistance_1d=115.0,
         trend_4h="bullish", flags=[], breakout_state="not_ready"
     )
-    assert blocked["tp1_reference"] is None
-    assert blocked["target_20_potential_eligible"] is False
-    assert blocked["tp1_status"] == "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE_OR_UNKNOWN_DAILY_CONTEXT"
-
-    eligible = MODULE.build_tp_plan(
-        price=100.0, atr=1.0, risk=4.0,
-        resistance_1h=103.0, resistance_4h=125.0, resistance_1d=150.0,
-        trend_4h="bullish", flags=[], breakout_state="confirmed"
-    )
-    assert eligible["tp1_reference"] == 120.0
-    assert eligible["tp1_upside_pct"] == 20.0
-    assert eligible["target_20_potential_eligible"] is True
-    assert "not a guaranteed return" in eligible["management_guidance"]["tp1"]
+    assert plan["tp1_reference"] == 120.0
+    assert plan["target_20_potential_eligible"] is True
+    assert plan["overhead_resistance_levels"]
+    assert "not a guaranteed return" in plan["management_guidance"]["tp1"]
 
 
 def test_tp2_tp3_are_conditional_plus_30_plus_50_scenarios():
@@ -231,34 +222,19 @@ def test_early_watch_does_not_flag_no_evidence_as_pre_move_setup():
     assert result["early_watch_score"] == 0
 
 
-def test_early_watch_alerts_apply_quality_vetoes():
-    eligible = MODULE.early_watch_is_eligible(
-        score=40, min_score=36, blocked=False, spread_pct=0.2,
-        structural_risk_pct=8.0, quality_class="liquidity_ok_for_research"
-    )
-    assert eligible is True
-    assert MODULE.early_watch_is_eligible(
-        score=40, min_score=36, blocked=True, spread_pct=0.2,
-        structural_risk_pct=8.0, quality_class="liquidity_ok_for_research"
-    ) is False
-    assert MODULE.early_watch_is_eligible(
-        score=40, min_score=36, blocked=False, spread_pct=0.8,
-        structural_risk_pct=8.0, quality_class="caution"
-    ) is False
-    assert MODULE.early_watch_is_eligible(
-        score=40, min_score=36, blocked=False, spread_pct=None,
-        structural_risk_pct=8.0, quality_class="needs_data_review"
-    ) is False
-    assert MODULE.early_watch_is_eligible(
-        score=40, min_score=36, blocked=False, spread_pct=0.2,
-        structural_risk_pct=14.0, quality_class="liquidity_ok_for_research"
-    ) is False
+def test_early_watch_is_discovery_not_an_execution_quality_gate():
+    assert MODULE.early_watch_is_eligible(score=12, min_score=12, blocked=False, spread_pct=0.8,
+        structural_risk_pct=14.0, quality_class="needs_data_review") is True
+    assert MODULE.early_watch_is_eligible(score=11, min_score=12, blocked=False, spread_pct=0.2,
+        structural_risk_pct=8.0, quality_class="liquidity_ok_for_research") is False
+    assert MODULE.early_watch_is_eligible(score=20, min_score=12, blocked=True, spread_pct=0.2,
+        structural_risk_pct=8.0, quality_class="liquidity_ok_for_research") is False
 
 
 
 def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_statuses():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert 'f"{score}/44 ERKEN İZLEME"' in source
+    assert 'f"{score}/100 POTANSİYEL PUANI"' in source
     assert "Puan olasılık değildir" in source
     assert "SCENARIO_PLUS_20_ROOM_SUPPORTED" in source
     assert "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE" in source
