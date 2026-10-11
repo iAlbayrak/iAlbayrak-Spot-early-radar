@@ -296,11 +296,10 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
 
 
 def early_watch_is_eligible(*, score, min_score, blocked, spread_pct, structural_risk_pct, quality_class):
-    """Apply execution-quality vetoes to early-watch alerts as well as main candidates."""
-    severe_quality = quality_class in {"high_execution_risk", "needs_data_review"}
-    spread_ok = ok(spread_pct) and float(spread_pct) <= 0.5
-    stop_ok = ok(structural_risk_pct) and 0 < float(structural_risk_pct) <= 12
-    return bool(float(score) >= int(min_score) and not blocked and not severe_quality and spread_ok and stop_ok)
+    """Early research watch is discovery, not an execution approval gate."""
+    # Spread, stop width and quality remain visible as risk labels; do not hide
+    # potential movers from the discovery radar solely because they are risky.
+    return bool(float(score) >= int(min_score) and not blocked)
 
 def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags, breakout_state="not_ready"):
     """Build spot upside scenarios from +20%; targets remain conditional, not forecasts."""
