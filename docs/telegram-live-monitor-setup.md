@@ -24,7 +24,7 @@ If the secrets are absent, ordinary scanning still runs but Telegram sends are s
 ## 4. Live behavior
 
 - Scheduled scan: once an hour at minute 7 UTC, after the previous 1h candle should have closed.
-- Early accumulation watch uses a lower discovery threshold and no longer requires price to be near a 48h breakout. Telegram cards display a unified 70-100 potential ranking, not a calibrated probability. The underlying raw clue points are not shown as the main score.
+- Early accumulation and trigger-near phases are research labels only; Telegram sends only fully confirmed, currently in-range candidate entries that pass the +20% scenario and risk checks. The early-watch threshold is 30/44, a conservative uncalibrated research setting.
 - At most two new/meaningfully upgraded cards are sent per hourly scan, highest score first; unchanged observations do not send the same alert every hour.
 - Alerts are sent for a symbol entering a tracked phase or its displayed potential score rising by at least 5 points since the last active observation. The scanner tracks accumulation/compression, trigger-near, confirmed breakout and already-moving/wait-for-retest phases.
 - Repeated unchanged observations do not send the same alert every hour.
@@ -40,7 +40,7 @@ Telegram kartındaki erken izleme puanı `0–44 ham puan` ölçeğindedir. Örn
 
 Kartta hedef fiyatın yanında son kapanış fiyatına göre yüzde mesafesi gösterilir. TP1/TP2/TP3 referans seviyeleridir, garanti değildir. TP2/TP3 için yeterli alan veya üst zaman dilimi teyidi yoksa seviye zorla üretilmez; kart bunun nedenini yazar.
 
-Telegram'a günlük veya tarama başına sabit sayıda alarm gönderme kotası uygulanmaz. Yalnızca yeni uygun adaylar ve anlamlı puan artışları bildirilir; aynı aday her taramada tekrar tekrar gönderilmez.
+Tarama başına en fazla üç teyitli giriş alarmı gönderilir; erken birikim ve tetik-yakın fazları Telegram giriş alarmı değildir. Yalnızca yeni uygun adaylar ve anlamlı puan artışları bildirilir; aynı aday her taramada tekrar tekrar gönderilmez.
 
 ## Büyük yükseliş hedefi için kanıt durumu
 
