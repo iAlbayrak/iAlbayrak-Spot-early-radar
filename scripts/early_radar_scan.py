@@ -477,8 +477,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         rel.get("30d"), rel.get("60d"), rel.get("90d")
     )
     reasons.extend(early_reasons)
-    early_setup_points += obv_points
-    entry += int(breakout.get("score", 0)) + int(patterns.get("points", 0)) + int(libra.get("libra_points", 0))
+    # Keep compression, OBV, breakout readiness and chart patterns out of legacy additive score; they are ranked once in independent families.
+    early_setup_points = 0
     if patterns.get("head_shoulders_state") == "breakdown_confirmed":
         entry=max(0, entry-3)
         flags.append("head_shoulders_breakdown_risk")
