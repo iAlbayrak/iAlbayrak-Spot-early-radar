@@ -554,15 +554,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     else:
         alert_phase = "MONITOR"
     analysis_comment_tr=build_support_resistance_comment(price,support,resistance,regime(fs["1h"])["state"],regime(fs["4h"])["state"],room,flags)
-    # Unified user-facing ranking starts at 70; target room and setup strength add points.
-    score_70 = 70.0 + max(0.0, min(12.0, (potential_score - 35.0) * 0.30))
-    if tp_plan.get("tp1_reference") is not None: score_70 += 4.0
-    if tp_plan.get("tp2_reference") is not None: score_70 += 3.0
-    if tp_plan.get("tp3_reference") is not None: score_70 += 3.0
-    score_70 += {"ACCUMULATION_COMPRESSION_WATCH": 1.0, "TRIGGER_NEAR": 3.0, "CONFIRMED_BREAKOUT": 5.0, "ALREADY_MOVING_WAIT_FOR_RETEST": 1.0}.get(alert_phase, 0.0)
-    score_70 -= max(0.0, min(7.0, (risk_score - 20.0) * 0.12))
-    score_70 = int(round(max(70.0, min(100.0, score_70))))
-    return {"symbol":symbol,"price_last_closed_1h":price,"score_70_100":score_70,"score":score,
+    # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
+    return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
@@ -645,7 +638,7 @@ def main():
     # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
     early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)
-    top10=sorted(results, key=lambda r:(r.get("score_70_100",70),r.get("potential_score_excluding_market_regime",0)), reverse=True)[:10]
+    top10=sorted(results, key=lambda r:(r.get("score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)[:10]
     REPORTS.mkdir(parents=True,exist_ok=True)
     report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":SETTINGS["exchange"],
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
