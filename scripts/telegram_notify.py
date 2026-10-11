@@ -116,7 +116,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         "C_HIGH_RISK_OR_UNCONFIRMED": "RİSKLİ / TEYİTSİZ",
         "REJECT_OR_LOW_SETUP_QUALITY": "DÜŞÜK KALİTE / ELE",
     }.get(tier, "KALİTE SINIFI BELİRSİZ")
-    text(55, 507, f"ANA RADAR: {fmt(main_score, 4)}/100 · {tier_label}", 19, WHITE, True)
+    text(55, 507, f"İŞLEM UYGUNLUĞU: {tier_label} · LİKİDİTE: {row.get('tradability_label', 'BELİRSİZ')}", 19, WHITE, True)
     text(55, 533, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 18, MUTED)
 
     section(560, "SPOT TAKİP PLANI")
