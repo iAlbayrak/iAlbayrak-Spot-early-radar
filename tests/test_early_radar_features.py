@@ -309,3 +309,24 @@ def test_libra_report_fields_are_exposed_in_scanner_and_card():
     assert '"libra_tp2_extension_1272"' in scanner
     assert "LIBRA" in notifier
     assert "libra_tp3_extension_1618" in notifier
+
+
+def test_phase_machine_checks_already_moving_before_accumulation():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert source.index('if extended_move:') < source.index('elif early_watch["early_watch_candidate"] and not extended_move:')
+
+
+def test_scanner_removes_legacy_score_and_exposes_unknown_data_flags():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert "score_70_100" not in source
+    assert "research_rank_percentile" in source
+    assert "listing_age_status" in source
+    assert "unlock_status" in source
+    assert "multi_exchange_confirmation_status" in source
+
+
+def test_outcome_tracker_records_forward_returns_and_excursions():
+    source = (ROOT / "scripts" / "alert_outcome_tracker.py").read_text(encoding="utf-8")
+    for horizon in ("1d", "3d", "7d", "14d", "30d"):
+        assert horizon in source
+    assert "mfe_pct" in source and "mae_pct" in source
