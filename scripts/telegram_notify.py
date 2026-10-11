@@ -353,7 +353,15 @@ def main() -> int:
         active_before = bool(old.get("active", False)) and old.get("alert_kind") == row.get("_alert_kind")
         is_new = not active_before
         upgraded = active_before and score >= last_score + UPGRADE_POINTS
-        if is_new or upgraded:
+        last_alert = old.get("last_alert_utc")
+        cooldown_active = False
+        if last_alert:
+            try:
+                last_alert_dt = datetime.fromisoformat(str(last_alert).replace("Z", "+00:00"))
+                cooldown_active = (now - last_alert_dt).total_seconds() < float(rules.get("alert_cooldown_hours", 24)) * 3600
+            except (TypeError, ValueError):
+                cooldown_active = False
+        if (is_new or upgraded) and not cooldown_active:
             reason = ("YENİ TEYİTLİ GİRİŞ" if is_new else f"PUAN +{score-last_score}")
             alerts.append((row, reason))
         current[symbol] = {
