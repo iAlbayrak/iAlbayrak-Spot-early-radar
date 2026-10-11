@@ -525,6 +525,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         tier="C_HIGH_RISK_OR_UNCONFIRMED"
     else:
         tier="REJECT_OR_LOW_SETUP_QUALITY"
+    high30 = float(day.high.tail(30).max()) if len(day) >= 30 else None
+    high90 = float(day.high.tail(90).max()) if len(day) >= 90 else None
+    distance_high30 = (high30 / price - 1) * 100 if high30 is not None and high30 >= price else 0.0
+    distance_high90 = (high90 / price - 1) * 100 if high90 is not None and high90 >= price else 0.0
     early_watch = early_watch_assessment(
         compression=compression, obv_watch=obv_accumulation_watch,
         relative_4h=rel.get("4h"), relative_30d=rel.get("30d"),
@@ -575,7 +579,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
       "early_watch_note":early_watch["early_watch_note"],
       "fundamentals_status":"unknown_not_integrated" if "fundamentals_unknown" in flags else "integrated",
-      "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,
+      "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,"distance_to_30d_high_pct":round(distance_high30,2) if high30 is not None else None,"distance_to_90d_high_pct":round(distance_high90,2) if high90 is not None else None,
       "obv_flow_ratio_20h":obv_metrics["obv_flow_ratio"],"obv_price_return_20h_pct":obv_metrics["obv_price_return_pct"],"obv_accumulation_watch":obv_accumulation_watch,
       "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,
       "stop_model":"48h structural support minus 4h ATR buffer; R targets use this exact distance",
@@ -645,7 +649,7 @@ def main():
         "multiweek_rs": lambda r: sum(1 for v in (r.get("relative_strength_vs_btc_pct_points") or {}).values() if isinstance(v, (int, float)) and v > 0),
         "volume_change": lambda r: min(float(r.get("volume_anomaly_ratio_vs_prior_20h") or 0), 5.0),
         "breakout_readiness": lambda r: int(r.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}),
-        "risk_adjusted_structure": lambda r: float(r.get("score", 0)) - float(r.get("risk_score_heuristic_0_100", 0)),
+        "distance_to_high": lambda r: -min(float(r.get("distance_to_30d_high_pct") or 100), float(r.get("distance_to_90d_high_pct") or 100)),
     }
     for name, feature in rank_features.items():
         vals = sorted(feature(row) for row in results)
