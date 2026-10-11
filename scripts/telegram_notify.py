@@ -326,12 +326,8 @@ def main() -> int:
             continue
         if not (entry_low <= price <= entry_high and invalidation < price and tp1 >= price * 1.20):
             continue
-        score = row.get("score_70_100", row.get("score", 0))
-        try:
-            if float(score) < 80:
-                continue
-        except (TypeError, ValueError):
-            continue
+        # Do not gate on an uncalibrated raw score; structure, entry, breakout,
+        # +20% scenario and tradability checks above are the actual gates.
         alert_rows[symbol] = {**row, "_alert_kind": "CONFIRMED_ENTRY_SETUP"}
 
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
