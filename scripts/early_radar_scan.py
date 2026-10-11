@@ -526,17 +526,29 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         volume_ratio=vr, return_1h=ret1, return_4h=ret4, rsi=rsi,
         close=price, ema20=float(x.ema20) if ok(x.ema20) else None
     )
+    # Accumulation alerts are allowed before price reaches the breakout band.
+    # Quality/risk concerns are labels for research, not universal silent vetoes.
     early_watch["early_watch_candidate"] = early_watch_is_eligible(
         score=early_watch["early_watch_score"],
-        min_score=int(RULES.get("early_watch_min_score", 36)),
-        blocked=blocked,
+        min_score=int(RULES.get("early_watch_min_score", 12)),
+        blocked=False,
         spread_pct=spread,
         structural_risk_pct=risk_pct,
-        quality_class=qclass,
-    ) and tp_plan.get("target_20_potential_eligible", False) and breakout_state in {"approaching","confirmed","retest_watch"}
+        quality_class="liquidity_ok_for_research",
+    ) and not ("volume_without_price_progress" in flags and not obv_accumulation_watch)
+    if breakout_state == "confirmed":
+        alert_phase = "CONFIRMED_BREAKOUT"
+    elif breakout_state in {"approaching", "retest_watch"}:
+        alert_phase = "TRIGGER_NEAR"
+    elif early_watch["early_watch_candidate"]:
+        alert_phase = "ACCUMULATION_COMPRESSION_WATCH"
+    elif ret4 >= 15 or (ok(vr) and vr >= 3 and ret1 > 0):
+        alert_phase = "ALREADY_MOVING_WAIT_FOR_RETEST"
+    else:
+        alert_phase = "MONITOR"
     analysis_comment_tr=build_support_resistance_comment(price,support,resistance,regime(fs["1h"])["state"],regime(fs["4h"])["state"],room,flags)
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
-      "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,
+      "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
@@ -617,12 +629,13 @@ def main():
     results.sort(key=lambda r:(r["status"]=="watch_candidate",r["score"]),reverse=True)
     # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
-    early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)[:int(RULES.get("early_watchlist_size",30))]
+    early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)
+    top10=sorted(results, key=lambda r:(r.get("potential_score_excluding_market_regime",0),r.get("early_watch_score",0)), reverse=True)[:10]
     REPORTS.mkdir(parents=True,exist_ok=True)
     report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":SETTINGS["exchange"],
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
-      "early_watchlist_count":len(early_watchlist),"early_watchlist":[{k:v for k,v in row.items()} for row in early_watchlist],
+      "early_watchlist_count":len(early_watchlist),"early_watchlist":[{k:v for k,v in row.items()} for row in early_watchlist],"top10_potential_count":len(top10),"top10_potential":[{k:v for k,v in row.items()} for row in top10],
       "regimes":regimes,"errors_count":len(errors),"trading_enabled":False,"telegram_enabled":False,
       "scoring_note":"Spot-only research score, not a calibrated probability. Main candidate gate is initially 70/100 and requires breakout readiness plus a plausible +20% target scenario. Score includes BTC/ETH context; potential_score_excluding_market_regime isolates setup points; risk_score_heuristic_0_100 is a penalty index where higher means more risk. Market-cap rank has no direct score bonus or penalty. Technical layer includes trend/EMA/RSI/ATR, volume and relative strength, OBV-style flow proxy, compression, breakout/retest, Fibonacci, Parabolic SAR, basic candles and heuristic head-and-shoulders patterns. Verified news, fundamentals, tokenomics/unlocks, holder concentration and news/fundamentals remain unintegrated; Libra-like pattern detection is heuristic and requires chart-labelled validation. TP1 +20%, TP2 +30%, TP3 +50% are conditional scenarios, not promises. Historical point-in-time calibration of this exact combined score is still required before interpreting 70/80/90 bands as hit-rate differences.",
       "candidates":[r for r in results if r["status"]=="watch_candidate"],"all_results":results,"errors":errors}
