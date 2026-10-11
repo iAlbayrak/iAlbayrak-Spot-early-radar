@@ -411,7 +411,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if z is not None and len(day)>=55 and z.close>z.ema20: structure+=5; reasons.append("daily close above EMA20")
     elif z is None or len(day)<55: flags_daily_unknown=True
     else: flags_daily_unknown=False
-    if rsi>75: flags.append("rsi_overbought"); reasons.append("RSI overbought veto/context")
+    if rsi>75: reasons.append("RSI overbought veto/context")
     if ok(x.priorhigh) and price>=x.priorhigh*.985 and price<=x.priorhigh*1.025: reasons.append("near prior 20-bar breakout level (context only)")
     if breakout_confirmed:
         reasons.append("confirmed close above prior 48h high with relative-volume expansion")
@@ -419,6 +419,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     elif breakout_state == "retest_watch": reasons.append("breakout-level retest watch: price holding near prior resistance")
     reasons.extend(breakout.get("reasons", []))
     volume=0; flags=[]
+    if rsi>75: flags.append("rsi_overbought")
     if breakout_state == "confirmed_extended":
         flags.append("extended_move")
         reasons.append("Breakout confirmed but price is already >3% above resistance; avoid chasing, wait for retest")
