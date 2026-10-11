@@ -505,7 +505,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # an automatic veto when the breakout classifier explicitly identifies that setup.
     if breakout_state in {"approaching","confirmed","retest_watch"}:
         blocking_flags.discard("limited_resistance_room")
-    blocked=any(a in flags for a in blocking_flags) or severe_quality or "structural_stop_too_wide" in flags or "invalid_structural_risk" in flags
+    # Wide stop remains visible as risk context; do not silently veto a potential mover.
+    blocked=any(a in flags for a in blocking_flags) or severe_quality or "invalid_structural_risk" in flags
     tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags,breakout_state)
     eligible=(score>=RULES["candidate_min_score"] and not blocked
               and tp_plan.get("target_20_potential_eligible", False)
