@@ -291,9 +291,8 @@ def main() -> int:
             alert_rows[str(row.get("symbol", ""))] = {**row, "_alert_kind": "MAIN_SPOT_CANDIDATE"}
     for row in report.get("early_watchlist", []):
         symbol = str(row.get("symbol", ""))
-        if (symbol and row.get("early_watch_candidate") and row.get("target_20_potential_eligible")
-                and row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}):
-            alert_rows.setdefault(symbol, {**row, "_alert_kind": "EARLY_BREAKOUT_WATCH"})
+        if symbol and row.get("early_watch_candidate"):
+            alert_rows.setdefault(symbol, {**row, "_alert_kind": "EARLY_WATCH"})
 
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     for symbol, row in alert_rows.items():
@@ -323,21 +322,11 @@ def main() -> int:
             current[symbol] = {**old, "active": False}
 
     sent = 0
-    # Rank candidates and cap each scan to avoid Telegram floods.
-    ranked_alerts = sorted(alerts, key=lambda item: (item[0].get("score", 0) if item[0].get("_alert_kind") == "MAIN_SPOT_CANDIDATE" else item[0].get("early_watch_score", 0)), reverse=True)
-    selected_alerts = ranked_alerts[:6]
-    for row, reason in ranked_alerts[6:]:
-        symbol = str(row.get("symbol", ""))
-        old = previous.get(symbol, {})
-        if old.get("active", False):
-            current[symbol]["score"] = int(old.get("score") or 0)
-            current[symbol]["last_alert_utc"] = old.get("last_alert_utc")
-            current[symbol]["active"] = True
-        else:
-            current[symbol]["active"] = False
-    for row, reason in selected_alerts:
+    # No daily or per-scan quota: send every newly qualifying or meaningfully upgraded setup.
+    ranked_alerts = sorted(alerts, key=lambda item: potential_score_70plus(item[0]), reverse=True)
+    for row, reason in ranked_alerts:
         kind = row.get("_alert_kind", "EARLY_BREAKOUT_WATCH")
-        caption = f"🟢 {row.get('symbol', '?')} · SPOT +20% POTANSİYEL ADAYI · ANA PUAN {row.get('score', 0)}/100" if kind == "MAIN_SPOT_CANDIDATE" else f"🟡 {row.get('symbol', '?')} · ERKEN KIRILIM İZLEME · {row.get('early_watch_score', 0)}/44"
+        caption = f"🟢 {row.get('symbol', '?')} · SPOT RADAR · {potential_score_70plus(row)}/100 · {row.get('alert_phase', 'İZLEME')}"
         send_card(token, chat_id, row, reason, report.get("regimes", {}), caption=caption)
         sent += 1
     print(f"TELEGRAM_ALERTS_SENT={sent}")
