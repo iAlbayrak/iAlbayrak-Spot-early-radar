@@ -42,6 +42,8 @@ jobs:
         run: python scripts/quality_screen.py
       - name: Run read-only early radar scan
         run: python scripts/early_radar_scan.py
+      - name: Update forward alert outcomes
+        run: python scripts/alert_outcome_tracker.py
       - name: Send Telegram connection test or deduplicated early alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -56,10 +58,10 @@ jobs:
       - name: Persist Telegram alert deduplication state
         if: always() && inputs.test_telegram != true
         run: |
-          if ! git diff --quiet -- config/telegram_alert_state.json; then
+          if ! git diff --quiet -- config/telegram_alert_state.json config/telegram_alert_outcomes.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add config/telegram_alert_state.json
+            git add config/telegram_alert_state.json config/telegram_alert_outcomes.json
             git commit -m "Update spot radar Telegram alert state"
             # Direct maintenance commits can land while this scan is running.
             # Rebase the state commit on the newest main before pushing.
@@ -91,5 +93,6 @@ jobs:
             reports/early_radar_watchlist.csv
             reports/early_radar_early_watchlist.csv
             reports/early_radar_top10_potential.csv
+            config/telegram_alert_outcomes.json
           if-no-files-found: warn
           retention-days: 14
