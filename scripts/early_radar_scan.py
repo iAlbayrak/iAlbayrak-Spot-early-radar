@@ -406,15 +406,15 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if ok(ticker.get("bid")) and ok(ticker.get("ask")) and ticker["bid"]>0 and ticker["ask"]>=ticker["bid"]:
         spread=(ticker["ask"]-ticker["bid"])/((ticker["ask"]+ticker["bid"])/2)*100
     structure=0; reasons=[]; flags_daily_unknown=False
-    if x.close>x.ema20>x.ema50: structure+=8; reasons.append("1h EMA20>EMA50")
+    if x.close>x.ema20>x.ema50: reasons.append("1h EMA20>EMA50 (context only)")
     if y.close>y.ema20>y.ema50: structure+=9; reasons.append("4h trend bullish")
     if z is not None and len(day)>=55 and z.close>z.ema20: structure+=5; reasons.append("daily close above EMA20")
     elif z is None or len(day)<55: flags_daily_unknown=True
     else: flags_daily_unknown=False
-    if 45<=rsi<=68: structure+=3; reasons.append("RSI supportive")
-    if ok(x.priorhigh) and price>=x.priorhigh*.985 and price<=x.priorhigh*1.025: structure+=5; reasons.append("near prior 20-bar breakout level")
+    if rsi>75: flags.append("rsi_overbought"); reasons.append("RSI overbought veto/context")
+    if ok(x.priorhigh) and price>=x.priorhigh*.985 and price<=x.priorhigh*1.025: reasons.append("near prior 20-bar breakout level (context only)")
     if breakout_confirmed:
-        structure+=5; reasons.append("confirmed close above prior 48h high with relative-volume expansion")
+        reasons.append("confirmed close above prior 48h high with relative-volume expansion")
     if breakout_state == "approaching": reasons.append("breakout approaching: price within 2% of 48h resistance with supportive volume")
     elif breakout_state == "retest_watch": reasons.append("breakout-level retest watch: price holding near prior resistance")
     reasons.extend(breakout.get("reasons", []))
@@ -436,8 +436,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     elif vr>=1.2 and ret1>0: volume=4; reasons.append("positive candle above prior 20h average volume")
     if vr>=2 and ret1<=0: flags.append("volume_without_price_progress"); reasons.append("high volume without positive progress")
     entry=0
-    if room>=4: entry+=10; reasons.append("room to recent resistance")
-    elif room>=2: entry+=6
+    if room>=4: reasons.append("room to recent resistance")
+    elif room>=2: reasons.append("some room to recent resistance")
     if above<=4: entry+=5; reasons.append("near recent support")
     if abs(ret1)>7 or ret4>18: entry=max(0,entry-10); flags.append("extended_move"); reasons.append("extended move / chase risk")
     if ok(x.upperwick) and x.upperwick>3: entry=max(0,entry-5); flags.append("upper_wick_supply_risk")
