@@ -207,8 +207,9 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     libra_entry = row.get("libra_entry_786")
     libra_stop = row.get("libra_stop")
     libra_tp2 = row.get("libra_tp2_extension_1272")
+    libra_tp3 = row.get("libra_tp3_extension_1618")
     if libra_state not in {"UNKNOWN", "NOT_DETECTED"}:
-        text(48, 1165, f"LIBRA: {libra_state} · {libra_direction} · giriş {fmt(libra_entry)} · stop {fmt(libra_stop)} · hedef {fmt(libra_tp2)}", 15, MUTED)
+        text(48, 1165, f"LIBRA: {libra_state} · {libra_direction} · giriş {fmt(libra_entry)} · stop {fmt(libra_stop)} · hedefler {fmt(libra_tp2)}/{fmt(libra_tp3)}", 14, MUTED)
     section(1180, "BU SİNYALİ DESTEKLEYEN İŞARETLER")
     reasons = str(row.get("early_watch_reasons") or "")
     mapping = {
