@@ -47,7 +47,13 @@ def pct(value):
 
 
 def potential_score_70plus(row: dict) -> int:
-    """Rank candidate potential from 70 upward; this is not a hit probability."""
+    """Use the scanner's canonical score when available; never imply hit probability."""
+    canonical = row.get("score_70_100")
+    if canonical is not None:
+        try:
+            return int(max(70, min(100, round(float(canonical)))))
+        except (TypeError, ValueError):
+            pass
     tp = row.get("take_profit_plan") or {}
     raw = row.get("potential_score_excluding_market_regime", row.get("score", 0))
     try:
