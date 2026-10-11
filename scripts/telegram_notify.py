@@ -299,6 +299,11 @@ def main() -> int:
         if symbol and row.get("early_watch_candidate"):
             alert_rows.setdefault(symbol, {**row, "_alert_kind": "EARLY_WATCH"})
 
+    for row in report.get("top10_potential", []):
+        symbol = str(row.get("symbol", ""))
+        if symbol and row.get("alert_phase") == "ALREADY_MOVING_WAIT_FOR_RETEST":
+            alert_rows.setdefault(symbol, {**row, "_alert_kind": "MOVING_WATCH"})
+
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     for symbol, row in alert_rows.items():
         is_main = row.get("_alert_kind") == "MAIN_SPOT_CANDIDATE"
