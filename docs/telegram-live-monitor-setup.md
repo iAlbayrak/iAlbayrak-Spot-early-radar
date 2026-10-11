@@ -50,3 +50,8 @@ Bu radarın ana hedefi, hareket başlamadan önce veya erken safhada %20–30 ve
 ## Missed-mover diagnosis
 
 The scan exports `reports/early_radar_top10_potential.csv` each run, including a ranked top-ten list even when no candidate clears the stricter main gate. The `scripts/missed_mover_diagnostic.py` tool can replay historical closed candles for named coins or current top gainers and report when the scanner would first have alerted. Example: `python scripts/missed_mover_diagnostic.py --auto-top-gainers 15`. Historical spread is approximated and current quality ranks are not point-in-time ranks, so results are diagnostic rather than a complete unbiased backtest.
+
+
+## Score transparency and evidence grouping
+
+The scan report now exposes `score_model_audit` and `analysis_evidence_groups` per symbol. This is a reporting-only update: it does not change existing candidate gates, rank weights, Telegram filters, or the current score formula. The audit explicitly shows the four direct inputs to the main score (structure, volume/price, entry-room adjustment and BTC/ETH regime) and labels pattern outputs (Fibonacci, SAR, candles, head-and-shoulders and Libra) as reported evidence rather than direct score contributions. It also groups price/volume/early-flow evidence, benchmark context, and risk/data-quality information separately. This helps identify duplicated evidence before changing weights; it does not prove which indicator predicts better outcomes. That requires point-in-time replay and forward-outcome comparison.
