@@ -16,8 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports" / "early_radar_report.json"
 STATE_PATH = ROOT / "config" / "telegram_alert_state.json"
-# Early-watch scores are raw heuristic points, not percentages or probabilities.
-MIN_SCORE = 36
+# Display a unified 70-100 potential/quality ranking; not a calibrated probability.
 UPGRADE_POINTS = 5
 W, H = 1080, 1250
 BG = "#0b101a"
@@ -47,6 +46,28 @@ def pct(value):
     return f"{value:+.2f}%" if isinstance(value, (int, float)) else "—"
 
 
+def potential_score_70plus(row: dict) -> int:
+    """Unified 70-100 ranking for qualifying spot setups; never a probability."""
+    tp = row.get("take_profit_plan") or {}
+    score = 70.0
+    if tp.get("target_20_potential_eligible"):
+        score += 5
+    if tp.get("tp2_reference") is not None:
+        score += 4
+    if tp.get("tp3_reference") is not None:
+        score += 4
+    score += {"approaching": 2, "retest_watch": 4, "confirmed": 6}.get(row.get("breakout_state"), 0)
+    try:
+        score += max(0.0, min(5.0, (float(row.get("potential_score_excluding_market_regime", row.get("score", 0))) - 50.0) / 10.0))
+    except (TypeError, ValueError):
+        pass
+    try:
+        score -= max(0.0, min(8.0, (float(row.get("risk_score_heuristic_0_100", 20)) - 20.0) * 0.15))
+    except (TypeError, ValueError):
+        pass
+    return int(round(max(70.0, min(100.0, score))))
+
+
 def trend_label(regimes, symbol, tf):
     state = regimes.get(symbol, {}).get(tf, {}).get("state", "unknown")
     return {"bullish": "YUKARI", "bearish": "AŞAĞI", "mixed": "KARMA", "unknown": "BELİRSİZ"}.get(state, "BELİRSİZ")
@@ -66,7 +87,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         text(42, y, label, 28, WHITE, True)
 
     symbol = str(row.get("symbol", "UNKNOWN"))
-    score = int(row.get("early_watch_score") or 0)
+    score = potential_score_70plus(row)
     price = row.get("price_last_closed_1h")
     entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
     support, resistance = row.get("support_recent_48h"), row.get("resistance_recent_48h")
@@ -94,7 +115,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
 
     section(365, "ERKEN İZLEME / SİNYAL GÜCÜ")
     rounded((28, 408, W-28, 550))
-    text(55, 416, f"{score}/44 ERKEN PUAN", 36, GREEN, True)
+    text(55, 416, f"{score}/100 POTANSİYEL PUANI", 36, GREEN, True)
     text(480, 430, reason.upper(), 23, AMBER, True)
     text(55, 458, "Puan olasılık değildir · TP1 senaryosu en az +20%", 20, AMBER, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
@@ -270,20 +291,15 @@ def main() -> int:
             alert_rows[str(row.get("symbol", ""))] = {**row, "_alert_kind": "MAIN_SPOT_CANDIDATE"}
     for row in report.get("early_watchlist", []):
         symbol = str(row.get("symbol", ""))
-        main_score = float(row.get("score") or 0)
-        tier = str(row.get("setup_tier") or "")
-        # Early score is a separate raw 0-44 ranking; low overall quality must veto alerts.
-        quality_rejected = tier == "REJECT_OR_LOW_SETUP_QUALITY" or main_score < 60
         if (symbol and row.get("early_watch_candidate") and row.get("target_20_potential_eligible")
-                and row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}
-                and not quality_rejected):
+                and row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}):
             alert_rows.setdefault(symbol, {**row, "_alert_kind": "EARLY_BREAKOUT_WATCH"})
 
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     for symbol, row in alert_rows.items():
         is_main = row.get("_alert_kind") == "MAIN_SPOT_CANDIDATE"
-        score = int(row.get("score") or 0) if is_main else int(row.get("early_watch_score") or 0)
-        threshold = int(rules.get("candidate_min_score", 70)) if is_main else MIN_SCORE
+        score = potential_score_70plus(row)
+        threshold = int(rules.get("candidate_min_score", 70)) if is_main else 70
         old = previous.get(symbol, {})
         if not symbol or score < threshold:
             if symbol:
