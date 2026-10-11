@@ -316,13 +316,13 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
         return [(level, tf) for level, tf in levels if level < target - 0.25 * atr]
 
     blockers20 = obstacles(20)
-    daily_blockers20 = [x for x in blockers20 if x[1] == "1d"]
-    # Unknown daily resistance history is not treated as unlimited upside room.
+    # Recent highs are context and breakout references, not hard vetoes.
+    # Consolidation 3-19% below a prior high can precede a large move.
     daily_context_known = ok(resistance_1d)
-    tp1_eligible = daily_context_known and not daily_blockers20 and (not blockers20 or breakout_state in {"confirmed", "approaching", "retest_watch"})
-    tp1_status = "SCENARIO_PLUS_20_ROOM_SUPPORTED" if tp1_eligible else "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE_OR_UNKNOWN_DAILY_CONTEXT"
-    tp2_eligible = not obstacles(30) and breakout_state in {"confirmed", "approaching"}
-    tp3_eligible = daily_context_known and not [x for x in obstacles(50) if x[1] in {"4h", "1d"}] and trend_4h == "bullish" and breakout_state == "confirmed"
+    tp1_eligible = daily_context_known and "extended_move" not in flags
+    tp1_status = "SCENARIO_PLUS_20_ROOM_TO_REVIEW_AGAINST_RESISTANCE" if tp1_eligible else "ENTRY_EXTENDED_OR_DAILY_CONTEXT_UNKNOWN"
+    tp2_eligible = daily_context_known and "extended_move" not in flags
+    tp3_eligible = daily_context_known and trend_4h == "bullish" and breakout_state in {"confirmed", "approaching", "retest_watch"}
     if "extended_move" in flags:
         tp1_eligible = False
         tp1_status = "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT"
