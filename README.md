@@ -18,12 +18,12 @@ Spot-only early-move research radar designed to find coins with a technically pl
 
 ## Spot +20% analysis objective
 
-The live radar uses a **70/100 initial main-score gate** and requires a plausible +20% spot upside scenario plus breakout readiness. This is an initial research threshold, not a validated success probability. The scan considers breakout approaching, confirmed breakout, and breakout retest states using closed 1h candles; the report includes distance to resistance, volume confirmation and state-specific reasons.
+The live radar uses structural/data-quality gates and requires a plausible +20% spot upside scenario plus breakout readiness. Candidate ordering uses an equal-weight mean of six within-universe component percentiles; this is a relative rank, not a calibrated success probability. The scan considers breakout approaching, confirmed breakout, and breakout retest states using closed 1h candles; the report includes distance to resistance, volume confirmation and state-specific reasons.
 
 - TP1 is the +20% scenario from the last closed price. If detected higher-timeframe resistance materially blocks that path or the entry is already extended, the scanner does not treat it as a qualified +20% candidate.
 - TP2 (+30%) and TP3 (+50%) are conditional extensions and are shown only when breakout/structure conditions support them. +100% is an extreme scenario, not a forecast.
-- Candidate score, early-watch score, and risk penalty are separate measures. None is a probability until point-in-time historical calibration proves otherwise.
-- Telegram can send both main candidates and early breakout-watch candidates; both must pass the +20% scenario and breakout-readiness checks. Alerts are deduplicated by symbol and meaningful score upgrades.
+- Legacy raw score fields are retained for diagnostics only and do not gate confirmed alerts or appear as probability-like Telegram scores. The equal-weight percentile rank is for within-scan ordering only, not a probability.
+- Telegram sends only fully confirmed, in-range entry candidates that pass the +20% scenario, structural stop and tradability checks. Early accumulation and trigger-near phases remain research-only.
 - No market-cap rank bonus/penalty is applied.
 
 ## Technical analysis coverage
