@@ -183,6 +183,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
             "NOT_ISSUED_INSUFFICIENT_CONFIRMATION_OR_ROOM": "Teyit/alan yetersiz",
             "NO_CLEAN_TP1": "Temiz TP1 yok",
             "SCENARIO_PLUS_20_ROOM_SUPPORTED": "+20% alan senaryosu uygun",
+            "SCENARIO_PLUS_20_ROOM_TO_REVIEW_AGAINST_RESISTANCE": "+20% senaryosu; direnç kontrolü",
             "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE": "+20% önünde direnç",
             "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE_OR_UNKNOWN_DAILY_CONTEXT": "+20% direnç/veri yetersiz",
             "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT": "Giriş uzamış; yeniden değerlendir",
@@ -194,6 +195,14 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         if i < 2:
             d.line((52, y+51, W-52, y+51), fill=BORDER, width=2)
 
+    # Libra is a secondary pattern hint; it never overrides the main radar score.
+    libra_state = str(row.get("libra_state", "unknown")).upper()
+    libra_direction = str(row.get("libra_direction") or "—").upper()
+    libra_entry = row.get("libra_entry_786")
+    libra_stop = row.get("libra_stop")
+    libra_tp2 = row.get("libra_tp2_extension_1272")
+    if libra_state not in {"UNKNOWN", "NOT_DETECTED"}:
+        text(48, 1165, f"LIBRA: {libra_state} · {libra_direction} · giriş {fmt(libra_entry)} · stop {fmt(libra_stop)} · hedef {fmt(libra_tp2)}", 15, MUTED)
     section(1180, "BU SİNYALİ DESTEKLEYEN İŞARETLER")
     reasons = str(row.get("early_watch_reasons") or "")
     mapping = {
@@ -204,6 +213,10 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         "volume_expansion_before_price_spike": "Fiyat sıçramadan hacim artışı",
         "price_near_1h_ema20": "1S EMA20 yakınında",
         "momentum_not_extreme": "Momentum aşırı değil",
+        "bullish_libra_inverse_head_shoulders_forming": "LIBRA ters O-B-O oluşumu",
+        "bullish_libra_inverse_head_shoulders_neckline_close_break": "LIBRA boyun çizgisi kırılımı",
+        "bearish_libra_head_shoulders_forming": "LIBRA O-B-O oluşumu",
+        "bearish_libra_head_shoulders_neckline_close_break": "LIBRA boyun çizgisi kırılımı",
     }
     translated = [mapping.get(item.strip(), item.strip()) for item in reasons.split(";") if item.strip()]
     reason_line = " · ".join(translated[:3]) or "Yeterli açıklama verisi yok"
