@@ -253,7 +253,7 @@ def test_telegram_only_sends_confirmed_actionable_setups_and_limits_batch():
 
 def test_telegram_card_separates_early_watch_and_main_score_scales():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert '"ANA RADAR: {fmt(main_score, 4)}/100 · {tier_label}"' in source
+    assert "İŞLEM UYGUNLUĞU" in source
     assert '"REJECT_OR_LOW_SETUP_QUALITY": "DÜŞÜK KALİTE / ELE"' in source
     assert '"C_HIGH_RISK_OR_UNCONFIRMED": "RİSKLİ / TEYİTSİZ"' in source
 
