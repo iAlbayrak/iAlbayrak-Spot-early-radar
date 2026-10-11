@@ -1,7 +1,22 @@
 {
-  "updated_at_utc": "2026-10-11T15:21:53.225240+00:00",
-  "last_scan_at_utc": "2026-10-11T15:21:52.377829+00:00",
+  "updated_at_utc": "2026-10-11T16:23:50.413323+00:00",
+  "last_scan_at_utc": "2026-10-11T16:23:49.481358+00:00",
   "symbols": {
+    "BCH/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-11T16:23:50.413323+00:00"
+    },
+    "LTC/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-11T16:23:50.413323+00:00"
+    },
+    "ZEC/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-11T16:23:50.413323+00:00"
+    },
     "TAO/USDT": {
       "score": 9,
       "active": false,
