@@ -243,7 +243,7 @@ def test_telegram_only_sends_confirmed_actionable_setups_and_limits_batch():
     assert 'row.get("breakout_state") != "confirmed"' in source
     assert "entry_low <= price <= entry_high" in source
     assert "tp1 >= price * 1.20" in source
-    assert "float(score) < 80" in source
+    assert "Do not gate on an uncalibrated raw score" in source
     assert "ranked_alerts = sorted(alerts, key=lambda item: potential_score_70plus(item[0]) or 999)[:3]" in source
     assert "for row, reason in ranked_alerts:" in source
     assert "retry_after" in source
