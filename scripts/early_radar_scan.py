@@ -289,7 +289,7 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
     if ok(return_4h) and return_4h <= -8:
         reasons.append("strong_recent_4h_weakness")
     # Require several independent pre-move clues; this is a raw score, not a probability.
-    min_score = int(RULES.get("early_watch_min_score", 36))
+    min_score = int(RULES.get("early_watch_min_score", 30))
     return {"early_watch_score": score, "early_watch_candidate": score >= min_score,
             "early_watch_reasons": reasons,
             "early_watch_note": "Selective pre-move research ranking; raw points, not probability or guaranteed return."}
@@ -297,9 +297,15 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
 
 def early_watch_is_eligible(*, score, min_score, blocked, spread_pct, structural_risk_pct, quality_class):
     """Early research watch is discovery, not an execution approval gate."""
-    # Spread, stop width and quality remain visible as risk labels; do not hide
-    # potential movers from the discovery radar solely because they are risky.
-    return bool(float(score) >= int(min_score) and not blocked)
+    if blocked or float(score) < int(min_score):
+        return False
+    if quality_class in {"high_execution_risk", "needs_data_review", "unknown"}:
+        return False
+    if ok(spread_pct) and float(spread_pct) > 1.0:
+        return False
+    if ok(structural_risk_pct) and float(structural_risk_pct) > 12.0:
+        return False
+    return True
 
 def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags, breakout_state="not_ready"):
     """Build spot upside scenarios from +20%; targets remain conditional, not forecasts."""
@@ -530,11 +536,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Quality/risk concerns are labels for research, not universal silent vetoes.
     early_watch["early_watch_candidate"] = early_watch_is_eligible(
         score=early_watch["early_watch_score"],
-        min_score=int(RULES.get("early_watch_min_score", 12)),
+        min_score=int(RULES.get("early_watch_min_score", 30)),
         blocked=False,
         spread_pct=spread,
         structural_risk_pct=risk_pct,
-        quality_class="liquidity_ok_for_research",
+        quality_class=qclass,
     ) and not ("volume_without_price_progress" in flags and not obv_accumulation_watch)
     extended_move = ("extended_move" in flags or ret4 >= 15 or (ok(vr) and vr >= 3 and ret1 > 0))
     if extended_move:
