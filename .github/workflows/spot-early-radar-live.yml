@@ -8,10 +8,6 @@ on:
         required: false
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths-ignore:
-      - "config/telegram_alert_state.json"
   schedule:
     # Run shortly after each UTC hour; signals use closed 1h candles.
     - cron: "7 * * * *"
@@ -58,7 +54,7 @@ jobs:
             python scripts/telegram_notify.py
           fi
       - name: Persist Telegram alert deduplication state
-        if: success() && inputs.test_telegram != true
+        if: always() && inputs.test_telegram != true
         run: |
           if ! git diff --quiet -- config/telegram_alert_state.json; then
             git config user.name "github-actions[bot]"
