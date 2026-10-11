@@ -49,7 +49,7 @@ def main():
         try: exchange.close()
         except Exception: pass
     payload["updated_at_utc"] = datetime.now(timezone.utc).isoformat()
-    PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"OUTCOME_HORIZON_MEASUREMENTS_UPDATED={changed}")
     return 0
 
