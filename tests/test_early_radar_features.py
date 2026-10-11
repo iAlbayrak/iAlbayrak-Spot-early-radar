@@ -234,7 +234,7 @@ def test_early_watch_is_discovery_not_an_execution_quality_gate():
 
 def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_statuses():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert 'f"{score}/100 POTANSİYEL PUANI"' in source
+    assert "TOP-10 SIRASI" in source
     assert "Puan olasılık değildir" in source
     assert "SCENARIO_PLUS_20_ROOM_SUPPORTED" in source
     assert "SCENARIO_PLUS_20_ROOM_TO_REVIEW_AGAINST_RESISTANCE" in source
@@ -248,7 +248,7 @@ def test_telegram_only_sends_confirmed_actionable_setups_and_limits_batch():
     assert "entry_low <= price <= entry_high" in source
     assert "tp1 >= price * 1.20" in source
     assert "float(score) < 80" in source
-    assert "ranked_alerts = sorted(alerts, key=lambda item: potential_score_70plus(item[0]), reverse=True)[:3]" in source
+    assert "ranked_alerts = sorted(alerts, key=lambda item: potential_score_70plus(item[0]) or 999)[:3]" in source
     assert "for row, reason in ranked_alerts:" in source
     assert "retry_after" in source
     assert "Persist each successful delivery immediately" in source
