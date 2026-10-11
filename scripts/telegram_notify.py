@@ -374,7 +374,7 @@ def main() -> int:
         is_new = not active_before
         upgraded = active_before and score >= last_score + UPGRADE_POINTS
         if is_new or upgraded:
-            reason = ("YENİ SPOT ADAYI" if is_main else "YENİ KIRILIM İZLEME") if is_new else f"PUAN +{score-last_score}"
+            reason = ("YENİ TEYİTLİ GİRİŞ" if is_new else f"PUAN +{score-last_score}")
             alerts.append((row, reason))
         current[symbol] = {
             "score": score, "active": True, "alert_kind": row.get("_alert_kind"),
