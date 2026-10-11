@@ -1,7 +1,12 @@
 {
-  "updated_at_utc": "2026-10-11T14:23:33.550218+00:00",
-  "last_scan_at_utc": "2026-10-11T14:23:32.690392+00:00",
+  "updated_at_utc": "2026-10-11T15:21:53.225240+00:00",
+  "last_scan_at_utc": "2026-10-11T15:21:52.377829+00:00",
   "symbols": {
+    "TAO/USDT": {
+      "score": 9,
+      "active": false,
+      "last_seen_utc": "2026-10-11T15:21:53.225240+00:00"
+    },
     "ALGO/USDT": {
       "score": 39,
       "active": false,
