@@ -565,6 +565,51 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "take_profit_plan":tp_plan,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
+      "score_model_audit":{
+        "direct_score_inputs":{"structure":structure,"volume_price":volume,"entry_room":entry,"btc_eth_regime":regime_score},
+        "normalization_denominator":95,
+        "technical_pattern_points_reported_only":patterns.get("points",0),
+        "libra_points_reported_only":libra.get("libra_points",0),
+        "direct_score_excludes":["Fibonacci proximity","Parabolic SAR state","candlestick patterns","head-and-shoulders pattern points","Libra pattern points","OBV flow points","range compression points","breakout readiness points"],
+        "note":"The main score and equal-weight research percentile rank are separate models. Do not add reported-only pattern points to the main score without independent historical validation."
+      },
+      "analysis_evidence_groups":{
+        "structure_and_patterns":{
+          "fibonacci_near":patterns.get("fibonacci_near"),
+          "fibonacci_distance_pct":patterns.get("fibonacci_distance_pct"),
+          "parabolic_sar_state":patterns.get("sar_state"),
+          "candlestick_patterns":patterns.get("candlestick_patterns",[]),
+          "head_shoulders_state":patterns.get("head_shoulders_state"),
+          "inverse_head_shoulders_state":patterns.get("inverse_head_shoulders_state"),
+          "libra_state":libra.get("libra_state"),
+          "libra_direction":libra.get("libra_direction"),
+          "libra_points":libra.get("libra_points",0),
+          "libra_reasons":libra.get("libra_reasons",[])
+        },
+        "price_volume_and_early_flow":{
+          "relative_volume_20h":round(vr,4) if ok(vr) else None,
+          "obv_flow_ratio_20h":obv_metrics.get("obv_flow_ratio"),
+          "obv_accumulation_watch":obv_accumulation_watch,
+          "range_compression":compression,
+          "breakout_state":breakout_state,
+          "breakout_reasons":breakout.get("reasons",[]),
+          "relative_strength_vs_btc":rel
+        },
+        "market_context":{
+          "btc_1h":btc.get("1h",{}).get("state","unknown"),
+          "btc_4h":btc.get("4h",{}).get("state","unknown"),
+          "btc_1d":btc.get("1d",{}).get("state","unknown"),
+          "eth_4h":eth.get("4h",{}).get("state","unknown")
+        },
+        "risk_and_data_quality":{
+          "risk_score":risk_score,
+          "risk_flags":sorted(set(flags)),
+          "quality_class":qclass,
+          "spread_pct":round(spread,4) if spread is not None else None,
+          "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,
+          "fundamentals_status":"unknown_not_integrated" if "fundamentals_unknown" in flags else "integrated"
+        }
+      },
       "breakout_confirmed":breakout_confirmed,"breakout_state":breakout_state,"breakout_score":breakout.get("score",0),
       "breakout_distance_to_resistance_pct":breakout.get("distance_to_resistance_pct"),"breakout_reasons":"; ".join(breakout.get("reasons",[])),
       "target_20_potential_eligible":tp_plan.get("target_20_potential_eligible",False),
