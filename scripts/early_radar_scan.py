@@ -513,7 +513,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Wide stop remains visible as risk context; do not silently veto a potential mover.
     blocked=any(a in flags for a in blocking_flags) or severe_quality or "invalid_structural_risk" in flags
     tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags,breakout_state)
-    eligible=(score>=RULES["candidate_min_score"] and not blocked
+    eligible=(not blocked
               and tp_plan.get("target_20_potential_eligible", False)
               and breakout_state in {"approaching","confirmed","retest_watch"})
     tier_rules=RULES.get("tier_rules",{})
