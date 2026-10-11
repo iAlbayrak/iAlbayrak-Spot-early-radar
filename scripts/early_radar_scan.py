@@ -536,14 +536,15 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         structural_risk_pct=risk_pct,
         quality_class="liquidity_ok_for_research",
     ) and not ("volume_without_price_progress" in flags and not obv_accumulation_watch)
-    if breakout_state == "confirmed":
+    extended_move = ("extended_move" in flags or ret4 >= 15 or (ok(vr) and vr >= 3 and ret1 > 0))
+    if extended_move:
+        alert_phase = "ALREADY_MOVING_WAIT_FOR_RETEST"
+    elif breakout_state == "confirmed":
         alert_phase = "CONFIRMED_BREAKOUT"
     elif breakout_state in {"approaching", "retest_watch"}:
         alert_phase = "TRIGGER_NEAR"
-    elif early_watch["early_watch_candidate"]:
+    elif early_watch["early_watch_candidate"] and not extended_move:
         alert_phase = "ACCUMULATION_COMPRESSION_WATCH"
-    elif ret4 >= 15 or (ok(vr) and vr >= 3 and ret1 > 0):
-        alert_phase = "ALREADY_MOVING_WAIT_FOR_RETEST"
     else:
         alert_phase = "MONITOR"
     analysis_comment_tr=build_support_resistance_comment(price,support,resistance,regime(fs["1h"])["state"],regime(fs["4h"])["state"],room,flags)
