@@ -1,7 +1,12 @@
 {
-  "updated_at_utc": "2026-10-12T03:26:37.658523+00:00",
-  "last_scan_at_utc": "2026-10-12T03:26:37.030012+00:00",
+  "updated_at_utc": "2026-10-12T04:27:19.861826+00:00",
+  "last_scan_at_utc": "2026-10-12T04:27:19.003338+00:00",
   "symbols": {
+    "TRX/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-12T04:27:19.861826+00:00"
+    },
     "GOLD(XAUT)/USDT": {
       "score": 0,
       "active": false,
