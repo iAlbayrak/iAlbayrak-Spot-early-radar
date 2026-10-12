@@ -1,13 +1,13 @@
 {
-  "updated_at_utc": "2026-10-12T01:28:08.977186+00:00",
-  "last_scan_at_utc": "2026-10-12T01:28:07.726777+00:00",
+  "updated_at_utc": "2026-10-12T02:25:46.303477+00:00",
+  "last_scan_at_utc": "2026-10-12T02:25:45.623193+00:00",
   "symbols": {
-    "GOLD(PAXG)/USDT": {
+    "GOLD(XAUT)/USDT": {
       "score": 0,
       "active": false,
-      "last_seen_utc": "2026-10-12T01:28:08.977186+00:00"
+      "last_seen_utc": "2026-10-12T02:25:46.303477+00:00"
     },
-    "GOLD(XAUT)/USDT": {
+    "GOLD(PAXG)/USDT": {
       "score": 0,
       "active": false,
       "last_seen_utc": "2026-10-12T01:28:08.977186+00:00"
