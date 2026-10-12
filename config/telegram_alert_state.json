@@ -1,11 +1,11 @@
 {
-  "updated_at_utc": "2026-10-12T09:27:50.914132+00:00",
-  "last_scan_at_utc": "2026-10-12T09:27:49.946748+00:00",
+  "updated_at_utc": "2026-10-12T10:26:35.486305+00:00",
+  "last_scan_at_utc": "2026-10-12T10:26:34.756184+00:00",
   "symbols": {
     "PYTH/USDT": {
-      "score": 2,
+      "score": 1,
       "active": false,
-      "last_seen_utc": "2026-10-12T09:27:50.914132+00:00"
+      "last_seen_utc": "2026-10-12T10:26:35.486305+00:00"
     },
     "LIT/USDT": {
       "score": 0,
