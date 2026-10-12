@@ -1,7 +1,17 @@
 {
-  "updated_at_utc": "2026-10-12T00:34:58.040371+00:00",
-  "last_scan_at_utc": "2026-10-12T00:34:57.002964+00:00",
+  "updated_at_utc": "2026-10-12T01:28:08.977186+00:00",
+  "last_scan_at_utc": "2026-10-12T01:28:07.726777+00:00",
   "symbols": {
+    "GOLD(PAXG)/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-12T01:28:08.977186+00:00"
+    },
+    "GOLD(XAUT)/USDT": {
+      "score": 0,
+      "active": false,
+      "last_seen_utc": "2026-10-12T01:28:08.977186+00:00"
+    },
     "CAKE/USDT": {
       "score": 8,
       "active": false,
