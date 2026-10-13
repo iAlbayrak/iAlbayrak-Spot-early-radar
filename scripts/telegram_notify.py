@@ -65,12 +65,14 @@ def trend_label(regimes, symbol, tf):
 EQUITY_LINKED_BASES = {
     "GOOGLON", "MSFTON", "PLTRON", "AAPLON", "METAON", "CRMON",
     "AMZNON", "DISON", "CVXON", "GMEON", "ABNBON", "METAX",
+    "TSLAON", "NVDAON", "NFLXON", "MSTRON", "COINON", "HOODON",
+    "ORCLON", "AVGOON", "INTCON", "JPMON", "VON", "MAON",
 }
 
 
 def is_equity_linked_symbol(symbol: str) -> bool:
     base = str(symbol or "").split("/")[0].upper()
-    return base in EQUITY_LINKED_BASES or base.endswith("ON")
+    return base in EQUITY_LINKED_BASES
 
 
 def _positive_number(value) -> bool:
