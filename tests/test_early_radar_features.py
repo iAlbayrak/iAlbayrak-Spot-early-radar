@@ -230,7 +230,8 @@ def test_early_watch_respects_tradability_inputs():
 
 def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_statuses():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert "TOP-10 SIRASI" in source
+    assert "ARAŞTIRMA SIRASI" in source
+    assert "ERKEN İZLEME" in source
     assert "Puan olasılık değildir" in source
     assert "SCENARIO_PLUS_20_ROOM_SUPPORTED" in source
     assert "SCENARIO_PLUS_20_ROOM_TO_REVIEW_AGAINST_RESISTANCE" in source
@@ -243,8 +244,10 @@ def test_telegram_only_sends_confirmed_actionable_setups_and_limits_batch():
     assert 'row.get("breakout_state") != "confirmed"' in source
     assert "entry_low <= price <= entry_high" in source
     assert "tp1 >= price * 1.20" in source
-    assert "Do not gate on an uncalibrated raw score" in source
-    assert "ranked_alerts = sorted(alerts, key=lambda item: potential_score_70plus(item[0]) or 999)[:3]" in source
+    assert "def build_alert_rows(report: dict, rules: dict | None = None)" in source
+    assert 'row.get("_alert_kind") == "EARLY_WATCH"' in source
+    assert "ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:3]" in source
+    assert 'current[symbol]["active"] = False' in source
     assert "for row, reason in ranked_alerts:" in source
     assert "retry_after" in source
     assert "Persist each successful delivery immediately" in source
