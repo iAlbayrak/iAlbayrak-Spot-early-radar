@@ -376,7 +376,7 @@ def main() -> int:
         return 0
     if test_mode:
         demo = {
-            "symbol": "TEST/USDT", "early_watch_score": 35,
+            "symbol": "TEST/USDT", "_alert_kind": "EARLY_WATCH", "early_watch_score": 35,
             "price_last_closed_1h": 1.2345, "relative_volume_20h": 1.6,
             "return_1h_pct": 0.8, "return_4h_pct": 2.1,
             "entry_reference_low": 1.21, "entry_reference_high": 1.25,
