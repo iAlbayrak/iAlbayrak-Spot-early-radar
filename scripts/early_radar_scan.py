@@ -643,7 +643,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
 
 def main():
     ex=getattr(ccxt,SETTINGS["exchange"])({"enableRateLimit":True,"timeout":30000,"options":{"defaultType":"spot"}})
-    errors=[]; results=[]; regimes={}
+    errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]
     try:
         markets=ex.load_markets(); tickers=ex.fetch_tickers()
         path=ROOT/"reports/spot_quality_universe.csv"
@@ -673,7 +673,7 @@ def main():
                 # Do not discard every newer listing just because daily history is short.
                 # 1h/4h must support structure analysis; daily trend is marked unknown if short.
                 if len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"]:
-                    errors.append({"symbol":s,"timeframe":"all","error":"insufficient_history_minimums",
+                    skipped_insufficient_history.append({"symbol":s,"timeframe":"all","reason":"insufficient_history_minimums",
                       "closed_candles":{tf:len(fs[tf]) for tf in TFS}})
                     continue
                 results.append(analyse(s,fs,tickers[s],row.get("quality_class","unknown"),regimes))
@@ -711,16 +711,19 @@ def main():
     top10=sorted(results, key=lambda r:(r.get("research_rank_percentile",0),r.get("score",0)), reverse=True)[:10]
     for rank, row in enumerate(top10, 1):
         row["top10_rank"] = rank
-    for rank, row in enumerate(top10, 1):
-        row["top10_rank"] = rank
     REPORTS.mkdir(parents=True,exist_ok=True)
     report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":SETTINGS["exchange"],
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
       "early_watchlist_count":len(early_watchlist),"early_watchlist":[{k:v for k,v in row.items()} for row in early_watchlist],"top10_potential_count":len(top10),"top10_potential":[{k:v for k,v in row.items()} for row in top10],
-      "regimes":regimes,"errors_count":len(errors),"trading_enabled":False,"telegram_enabled":False,
+      "regimes":regimes,"errors_count":len(errors),"errors":errors,
+      "skipped_insufficient_history_count":len(skipped_insufficient_history),
+      "skipped_insufficient_history":skipped_insufficient_history,
+      "trading_enabled":False,
+      "telegram_enabled":bool(SETTINGS.get("telegram_enabled",False)),
+      "telegram_status_note":"Enabled by settings; GitHub Actions secrets and actual delivery are checked by scripts/telegram_notify.py.",
       "scoring_note":"Spot-only research score, not a calibrated probability. Main candidate gate is initially 70/100 and requires breakout readiness plus a plausible +20% target scenario. Score includes BTC/ETH context; potential_score_excluding_market_regime isolates setup points; risk_score_heuristic_0_100 is a penalty index where higher means more risk. Market-cap rank has no direct score bonus or penalty. Technical layer includes trend/EMA/RSI/ATR, volume and relative strength, OBV-style flow proxy, compression, breakout/retest, Fibonacci, Parabolic SAR, basic candles and heuristic head-and-shoulders patterns. Verified news, fundamentals, tokenomics/unlocks, holder concentration and news/fundamentals remain unintegrated; Libra-like pattern detection is heuristic and requires chart-labelled validation. TP1 +20%, TP2 +30%, TP3 +50% are conditional scenarios, not promises. Historical point-in-time calibration of this exact combined score is still required before interpreting 70/80/90 bands as hit-rate differences.",
-      "candidates":[r for r in results if r["status"]=="watch_candidate"],"all_results":results,"errors":errors}
+      "candidates":[r for r in results if r["status"]=="watch_candidate"],"all_results":results}
     (REPORTS/"early_radar_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     eligible_results=[r for r in results if r["status"]=="watch_candidate"]
     fields=list(results[0].keys()) if results else ["symbol","score","status","risk_flags"]
@@ -738,8 +741,11 @@ def main():
         top_fields=list(top10[0].keys()) if top10 else ["symbol","score","potential_score_excluding_market_regime","alert_phase"]
         w=csv.DictWriter(f,fieldnames=top_fields,extrasaction="ignore"); w.writeheader(); w.writerows(top10)
     print(f"SYMBOLS_SCANNED={len(results)}"); print(f"WATCH_CANDIDATES={report['candidate_count']}")
-    print(f"ERROR_COUNT={len(errors)}"); print(f"RESEARCH_WATCHLIST={len(watchlist)}")
-    print("TRADING_ENABLED=false"); print("TELEGRAM_ENABLED=false")
+    print(f"ERROR_COUNT={len(errors)}"); print(f"SKIPPED_INSUFFICIENT_HISTORY={len(skipped_insufficient_history)}")
+    print(f"RESEARCH_WATCHLIST={len(watchlist)}")
+    print("TRADING_ENABLED=false")
+    print(f"TELEGRAM_ENABLED_IN_SETTINGS={str(bool(SETTINGS.get('telegram_enabled', False))).lower()}")
+    print("TELEGRAM_CREDENTIALS_CHECKED_BY=scripts/telegram_notify.py")
     print("REPORTS=reports/early_radar_report.json,reports/early_radar_candidates.csv")
     return 0 if results else 1
 if __name__=="__main__": raise SystemExit(main())
