@@ -60,6 +60,98 @@ def trend_label(regimes, symbol, tf):
     return {"bullish": "YUKARI", "bearish": "AŞAĞI", "mixed": "KARMA", "unknown": "BELİRSİZ"}.get(state, "BELİRSİZ")
 
 
+# MEXC lists tokenized equities alongside crypto spot pairs. They are not part
+# of this altcoin early-move radar and can otherwise dominate the top-ten ranking.
+EQUITY_LINKED_BASES = {
+    "GOOGLON", "MSFTON", "PLTRON", "AAPLON", "METAON", "CRMON",
+    "AMZNON", "DISON", "CVXON", "GMEON", "ABNBON", "METAX",
+}
+
+
+def is_equity_linked_symbol(symbol: str) -> bool:
+    base = str(symbol or "").split("/")[0].upper()
+    return base in EQUITY_LINKED_BASES or base.endswith("ON")
+
+
+def _positive_number(value) -> bool:
+    return isinstance(value, (int, float)) and value > 0
+
+
+def alert_tracking_score(row: dict) -> int:
+    """Track the relevant score for deduplication; ranks are not probabilities."""
+    if row.get("_alert_kind") == "EARLY_WATCH":
+        try:
+            return int(row.get("early_watch_score") or 0)
+        except (TypeError, ValueError):
+            return 0
+    try:
+        return int(round(float(row.get("research_rank_percentile") or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
+    """Build distinct confirmed-entry and early-watch alerts with explicit safety gates."""
+    rules = rules or {}
+    alert_rows = {}
+    for row in report.get("candidates", []):
+        symbol = str(row.get("symbol", ""))
+        if not symbol or is_equity_linked_symbol(symbol):
+            continue
+        if not row.get("target_20_potential_eligible") or row.get("breakout_state") != "confirmed":
+            continue
+        if row.get("setup_tier") in {"C_HIGH_RISK_OR_UNCONFIRMED", "REJECT_OR_LOW_SETUP_QUALITY"}:
+            continue
+        if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
+            continue
+        spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
+        if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
+            continue
+        if not isinstance(stop_risk, (int, float)) or stop_risk > 12:
+            continue
+        price = row.get("price_last_closed_1h")
+        entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
+        invalidation = row.get("structural_invalidation_reference")
+        tp1 = (row.get("take_profit_plan") or {}).get("tp1_reference")
+        if not all(_positive_number(v) for v in (price, entry_low, entry_high, invalidation, tp1)):
+            continue
+        if not (entry_low <= price <= entry_high and invalidation < price and tp1 >= price * 1.20):
+            continue
+        alert_rows[symbol] = {**row, "_alert_kind": "CONFIRMED_ENTRY_SETUP"}
+
+    min_early_score = int(rules.get("early_watch_min_score", 30))
+    for row in report.get("all_results", []):
+        symbol = str(row.get("symbol", ""))
+        if not symbol or symbol in alert_rows or is_equity_linked_symbol(symbol):
+            continue
+        if not row.get("early_watch_candidate") or row.get("alert_phase") not in {
+            "ACCUMULATION_COMPRESSION_WATCH", "TRIGGER_NEAR"
+        }:
+            continue
+        try:
+            early_score = int(row.get("early_watch_score") or 0)
+        except (TypeError, ValueError):
+            continue
+        if early_score < min_early_score:
+            continue
+        if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
+            continue
+        spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
+        if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
+            continue
+        if not isinstance(stop_risk, (int, float)) or stop_risk > 12:
+            continue
+        price = row.get("price_last_closed_1h")
+        entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
+        invalidation = row.get("structural_invalidation_reference")
+        if not all(_positive_number(v) for v in (price, entry_low, entry_high, invalidation)):
+            continue
+        if not (entry_low <= price <= entry_high and invalidation < price):
+            continue
+        alert_rows[symbol] = {**row, "_alert_kind": "EARLY_WATCH"}
+    return alert_rows
+
+
 def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     image = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(image)
@@ -102,7 +194,10 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
 
     section(365, "ERKEN İZLEME / SİNYAL GÜCÜ")
     rounded((28, 408, W-28, 550))
-    text(55, 416, f"TOP-10 SIRASI: #{row.get('top10_rank', '—')}", 36, GREEN, True)
+    if row.get("_alert_kind") == "EARLY_WATCH":
+        text(55, 416, f"ERKEN İZLEME: {int(row.get('early_watch_score') or 0)}/44", 36, AMBER, True)
+    else:
+        text(55, 416, f"ARAŞTIRMA SIRASI: %{float(row.get('research_rank_percentile') or 0):.1f}", 36, GREEN, True)
     text(480, 430, reason.upper(), 23, AMBER, True)
     text(55, 458, "Puan olasılık değildir · TP1 senaryosu en az +20%", 20, AMBER, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
@@ -306,49 +401,13 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     current, alerts = {}, []
 
-    # Only send actionable, fully checked main candidates. Early-watch and already-moving
-    # lists remain in the report but are not Telegram entry alerts.
-    alert_rows = {}
-    for row in report.get("candidates", []):
-        symbol = str(row.get("symbol", ""))
-        if not symbol or not row.get("target_20_potential_eligible"):
-            continue
-        if row.get("breakout_state") != "confirmed":
-            continue
-        if row.get("setup_tier") in {"C_HIGH_RISK_OR_UNCONFIRMED", "REJECT_OR_LOW_SETUP_QUALITY"}:
-            continue
-        # Risky movers remain visible in research reports but are not entry alerts.
-        if row.get("quality_class") != "liquidity_ok_for_research":
-            continue
-        spread_value = row.get("spread_pct")
-        stop_risk = row.get("structural_risk_pct")
-        if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
-            continue
-        if not isinstance(stop_risk, (int, float)) or stop_risk > 12:
-            continue
-        price = row.get("price_last_closed_1h")
-        entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
-        invalidation = row.get("structural_invalidation_reference")
-        tp1 = (row.get("take_profit_plan") or {}).get("tp1_reference")
-        if not all(isinstance(v, (int, float)) and v > 0 for v in
-                   (price, entry_low, entry_high, invalidation, tp1)):
-            continue
-        if not (entry_low <= price <= entry_high and invalidation < price and tp1 >= price * 1.20):
-            continue
-        # Do not gate on an uncalibrated raw score; structure, entry, breakout,
-        # +20% scenario and tradability checks above are the actual gates.
-        alert_rows[symbol] = {**row, "_alert_kind": "CONFIRMED_ENTRY_SETUP"}
-
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
+    alert_rows = build_alert_rows(report, rules)
+    confirmed_count = sum(row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" for row in alert_rows.values())
+    early_watch_count = sum(row.get("_alert_kind") == "EARLY_WATCH" for row in alert_rows.values())
     for symbol, row in alert_rows.items():
-        is_main = row.get("_alert_kind") == "MAIN_SPOT_CANDIDATE"
-        score = potential_score_70plus(row)
-        threshold = max(80, int(rules.get("candidate_min_score", 70))) if is_main else 80
+        score = alert_tracking_score(row)
         old = previous.get(symbol, {})
-        if not symbol or score < threshold:
-            if symbol:
-                current[symbol] = {**old, "score": score, "active": False, "last_seen_utc": now.isoformat()}
-            continue
         last_score = int(old.get("score") or 0)
         active_before = bool(old.get("active", False)) and old.get("alert_kind") == row.get("_alert_kind")
         is_new = not active_before
@@ -363,7 +422,10 @@ def main() -> int:
                 cooldown_active = False
         send_now = (is_new or upgraded) and not cooldown_active
         if send_now:
-            reason = ("YENİ TEYİTLİ GİRİŞ" if is_new else f"PUAN +{score-last_score}")
+            if row.get("_alert_kind") == "EARLY_WATCH":
+                reason = ("YENİ ERKEN İZLEME" if is_new else f"ERKEN İZLEME PUANI +{score-last_score}")
+            else:
+                reason = ("YENİ TEYİTLİ GİRİŞ" if is_new else f"ARAŞTIRMA SIRASI +{score-last_score}")
             alerts.append((row, reason))
         current[symbol] = {
             "score": score, "active": True, "alert_kind": row.get("_alert_kind"),
@@ -377,12 +439,21 @@ def main() -> int:
 
     sent = 0
     delivery_failed = False
-    # Limit delivery to the 3 strongest confirmed entry setups per scan.
-    ranked_alerts = sorted(alerts, key=lambda item: potential_score_70plus(item[0]) or 999)[:3]
+    # Prefer confirmed-entry cards, then the strongest early-watch candidates.
+    def alert_priority(item):
+        row = item[0]
+        kind_priority = 1 if row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" else 0
+        score_value = (float(row.get("research_rank_percentile") or 0)
+                       if kind_priority else float(row.get("early_watch_score") or 0))
+        return kind_priority, score_value
+    ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:3]
     persisted_symbols = dict(previous)
     for row, reason in ranked_alerts:
         symbol = str(row.get("symbol", ""))
-        caption = f"✅ {symbol} · TEYİTLİ SPOT SETUP · TOP-10 SIRA #{potential_score_70plus(row) or '—'}"
+        if row.get("_alert_kind") == "EARLY_WATCH":
+            caption = f"🟡 {symbol} · ERKEN İZLEME · {int(row.get('early_watch_score') or 0)}/44 HAM PUAN · ALIM EMRİ DEĞİLDİR"
+        else:
+            caption = f"✅ {symbol} · TEYİTLİ SPOT SETUP · ARAŞTIRMA SIRASI %{float(row.get('research_rank_percentile') or 0):.1f}"
         try:
             send_card(token, chat_id, row, reason, report.get("regimes", {}), caption=caption)
         except Exception as exc:
@@ -391,7 +462,7 @@ def main() -> int:
             break
         sent += 1
         outcome_data = json.loads(OUTCOME_PATH.read_text(encoding="utf-8")) if OUTCOME_PATH.exists() else {"alerts": []}
-        outcome_data.setdefault("alerts", []).append({"alert_id": f"{symbol}|{now.isoformat()}", "symbol": symbol, "alerted_at_utc": now.isoformat(), "entry_reference_price": row.get("price_last_closed_1h"), "phase": row.get("alert_phase"), "breakout_state": row.get("breakout_state"), "top10_rank": row.get("top10_rank"), "score_components": row.get("score_components", {}), "tradability_label": row.get("tradability_label"), "outcomes": {}})
+        outcome_data.setdefault("alerts", []).append({"alert_id": f"{symbol}|{now.isoformat()}", "symbol": symbol, "alerted_at_utc": now.isoformat(), "alert_kind": row.get("_alert_kind"), "entry_reference_price": row.get("price_last_closed_1h"), "phase": row.get("alert_phase"), "breakout_state": row.get("breakout_state"), "top10_rank": row.get("top10_rank"), "research_rank_percentile": row.get("research_rank_percentile"), "early_watch_score": row.get("early_watch_score"), "score_components": row.get("score_components", {}), "tradability_label": row.get("tradability_label"), "outcomes": {}})
         OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         # Persist each successful delivery immediately so later failures cannot resend it.
         persisted_symbols[symbol] = current[symbol]
@@ -401,6 +472,8 @@ def main() -> int:
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"TELEGRAM_ALERTS_SENT={sent}")
     print(f"TELEGRAM_ACTIONABLE_CANDIDATES={len(alert_rows)}")
+    print(f"TELEGRAM_CONFIRMED_CANDIDATES={confirmed_count}")
+    print(f"TELEGRAM_EARLY_WATCH_CANDIDATES={early_watch_count}")
 
     if delivery_failed:
         return 1
