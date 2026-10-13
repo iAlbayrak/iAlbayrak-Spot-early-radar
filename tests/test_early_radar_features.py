@@ -309,6 +309,14 @@ def test_breakout_candidate_threshold_and_spot_target_are_explicit():
     assert 'blocking_flags.discard("limited_resistance_room")' in source
 
 
+def test_structural_tp_prices_are_saved_and_forward_hit_rates_are_measured():
+    notifier = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
+    tracker = (ROOT / "scripts" / "alert_outcome_tracker.py").read_text(encoding="utf-8")
+    assert '"take_profit_plan": row.get("take_profit_plan", {})' in notifier
+    assert '"structural_tp_hits": target_hits' in tracker
+    assert '"hit_by_high_within_horizon": bool(max_high >= float(target_price))' in tracker
+
+
 def test_technical_pattern_engine_reports_fibonacci_sar_candles_and_head_shoulders():
     result = MODULE.technical_pattern_assessment(sample_frame(180))
     assert "fibonacci_levels" in result
