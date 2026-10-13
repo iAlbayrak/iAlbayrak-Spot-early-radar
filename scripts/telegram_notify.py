@@ -138,15 +138,31 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
             continue
         if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
             continue
+        # Do not send an alert-card just because a coin is an early-watch candidate.
+        # Every Telegram alert must show a real structural TP1 with >=20% upside.
+        # If the 4h trend/structure cannot support it, no alert is sent.
+        tp_plan = row.get("take_profit_plan") or {}
+        price = row.get("price_last_closed_1h")
+        tp1 = tp_plan.get("tp1_reference")
+        if not row.get("target_20_potential_eligible") or not all(_positive_number(v) for v in (price, tp1)):
+            continue
+        if tp1 < price * 1.20:
+            continue
+        if tp_plan.get("tp1_status") in {
+            "TREND_NOT_SUPPORTIVE_FOR_PLUS_20",
+            "NO_STRUCTURAL_TARGET_AT_OR_ABOVE_MINIMUM",
+            "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT",
+            "BREAKOUT_CONFIRMATION_REQUIRED",
+        }:
+            continue
         spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
         if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
             continue
         if not isinstance(stop_risk, (int, float)) or stop_risk > 12:
             continue
-        price = row.get("price_last_closed_1h")
         entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
         invalidation = row.get("structural_invalidation_reference")
-        if not all(_positive_number(v) for v in (price, entry_low, entry_high, invalidation)):
+        if not all(_positive_number(v) for v in (entry_low, entry_high, invalidation)):
             continue
         if not (entry_low <= price <= entry_high and invalidation < price):
             continue
