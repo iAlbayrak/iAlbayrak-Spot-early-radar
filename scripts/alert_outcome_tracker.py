@@ -30,6 +30,7 @@ def main():
                 alert["outcome_fetch_error"] = type(exc).__name__
                 continue
             closed = [c for c in candles if int(c[0]) + 3_600_000 <= exchange.milliseconds()]
+            target_plan = alert.get("take_profit_plan") or {}
             for label, bars in HORIZONS.items():
                 if len(closed) < bars:
                     continue
@@ -37,11 +38,21 @@ def main():
                 last_close = float(window[-1][4])
                 max_high = max(float(c[2]) for c in window)
                 min_low = min(float(c[3]) for c in window)
+                target_hits = {}
+                for target_name in ("tp1", "tp2", "tp3"):
+                    target_price = target_plan.get(f"{target_name}_reference")
+                    if isinstance(target_price, (int, float)) and target_price > 0:
+                        target_hits[target_name] = {
+                            "target_price": float(target_price),
+                            "target_upside_pct": target_plan.get(f"{target_name}_upside_pct"),
+                            "hit_by_high_within_horizon": bool(max_high >= float(target_price)),
+                        }
                 alert.setdefault("outcomes", {})[label] = {
                     "observed_bars": len(window),
                     "end_close_return_pct": round((last_close / float(price) - 1) * 100, 4),
                     "mfe_pct": round((max_high / float(price) - 1) * 100, 4),
                     "mae_pct": round((min_low / float(price) - 1) * 100, 4),
+                    "structural_tp_hits": target_hits,
                     "measured_at_utc": datetime.now(timezone.utc).isoformat(),
                 }
                 changed += 1
