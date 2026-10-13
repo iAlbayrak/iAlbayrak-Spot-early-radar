@@ -321,55 +321,169 @@ def early_watch_is_eligible(*, score, min_score, blocked, spread_pct, structural
         return False
     return True
 
-def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags, breakout_state="not_ready"):
-    """Build spot upside scenarios from +20%; targets remain conditional, not forecasts."""
-    levels = []
-    for label, level in [("1h", resistance_1h), ("4h", resistance_4h), ("1d", resistance_1d)]:
-        if ok(level) and float(level) > price + 0.25 * atr:
-            levels.append((float(level), label))
-    levels.sort(key=lambda item: item[0])
-    targets = {20: price * 1.20, 30: price * 1.30, 50: price * 1.50, 100: price * 2.0}
+def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags, breakout_state="not_ready", support_1h=None):
+    """Build targets from observed resistance and a confirmed breakout measured move.
 
-    def obstacles(target_pct):
-        target = targets[target_pct]
-        return [(level, tf) for level, tf in levels if level < target - 0.25 * atr]
+    TP1 must have a structural target at least 20% above price. The 20% level is
+    an eligibility floor, never the target price itself. TP2/TP3 are subsequent
+    observed structural levels; they are omitted when the chart does not support them.
+    """
+    if not ok(price) or float(price) <= 0:
+        return {
+            "minimum_upside_target_pct": 20,
+            "tp1_reference": None, "tp1_upside_pct": None,
+            "tp1_status": "NO_VALID_PRICE",
+            "tp2_reference": None, "tp2_upside_pct": None,
+            "tp2_status": "NO_STRUCTURAL_EXTENSION",
+            "tp3_reference": None, "tp3_upside_pct": None,
+            "tp3_status": "NO_STRUCTURAL_EXTENSION",
+            "target_20_potential_eligible": False,
+            "overhead_resistance_levels": [],
+            "intermediate_resistance_levels": [],
+            "management_guidance": {
+                "tp1": "No valid price; no target issued.",
+                "after_tp1": "No extension target issued without structural evidence.",
+                "invalidation": "Reassess the setup if structural support/invalidation fails.",
+            },
+            "confidence_note": "Targets are structural price scenarios, not calibrated probabilities."
+        }
 
-    blockers20 = obstacles(20)
-    # Recent highs are context and breakout references, not hard vetoes.
-    # Consolidation 3-19% below a prior high can precede a large move.
-    daily_context_known = ok(resistance_1d)
-    tp1_eligible = daily_context_known and "extended_move" not in flags
-    tp1_status = "SCENARIO_PLUS_20_ROOM_TO_REVIEW_AGAINST_RESISTANCE" if tp1_eligible else "ENTRY_EXTENDED_OR_DAILY_CONTEXT_UNKNOWN"
-    tp2_eligible = daily_context_known and "extended_move" not in flags
-    tp3_eligible = daily_context_known and trend_4h == "bullish" and breakout_state in {"confirmed", "approaching", "retest_watch"}
-    if "extended_move" in flags:
-        tp1_eligible = False
+    price = float(price)
+    atr_value = float(atr) if ok(atr) and float(atr) > 0 else price * 0.03
+    # Place targets slightly before resistance to avoid treating the exact high as
+    # a guaranteed fill. Ignore tiny levels too close to price.
+    buffer = max(0.25 * atr_value, price * 0.001)
+    min_clearance = max(0.25 * atr_value, price * 0.005)
+    raw_levels = []
+    for label, level in (("1h", resistance_1h), ("4h", resistance_4h), ("1d", resistance_1d)):
+        if ok(level) and float(level) > price + min_clearance:
+            level = float(level)
+            raw_levels.append({
+                "level": level,
+                "target": level - buffer,
+                "timeframes": [label],
+                "source": f"RESISTANCE_{label.upper()}",
+            })
+
+    # A confirmed breakout can use a measured-move projection from the prior
+    # 48h range. This is only a candidate target; it is not manufactured when the
+    # breakout is unconfirmed or the projected level is already behind price.
+    if (breakout_state == "confirmed" and ok(support_1h) and ok(resistance_1h)
+            and float(resistance_1h) > float(support_1h) > 0):
+        range_height = float(resistance_1h) - float(support_1h)
+        projected_level = float(resistance_1h) + range_height
+        projected_target = projected_level - buffer
+        if projected_target > price + min_clearance:
+            raw_levels.append({
+                "level": projected_level,
+                "target": projected_target,
+                "timeframes": ["1h measured move"],
+                "source": "MEASURED_MOVE_1H_BREAKOUT",
+            })
+
+    raw_levels.sort(key=lambda item: item["target"])
+    # Merge nearly identical highs from multiple timeframes so one price area is
+    # not falsely presented as several independent targets.
+    clustered = []
+    cluster_tolerance = max(0.5 * atr_value, price * 0.005)
+    for item in raw_levels:
+        if clustered and abs(item["target"] - clustered[-1]["target"]) <= cluster_tolerance:
+            cluster = clustered[-1]
+            cluster["target"] = min(cluster["target"], item["target"])
+            cluster["level"] = min(cluster["level"], item["level"])
+            for timeframe in item["timeframes"]:
+                if timeframe not in cluster["timeframes"]:
+                    cluster["timeframes"].append(timeframe)
+            if item["source"] == "MEASURED_MOVE_1H_BREAKOUT":
+                cluster["source"] = item["source"]
+        else:
+            clustered.append(dict(item, timeframes=list(item["timeframes"])))
+
+    structural_targets = [
+        item for item in clustered
+        if item["target"] > price + min_clearance
+    ]
+    minimum_target = price * 1.20
+    qualified_targets = [item for item in structural_targets if item["target"] >= minimum_target]
+    extended_move = "extended_move" in flags
+    trend_supportive = trend_4h in {"bullish", "mixed"}
+    setup_ready = breakout_state in {"confirmed", "approaching", "retest_watch"}
+    target_eligible = bool(qualified_targets) and not extended_move and trend_supportive and setup_ready
+
+    # Never force a TP1 at exactly +20%. Use the first actual structural target
+    # at/above the minimum. If there is no such level, publish no TP1.
+    selected = qualified_targets if target_eligible else []
+    tp1 = selected[0] if selected else None
+    tp2 = selected[1] if len(selected) > 1 else None
+    tp3 = selected[2] if len(selected) > 2 and trend_4h == "bullish" and breakout_state == "confirmed" else None
+
+    def target_pct(item):
+        return round((item["target"] / price - 1.0) * 100.0, 2) if item else None
+
+    def target_r(item):
+        return round((item["target"] - price) / float(risk), 2) if item and ok(risk) and float(risk) > 0 else None
+
+    overhead = [{
+        "timeframe": " + ".join(item["timeframes"]),
+        "price": round(item["level"], 12),
+        "target_price": round(item["target"], 12),
+        "distance_pct": round((item["level"] / price - 1.0) * 100.0, 2),
+        "target_upside_pct": target_pct(item),
+        "source": item["source"],
+    } for item in structural_targets]
+    intermediate = [item for item in overhead if item["price"] < (tp1["level"] if tp1 else minimum_target)]
+    if extended_move:
         tp1_status = "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT"
+    elif not trend_supportive:
+        tp1_status = "TREND_NOT_SUPPORTIVE_FOR_PLUS_20"
+    elif not setup_ready:
+        tp1_status = "BREAKOUT_CONFIRMATION_REQUIRED"
+    elif not qualified_targets:
+        tp1_status = "NO_STRUCTURAL_TARGET_AT_OR_ABOVE_MINIMUM"
+    elif intermediate:
+        tp1_status = "STRUCTURE_TARGET_WITH_INTERMEDIATE_RESISTANCE"
+    else:
+        tp1_status = "STRUCTURE_TARGET_CONFIRMED"
+
+    def status_for(item, level_no):
+        if item is None:
+            return "NO_STRUCTURAL_EXTENSION"
+        return "MEASURED_MOVE_TARGET" if item["source"] == "MEASURED_MOVE_1H_BREAKOUT" else f"STRUCTURE_TARGET_{level_no}"
+
+    evidence_source = " + ".join(tp1["timeframes"]) if tp1 else "no qualifying structural level"
     return {
         "minimum_upside_target_pct": 20,
-        "tp1_reference": round(targets[20], 12) if tp1_eligible else None,
-        "tp1_upside_pct": 20.0 if tp1_eligible else None,
+        "tp1_reference": round(tp1["target"], 12) if tp1 else None,
+        "tp1_upside_pct": target_pct(tp1),
+        "tp1_r_multiple_gross": target_r(tp1),
         "tp1_status": tp1_status,
-        "tp1_r_multiple_gross": round((targets[20] - price) / risk, 2) if tp1_eligible and risk > 0 else None,
-        "tp1_evidence": "Spot upside scenario at +20%; eligibility depends on overhead resistance, breakout state and entry extension.",
-        "tp2_reference": round(targets[30], 12) if tp2_eligible else None,
-        "tp2_upside_pct": 30.0 if tp2_eligible else None,
-        "tp2_status": "CONDITIONAL_PLUS_30_SCENARIO" if tp2_eligible else "NOT_ISSUED_RESISTANCE_OR_BREAKOUT_CONFIRMATION",
-        "tp3_reference": round(targets[50], 12) if tp3_eligible else None,
-        "tp3_upside_pct": 50.0 if tp3_eligible else None,
-        "tp3_status": "SPECULATIVE_PLUS_50_EXTENSION" if tp3_eligible else "NOT_ISSUED_CONFIRMATION_OR_ROOM",
-        "tp100_reference": round(targets[100], 12) if tp3_eligible and trend_4h == "bullish" else None,
-        "tp100_status": "EXTREME_SCENARIO_ONLY" if tp3_eligible and trend_4h == "bullish" else "NOT_ISSUED",
-        "target_20_potential_eligible": bool(tp1_eligible),
-        "overhead_resistance_levels": [{"timeframe": tf, "price": round(level, 12),
-                                        "distance_pct": round((level / price - 1) * 100, 2)}
-                                       for level, tf in levels],
+        "tp1_source": tp1["source"] if tp1 else None,
+        "tp1_evidence": (
+            f"TP1 derives from {evidence_source}; targets are placed before resistance. "
+            f"{len(intermediate)} intermediate resistance level(s) are shown separately."
+            if tp1 else "No structurally supported target at or above +20%; TP1 intentionally omitted."
+        ),
+        "tp2_reference": round(tp2["target"], 12) if tp2 else None,
+        "tp2_upside_pct": target_pct(tp2),
+        "tp2_r_multiple_gross": target_r(tp2),
+        "tp2_status": status_for(tp2, 2),
+        "tp2_source": tp2["source"] if tp2 else None,
+        "tp3_reference": round(tp3["target"], 12) if tp3 else None,
+        "tp3_upside_pct": target_pct(tp3),
+        "tp3_r_multiple_gross": target_r(tp3),
+        "tp3_status": status_for(tp3, 3),
+        "tp3_source": tp3["source"] if tp3 else None,
+        "tp100_reference": None,
+        "tp100_status": "NOT_ISSUED_NO_VALIDATED_100_PERCENT_TARGET",
+        "target_20_potential_eligible": bool(target_eligible),
+        "overhead_resistance_levels": overhead,
+        "intermediate_resistance_levels": intermediate,
         "management_guidance": {
-            "tp1": "TP1 is the minimum +20% spot scenario, not a guaranteed return. Re-evaluate if structure deteriorates before target.",
-            "after_tp1": "TP2/TP3 are optional extensions only while breakout/support structure holds; protect gains if the structure fails.",
+            "tp1": "TP1 is the first supported structural target at or above +20%, not a fixed +20% price. No TP1 is issued if the market structure does not support that room.",
+            "after_tp1": "TP2/TP3 are later structural levels, not fixed percentage extensions; retain them only while breakout/support structure holds.",
             "invalidation": "If price closes below structural invalidation/support, the original setup is invalidated; do not keep targets unchanged.",
         },
-        "confidence_note": "Targets are price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
+        "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
     }
 
 def build_support_resistance_comment(price, support, resistance, trend_1h, trend_4h, room_pct, flags):
@@ -527,7 +641,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         blocking_flags.discard("limited_resistance_room")
     # Wide stop remains visible as risk context; do not silently veto a potential mover.
     blocked=any(a in flags for a in blocking_flags) or severe_quality or "invalid_structural_risk" in flags
-    tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags,breakout_state)
+    tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags,breakout_state,support_1h=support)
     eligible=(not blocked
               and tp_plan.get("target_20_potential_eligible", False)
               and breakout_state in {"approaching","confirmed","retest_watch"})
