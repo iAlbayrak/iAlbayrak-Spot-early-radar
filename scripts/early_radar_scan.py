@@ -16,6 +16,19 @@ RULES=json.loads((ROOT/"config/early_radar_rules.json").read_text(encoding="utf-
 REPORTS=ROOT/"reports"
 TFS=["1h","4h","1d"]
 
+# Tokenized equities can dominate MEXC's spot USDT universe but are outside
+# this crypto altcoin radar's scope.
+EQUITY_LINKED_BASES = {
+    "GOOGLON", "MSFTON", "PLTRON", "AAPLON", "METAON", "CRMON",
+    "AMZNON", "DISON", "CVXON", "GMEON", "ABNBON", "METAX",
+    "TSLAON", "NVDAON", "NFLXON", "MSTRON", "COINON", "HOODON",
+    "ORCLON", "AVGOON", "INTCON", "JPMON", "VON", "MAON",
+}
+
+def is_equity_linked_symbol(symbol):
+    return str(symbol or "").split("/")[0].upper() in EQUITY_LINKED_BASES
+
+
 def ok(x):
     try: return x is not None and math.isfinite(float(x))
     except (TypeError,ValueError): return False
@@ -664,7 +677,9 @@ def main():
                             if len(frame)>bars:
                                 regimes[s][tf][f"return_{label}_pct"]=round((float(frame.iloc[-1].close)/float(frame.iloc[-1-bars].close)-1)*100,4)
                 except Exception as e: regimes[s][tf]={"state":"unknown","error":str(e)}; errors.append({"symbol":s,"timeframe":tf,"error":str(e)})
-        selected=[r for r in rows if r.get("symbol") in markets and r.get("symbol") in tickers and r.get("symbol") not in ("BTC/USDT","ETH/USDT")][:int(RULES["max_symbols"])]
+        selected=[r for r in rows if r.get("symbol") in markets and r.get("symbol") in tickers
+                  and r.get("symbol") not in ("BTC/USDT","ETH/USDT")
+                  and not is_equity_linked_symbol(r.get("symbol"))][:int(RULES["max_symbols"])]
         for i,row in enumerate(selected,1):
             s=row["symbol"]
             try:
