@@ -1,17 +1,17 @@
 {
-  "updated_at_utc": "2026-10-13T20:49:34.523193+00:00",
-  "last_scan_at_utc": "2026-10-13T20:49:29.970739+00:00",
+  "updated_at_utc": "2026-10-13T21:32:27.192878+00:00",
+  "last_scan_at_utc": "2026-10-13T21:32:22.581954+00:00",
   "symbols": {
     "FIL/USDT": {
       "score": 34,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-13T20:49:34.523193+00:00",
       "last_alert_utc": "2026-10-13T20:36:26.462156+00:00"
     },
     "AERO/USDT": {
       "score": 34,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-13T20:49:34.523193+00:00",
       "last_alert_utc": "2026-10-13T20:36:26.462156+00:00"
@@ -25,21 +25,21 @@
     },
     "ARX/USDT": {
       "score": 34,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-13T20:49:34.523193+00:00",
       "last_alert_utc": "2026-10-13T20:36:26.462156+00:00"
     },
     "ICP/USDT": {
       "score": 34,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-13T20:49:34.523193+00:00",
       "last_alert_utc": "2026-10-13T20:49:34.523193+00:00"
     },
     "AAVE/USDT": {
       "score": 34,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-13T20:49:34.523193+00:00",
       "last_alert_utc": "2026-10-13T20:49:34.523193+00:00"
@@ -53,14 +53,14 @@
     },
     "HBAR/USDT": {
       "score": 34,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-13T20:49:34.523193+00:00",
       "last_alert_utc": "2026-10-13T20:49:34.523193+00:00"
     },
     "RED/USDT": {
       "score": 38,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-13T20:49:34.523193+00:00",
       "last_alert_utc": "2026-10-13T15:43:39.691607+00:00"
