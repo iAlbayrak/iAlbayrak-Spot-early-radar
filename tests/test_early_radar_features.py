@@ -92,30 +92,58 @@ def test_setup_potential_is_separate_from_market_regime_and_high_risk_quality_is
     assert '"risk_score_heuristic_0_100":risk_score' in source
 
 
-def test_prior_resistance_is_reported_not_a_hard_plus_20_veto():
+def test_tp_targets_are_structural_and_keep_twenty_percent_as_a_floor():
+    plan = MODULE.build_tp_plan(
+        price=100.0, atr=2.0, risk=4.0,
+        resistance_1h=106.0, resistance_4h=112.0, resistance_1d=125.0,
+        trend_4h="bullish", flags=[], breakout_state="confirmed"
+    )
+    # TP1 is placed just before the actual daily resistance, not forced to 120.
+    assert plan["tp1_reference"] == 124.5
+    assert plan["tp1_upside_pct"] == 24.5
+    assert plan["target_20_potential_eligible"] is True
+    assert plan["overhead_resistance_levels"]
+    assert len(plan["intermediate_resistance_levels"]) == 2
+    assert "not a fixed +20% price" in plan["management_guidance"]["tp1"]
+
+
+def test_no_structural_target_means_no_forced_tp1():
     plan = MODULE.build_tp_plan(
         price=100.0, atr=2.0, risk=4.0,
         resistance_1h=106.0, resistance_4h=112.0, resistance_1d=115.0,
-        trend_4h="bullish", flags=[], breakout_state="not_ready"
+        trend_4h="bullish", flags=[], breakout_state="confirmed"
     )
-    assert plan["tp1_reference"] == 120.0
-    assert plan["target_20_potential_eligible"] is True
-    assert plan["overhead_resistance_levels"]
-    assert "not a guaranteed return" in plan["management_guidance"]["tp1"]
+    assert plan["tp1_reference"] is None
+    assert plan["tp1_upside_pct"] is None
+    assert plan["target_20_potential_eligible"] is False
+    assert plan["tp1_status"] == "NO_STRUCTURAL_TARGET_AT_OR_ABOVE_MINIMUM"
 
 
-def test_tp2_tp3_are_conditional_plus_30_plus_50_scenarios():
+def test_tp2_tp3_use_later_structural_levels_not_fixed_thirty_fifty_percent():
     plan = MODULE.build_tp_plan(
         price=100.0, atr=1.0, risk=4.0,
         resistance_1h=130.0, resistance_4h=150.0, resistance_1d=180.0,
         trend_4h="bullish", flags=[], breakout_state="confirmed"
     )
-    assert plan["tp2_reference"] == 130.0
-    assert plan["tp2_upside_pct"] == 30.0
-    assert plan["tp3_reference"] == 150.0
-    assert plan["tp3_upside_pct"] == 50.0
-    assert plan["tp100_reference"] == 200.0
+    assert plan["tp1_reference"] == 129.75
+    assert plan["tp1_upside_pct"] == 29.75
+    assert plan["tp2_reference"] == 149.75
+    assert plan["tp2_upside_pct"] == 49.75
+    assert plan["tp3_reference"] == 179.75
+    assert plan["tp3_upside_pct"] == 79.75
+    assert plan["tp100_reference"] is None
     assert "not calibrated probabilities" in plan["confidence_note"]
+
+
+def test_confirmed_breakout_can_use_a_measured_move_when_resistance_is_overheadless():
+    plan = MODULE.build_tp_plan(
+        price=111.0, atr=1.0, risk=5.0,
+        resistance_1h=110.0, resistance_4h=None, resistance_1d=None,
+        trend_4h="bullish", flags=[], breakout_state="confirmed", support_1h=80.0
+    )
+    assert plan["tp1_reference"] == 139.75
+    assert plan["tp1_source"] == "MEASURED_MOVE_1H_BREAKOUT"
+    assert plan["target_20_potential_eligible"] is True
 
 
 def test_breakout_classifier_distinguishes_approaching_confirmed_and_retest():
