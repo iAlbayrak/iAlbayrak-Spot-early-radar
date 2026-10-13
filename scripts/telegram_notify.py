@@ -201,7 +201,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     else:
         text(55, 416, f"ARAŞTIRMA SIRASI: %{float(row.get('research_rank_percentile') or 0):.1f}", 36, GREEN, True)
     text(480, 430, reason.upper(), 23, AMBER, True)
-    text(55, 458, "Puan olasılık değildir · TP1 senaryosu en az +20%", 20, AMBER, True)
+    text(55, 458, "TP1 yapısal hedef · +20% taban, sabit hedef değil", 20, AMBER, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
     text(55, 484, f"{breakout_label} · mesafe: {pct(row.get('breakout_distance_to_resistance_pct'))}", 19, GREEN if row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
     main_score = row.get("score")
@@ -254,6 +254,16 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         text(190, y+5, (fmt(value) + (f" ({(float(value)/float(price)-1)*100:+.1f}%)" if value is not None and isinstance(price, (int, float)) and price > 0 else "")), 22, WHITE if value is not None else MUTED, True)
         status = target_status[i]
         status_text = {
+            "STRUCTURE_TARGET_CONFIRMED": "Yapısal direnç hedefi",
+            "STRUCTURE_TARGET_WITH_INTERMEDIATE_RESISTANCE": "Ara direnç var; aşılması gerekli",
+            "STRUCTURE_TARGET_2": "Sonraki yapısal seviye",
+            "STRUCTURE_TARGET_3": "İleri yapısal seviye",
+            "MEASURED_MOVE_TARGET": "Kırılım ölçülü hareket hedefi",
+            "NO_STRUCTURAL_TARGET_AT_OR_ABOVE_MINIMUM": "Yapı +20% hedefini desteklemiyor",
+            "NO_STRUCTURAL_EXTENSION": "Desteklenen ek hedef yok",
+            "TREND_NOT_SUPPORTIVE_FOR_PLUS_20": "4S trendi hedefi desteklemiyor",
+            "BREAKOUT_CONFIRMATION_REQUIRED": "Kırılım teyidi gerekli",
+            "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT": "Giriş uzamış; yeniden değerlendir",
             "STRUCTURE_BASED_NEAR_RESISTANCE": "Direnç bazlı",
             "ATR_RISK_BASED_PROVISIONAL": "Geçici 1R referansı",
             "CONDITIONAL_EXTENSION_NOT_BASE_CASE": "Koşullu hedef",
@@ -265,7 +275,6 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
             "SCENARIO_PLUS_20_ROOM_TO_REVIEW_AGAINST_RESISTANCE": "+20% senaryosu; direnç kontrolü",
             "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE": "+20% önünde direnç",
             "PLUS_20_SCENARIO_BLOCKED_BY_RESISTANCE_OR_UNKNOWN_DAILY_CONTEXT": "+20% direnç/veri yetersiz",
-            "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT": "Giriş uzamış; yeniden değerlendir",
             "CONDITIONAL_PLUS_30_SCENARIO": "Koşullu +30% senaryosu",
             "SPECULATIVE_PLUS_50_EXTENSION": "Spekülatif +50% uzatma",
             "NOT_ISSUED_RESISTANCE_OR_BREAKOUT_CONFIRMATION": "Direnç/kırılım teyidi yetersiz",
