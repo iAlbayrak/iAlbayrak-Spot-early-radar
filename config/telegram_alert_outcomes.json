@@ -146,7 +146,49 @@
       },
       "tradability_label": "CAUTION",
       "outcomes": {}
+    },
+    {
+      "alert_id": "VR/USDT|2026-10-13T18:30:15.514876+00:00",
+      "symbol": "VR/USDT",
+      "alerted_at_utc": "2026-10-13T18:30:15.514876+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 0.001496,
+      "phase": "TRIGGER_NEAR",
+      "breakout_state": "approaching",
+      "top10_rank": 1,
+      "research_rank_percentile": 85.4,
+      "early_watch_score": 31,
+      "score_components": {
+        "structure": 9,
+        "volume_price": 10,
+        "entry_room": 5,
+        "early_setup": 0,
+        "btc_eth_regime": 0
+      },
+      "tradability_label": "CAUTION",
+      "outcomes": {}
+    },
+    {
+      "alert_id": "BICO/USDT|2026-10-13T18:30:15.514876+00:00",
+      "symbol": "BICO/USDT",
+      "alerted_at_utc": "2026-10-13T18:30:15.514876+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 0.01742,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "top10_rank": null,
+      "research_rank_percentile": 57.9,
+      "early_watch_score": 30,
+      "score_components": {
+        "structure": 0,
+        "volume_price": 0,
+        "entry_room": 0,
+        "early_setup": 0,
+        "btc_eth_regime": 0
+      },
+      "tradability_label": "CAUTION",
+      "outcomes": {}
     }
   ],
-  "updated_at_utc": "2026-10-13T17:24:05.830635+00:00"
+  "updated_at_utc": "2026-10-13T18:30:15.325545+00:00"
 }

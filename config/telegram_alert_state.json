@@ -1,10 +1,31 @@
 {
-  "updated_at_utc": "2026-10-13T17:24:06.031403+00:00",
-  "last_scan_at_utc": "2026-10-13T17:24:02.825657+00:00",
+  "updated_at_utc": "2026-10-13T18:30:15.514876+00:00",
+  "last_scan_at_utc": "2026-10-13T18:30:12.486898+00:00",
   "symbols": {
+    "VR/USDT": {
+      "score": 31,
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-10-13T18:30:15.514876+00:00",
+      "last_alert_utc": "2026-10-13T18:30:15.514876+00:00"
+    },
+    "RED/USDT": {
+      "score": 33,
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-10-13T18:30:15.514876+00:00",
+      "last_alert_utc": "2026-10-13T15:43:39.691607+00:00"
+    },
+    "BICO/USDT": {
+      "score": 30,
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-10-13T18:30:15.514876+00:00",
+      "last_alert_utc": "2026-10-13T18:30:15.514876+00:00"
+    },
     "DEP/USDT": {
       "score": 72,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-13T17:24:06.031403+00:00",
       "last_alert_utc": "2026-10-13T17:24:06.031403+00:00"
@@ -67,13 +88,6 @@
     },
     "USD/USDT": {
       "score": 31,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-13T15:43:39.691607+00:00",
-      "last_alert_utc": "2026-10-13T15:43:39.691607+00:00"
-    },
-    "RED/USDT": {
-      "score": 33,
       "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-13T15:43:39.691607+00:00",
