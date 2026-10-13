@@ -23,7 +23,9 @@ The live radar uses structural/data-quality gates and requires a plausible +20% 
 - TP1 is the +20% scenario from the last closed price. If detected higher-timeframe resistance materially blocks that path or the entry is already extended, the scanner does not treat it as a qualified +20% candidate.
 - TP2 (+30%) and TP3 (+50%) are conditional extensions and are shown only when breakout/structure conditions support them. +100% is an extreme scenario, not a forecast.
 - Legacy raw score fields are retained for diagnostics only and do not gate confirmed alerts or appear as probability-like Telegram scores. The equal-weight percentile rank is for within-scan ordering only, not a probability.
-- Telegram sends only fully confirmed, in-range entry candidates that pass the +20% scenario, structural stop and tradability checks. Early accumulation and trigger-near phases remain research-only.
+- Telegram sends two clearly separated alert types: (1) confirmed, in-range entry candidates that pass the +20% scenario, structural stop and tradability checks; and (2) early-watch research cards when accumulation/compression or trigger-near evidence meets the early-watch threshold and liquidity/stop checks. Early-watch cards are research alerts, not buy instructions.
+- Tokenized equity symbols are excluded from the crypto ranking/alert universe so stock-linked tickers do not crowd out altcoin candidates.
+- Short-history listings are reported as skipped data coverage, not runtime errors. Actual exceptions are tracked separately.
 - No market-cap rank bonus/penalty is applied.
 
 ## Technical analysis coverage
