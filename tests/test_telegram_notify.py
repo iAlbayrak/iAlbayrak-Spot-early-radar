@@ -1,0 +1,96 @@
+import importlib.util
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "telegram_notify", ROOT / "scripts" / "telegram_notify.py"
+)
+NOTIFIER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(NOTIFIER)
+
+
+def confirmed(symbol="BTC/USDT", **overrides):
+    row = {
+        "symbol": symbol,
+        "target_20_potential_eligible": True,
+        "breakout_state": "confirmed",
+        "setup_tier": "B",
+        "quality_class": "watchlist",
+        "spread_pct": 0.08,
+        "structural_risk_pct": 4.0,
+        "price_last_closed_1h": 10.0,
+        "entry_reference_low": 9.8,
+        "entry_reference_high": 10.2,
+        "structural_invalidation_reference": 9.0,
+        "take_profit_plan": {"tp1_reference": 12.0},
+        "research_rank_percentile": 82.5,
+        "top10_rank": 3,
+    }
+    row.update(overrides)
+    return row
+
+
+def early_watch(symbol="PROPS/USDT", **overrides):
+    row = {
+        "symbol": symbol,
+        "early_watch_candidate": True,
+        "early_watch_score": 33,
+        "alert_phase": "ACCUMULATION_COMPRESSION_WATCH",
+        "quality_class": "watchlist",
+        "spread_pct": 0.1,
+        "structural_risk_pct": 3.0,
+        "price_last_closed_1h": 10.0,
+        "entry_reference_low": 9.8,
+        "entry_reference_high": 10.2,
+        "structural_invalidation_reference": 9.0,
+        "research_rank_percentile": 71.0,
+    }
+    row.update(overrides)
+    return row
+
+
+def test_confirmed_alert_does_not_require_liquidity_ok_exact_class_or_top10_rank():
+    report = {"candidates": [confirmed(top10_rank=None)], "all_results": []}
+    selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
+    assert selected["BTC/USDT"]["_alert_kind"] == "CONFIRMED_ENTRY_SETUP"
+
+
+def test_early_watch_candidate_can_alert_without_breakout_confirmation():
+    report = {"candidates": [], "all_results": [early_watch()]}
+    selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
+    assert selected["PROPS/USDT"]["_alert_kind"] == "EARLY_WATCH"
+
+
+def test_equity_linked_symbols_are_not_sent_as_altcoin_alerts():
+    report = {
+        "candidates": [confirmed("GOOGLON/USDT")],
+        "all_results": [early_watch("ABNBON/USDT")],
+    }
+    assert NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30}) == {}
+
+
+def test_early_watch_still_respects_spread_stop_and_entry_location_gates():
+    report = {
+        "candidates": [],
+        "all_results": [
+            early_watch("WIDE/USDT", spread_pct=0.8),
+            early_watch("RISK/USDT", structural_risk_pct=13.0),
+            early_watch("CHASE/USDT", price_last_closed_1h=11.0),
+            early_watch("SAFE/USDT"),
+        ],
+    }
+    selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
+    assert list(selected) == ["SAFE/USDT"]
+
+
+def test_alert_tracking_uses_actual_rank_percentile_or_early_score_not_top10_rank():
+    assert NOTIFIER.alert_tracking_score({
+        "_alert_kind": "CONFIRMED_ENTRY_SETUP",
+        "top10_rank": 2,
+        "research_rank_percentile": 84.6,
+    }) == 85
+    assert NOTIFIER.alert_tracking_score({
+        "_alert_kind": "EARLY_WATCH",
+        "top10_rank": None,
+        "early_watch_score": 36,
+    }) == 36
