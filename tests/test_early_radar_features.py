@@ -135,6 +135,17 @@ def test_tp2_tp3_use_later_structural_levels_not_fixed_thirty_fifty_percent():
     assert "not calibrated probabilities" in plan["confidence_note"]
 
 
+def test_extended_entry_does_not_receive_a_fresh_tp1_target():
+    plan = MODULE.build_tp_plan(
+        price=100.0, atr=1.0, risk=5.0,
+        resistance_1h=125.0, resistance_4h=140.0, resistance_1d=160.0,
+        trend_4h="bullish", flags=["extended_move"], breakout_state="confirmed"
+    )
+    assert plan["tp1_reference"] is None
+    assert plan["target_20_potential_eligible"] is False
+    assert plan["tp1_status"] == "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT"
+
+
 def test_confirmed_breakout_can_use_a_measured_move_when_resistance_is_overheadless():
     plan = MODULE.build_tp_plan(
         price=111.0, atr=1.0, risk=5.0,
