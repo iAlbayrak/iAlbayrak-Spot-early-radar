@@ -67,7 +67,8 @@ def features(d):
 
 def calculate_score(structure, volume, entry, regime_score):
     """Normalize bounded setup points; bearish benchmark context may subtract points."""
-    return round(max(0, min(100, (structure + volume + entry + regime_score) / 95 * 100)), 1)
+    # Direct inputs top out at 14 structure + 12 volume/price + 5 entry + 10 regime = 41.
+    return round(max(0, min(100, (structure + volume + entry + regime_score) / 41 * 100)), 1)
 
 
 def technical_pattern_assessment(frame):
@@ -580,7 +581,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
         "direct_score_inputs":{"structure":structure,"volume_price":volume,"entry_room":entry,"btc_eth_regime":regime_score},
-        "normalization_denominator":95,
+        "normalization_denominator":41,
         "technical_pattern_points_reported_only":patterns.get("points",0),
         "libra_points_reported_only":libra.get("libra_points",0),
         "direct_score_excludes":["Fibonacci proximity","Parabolic SAR state","candlestick patterns","head-and-shoulders pattern points","Libra pattern points","OBV flow points","range compression points","breakout readiness points"],
@@ -737,7 +738,7 @@ def main():
       "trading_enabled":False,
       "telegram_enabled":bool(SETTINGS.get("telegram_enabled",False)),
       "telegram_status_note":"Enabled by settings; GitHub Actions secrets and actual delivery are checked by scripts/telegram_notify.py.",
-      "scoring_note":"Spot-only research score, not a calibrated probability. Main candidate gate is initially 70/100 and requires breakout readiness plus a plausible +20% target scenario. Score includes BTC/ETH context; potential_score_excluding_market_regime isolates setup points; risk_score_heuristic_0_100 is a penalty index where higher means more risk. Market-cap rank has no direct score bonus or penalty. Technical layer includes trend/EMA/RSI/ATR, volume and relative strength, OBV-style flow proxy, compression, breakout/retest, Fibonacci, Parabolic SAR, basic candles and heuristic head-and-shoulders patterns. Verified news, fundamentals, tokenomics/unlocks, holder concentration and news/fundamentals remain unintegrated; Libra-like pattern detection is heuristic and requires chart-labelled validation. TP1 +20%, TP2 +30%, TP3 +50% are conditional scenarios, not promises. Historical point-in-time calibration of this exact combined score is still required before interpreting 70/80/90 bands as hit-rate differences.",
+      "scoring_note":"Spot-only research score, not a calibrated probability. The main score normalizes its direct inputs against 41 maximum points and is diagnostic, not a hard live-alert gate. Live confirmed alerts use breakout, in-range entry, +20% scenario, structural-stop and tradability checks; early-watch alerts use a separate 0–44 score and risk gates. Score includes BTC/ETH context; potential_score_excluding_market_regime isolates setup points; risk_score_heuristic_0_100 is a penalty index where higher means more risk. Market-cap rank has no direct score bonus or penalty. Technical layer includes trend/EMA/RSI/ATR, volume and relative strength, OBV-style flow proxy, compression, breakout/retest, Fibonacci, Parabolic SAR, basic candles and heuristic head-and-shoulders patterns. Verified news, fundamentals, tokenomics/unlocks, holder concentration and news/fundamentals remain unintegrated; Libra-like pattern detection is heuristic and requires chart-labelled validation. TP1 +20%, TP2 +30%, TP3 +50% are conditional scenarios, not promises. Historical point-in-time calibration of this exact combined score is still required before interpreting score bands as hit-rate differences.",
       "candidates":[r for r in results if r["status"]=="watch_candidate"],"all_results":results}
     (REPORTS/"early_radar_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     eligible_results=[r for r in results if r["status"]=="watch_candidate"]
