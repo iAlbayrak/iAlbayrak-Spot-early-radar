@@ -1,0 +1,67 @@
+{
+  "alerts": [
+    {
+      "alert_id": "RDDTON/USDT|2026-10-13T15:43:39.691607+00:00",
+      "symbol": "RDDTON/USDT",
+      "alerted_at_utc": "2026-10-13T15:43:39.691607+00:00",
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "entry_reference_price": 162.57,
+      "phase": "CONFIRMED_BREAKOUT",
+      "breakout_state": "confirmed",
+      "top10_rank": 3,
+      "research_rank_percentile": 79.2,
+      "early_watch_score": 16,
+      "score_components": {
+        "structure": 5,
+        "volume_price": 7,
+        "entry_room": 0,
+        "early_setup": 0,
+        "btc_eth_regime": 3
+      },
+      "tradability_label": "CAUTION",
+      "outcomes": {}
+    },
+    {
+      "alert_id": "RED/USDT|2026-10-13T15:43:39.691607+00:00",
+      "symbol": "RED/USDT",
+      "alerted_at_utc": "2026-10-13T15:43:39.691607+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 0.15249,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "top10_rank": null,
+      "research_rank_percentile": 66.5,
+      "early_watch_score": 33,
+      "score_components": {
+        "structure": 0,
+        "volume_price": 0,
+        "entry_room": 5,
+        "early_setup": 0,
+        "btc_eth_regime": 3
+      },
+      "tradability_label": "CAUTION",
+      "outcomes": {}
+    },
+    {
+      "alert_id": "USD/USDT|2026-10-13T15:43:39.691607+00:00",
+      "symbol": "USD/USDT",
+      "alerted_at_utc": "2026-10-13T15:43:39.691607+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 1.0013,
+      "phase": "TRIGGER_NEAR",
+      "breakout_state": "approaching",
+      "top10_rank": null,
+      "research_rank_percentile": 71.5,
+      "early_watch_score": 31,
+      "score_components": {
+        "structure": 9,
+        "volume_price": 0,
+        "entry_room": 5,
+        "early_setup": 0,
+        "btc_eth_regime": 3
+      },
+      "tradability_label": "CAUTION",
+      "outcomes": {}
+    }
+  ]
+}
