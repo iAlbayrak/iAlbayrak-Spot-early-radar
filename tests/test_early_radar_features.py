@@ -345,3 +345,18 @@ def test_score_model_audit_separates_direct_score_inputs_from_reported_pattern_e
     # Reported pattern evidence remains visible but is not silently added to the main score.
     assert 'entry+early_setup_points,regime_score' in source
     assert 'early_setup_points = 0' in source
+
+
+
+def test_tokenized_equities_are_excluded_from_crypto_scan_universe():
+    assert MODULE.is_equity_linked_symbol("GOOGLON/USDT")
+    assert MODULE.is_equity_linked_symbol("MSFTON/USDT")
+    assert not MODULE.is_equity_linked_symbol("NEON/USDT")
+    assert not MODULE.is_equity_linked_symbol("BTC/USDT")
+
+
+def test_insufficient_history_is_diagnostic_not_counted_as_runtime_error():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert 'skipped_insufficient_history.append({"symbol":s' in source
+    assert '"skipped_insufficient_history_count":len(skipped_insufficient_history)' in source
+    assert 'print(f"ERROR_COUNT={len(errors)}")' in source
