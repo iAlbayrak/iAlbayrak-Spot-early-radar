@@ -432,7 +432,8 @@ def main() -> int:
         current[symbol] = {
             "score": score, "active": True, "alert_kind": row.get("_alert_kind"),
             "last_seen_utc": now.isoformat(),
-            "last_alert_utc": now.isoformat() if send_now else old.get("last_alert_utc"),
+            # Update last_alert_utc only after Telegram confirms successful delivery.
+            "last_alert_utc": old.get("last_alert_utc"),
         }
 
     for symbol, old in previous.items():
@@ -450,6 +451,7 @@ def main() -> int:
         return kind_priority, score_value
     ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:3]
     persisted_symbols = dict(previous)
+    delivered_symbols = set()
     for row, reason in ranked_alerts:
         symbol = str(row.get("symbol", ""))
         if row.get("_alert_kind") == "EARLY_WATCH":
@@ -463,6 +465,8 @@ def main() -> int:
             delivery_failed = True
             break
         sent += 1
+        delivered_symbols.add(symbol)
+        current[symbol]["last_alert_utc"] = now.isoformat()
         outcome_data = json.loads(OUTCOME_PATH.read_text(encoding="utf-8")) if OUTCOME_PATH.exists() else {"alerts": []}
         outcome_data.setdefault("alerts", []).append({"alert_id": f"{symbol}|{now.isoformat()}", "symbol": symbol, "alerted_at_utc": now.isoformat(), "alert_kind": row.get("_alert_kind"), "entry_reference_price": row.get("price_last_closed_1h"), "phase": row.get("alert_phase"), "breakout_state": row.get("breakout_state"), "top10_rank": row.get("top10_rank"), "research_rank_percentile": row.get("research_rank_percentile"), "early_watch_score": row.get("early_watch_score"), "score_components": row.get("score_components", {}), "tradability_label": row.get("tradability_label"), "outcomes": {}})
         OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -472,6 +476,13 @@ def main() -> int:
             "updated_at_utc": now.isoformat(), "last_scan_at_utc": report.get("generated_at_utc"),
             "symbols": persisted_symbols
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # Candidates omitted by the per-scan delivery cap must remain retryable next scan.
+    for row, _reason in alerts:
+        symbol = str(row.get("symbol", ""))
+        if symbol not in delivered_symbols and symbol in current:
+            current[symbol]["active"] = False
+            current[symbol]["last_alert_utc"] = previous.get(symbol, {}).get("last_alert_utc")
+
     print(f"TELEGRAM_ALERTS_SENT={sent}")
     print(f"TELEGRAM_ACTIONABLE_CANDIDATES={len(alert_rows)}")
     print(f"TELEGRAM_CONFIRMED_CANDIDATES={confirmed_count}")
