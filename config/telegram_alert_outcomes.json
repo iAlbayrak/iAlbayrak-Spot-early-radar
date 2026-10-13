@@ -188,7 +188,49 @@
       },
       "tradability_label": "CAUTION",
       "outcomes": {}
+    },
+    {
+      "alert_id": "SUSHI/USDT|2026-10-13T19:36:41.857065+00:00",
+      "symbol": "SUSHI/USDT",
+      "alerted_at_utc": "2026-10-13T19:36:41.857065+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 0.2382,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "top10_rank": null,
+      "research_rank_percentile": 68.5,
+      "early_watch_score": 34,
+      "score_components": {
+        "structure": 0,
+        "volume_price": 10,
+        "entry_room": 0,
+        "early_setup": 0,
+        "btc_eth_regime": 0
+      },
+      "tradability_label": "CAUTION",
+      "outcomes": {}
+    },
+    {
+      "alert_id": "ZYLO/USDT|2026-10-13T19:36:41.857065+00:00",
+      "symbol": "ZYLO/USDT",
+      "alerted_at_utc": "2026-10-13T19:36:41.857065+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 0.02335,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "top10_rank": null,
+      "research_rank_percentile": 60.2,
+      "early_watch_score": 31,
+      "score_components": {
+        "structure": 0,
+        "volume_price": 0,
+        "entry_room": 0,
+        "early_setup": 0,
+        "btc_eth_regime": 0
+      },
+      "tradability_label": "CAUTION",
+      "outcomes": {}
     }
   ],
-  "updated_at_utc": "2026-10-13T18:30:15.325545+00:00"
+  "updated_at_utc": "2026-10-13T19:36:41.626108+00:00"
 }
