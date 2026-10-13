@@ -641,7 +641,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         blocking_flags.discard("limited_resistance_room")
     # Wide stop remains visible as risk context; do not silently veto a potential mover.
     blocked=any(a in flags for a in blocking_flags) or severe_quality or "invalid_structural_risk" in flags
-    tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],flags,breakout_state,support_1h=support)
+    tp_flags=list(flags)
+    if ret4 >= 15 or (ok(vr) and vr >= 3 and ret1 > 0):
+        if "extended_move" not in tp_flags: tp_flags.append("extended_move")
+    tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],tp_flags,breakout_state,support_1h=support)
     eligible=(not blocked
               and tp_plan.get("target_20_potential_eligible", False)
               and breakout_state in {"approaching","confirmed","retest_watch"})
