@@ -51,7 +51,7 @@
     "Spot-only discovery objective: candidates must have a plausible +20% minimum upside scenario from current price; this is a scenario gate, not a return guarantee.",
     "Market-cap rank is not a direct score bonus or penalty. Score is based on point-in-time technical structure, breakout readiness, entry quality, volume, relative strength and risk.",
     "Breakout states are computed only from closed 1h candles: approaching, confirmed, retest_watch, not_ready or unknown. Alerts require breakout readiness plus a plausible +20% scenario.",
-    "Main candidate threshold is initially 70/100, not a calibrated probability. Score bands must be evaluated against historical target-hit rates and adverse excursions before interpreting 80/90 as more likely to succeed.",
+    "candidate_min_score is retained for research/backtest configuration but is not a hard live-alert gate. The main score normalizes direct inputs against 41 maximum points and is diagnostic, not a calibrated probability. Live alerts use explicit structure, breakout, entry-location, +20% scenario and tradability checks; early-watch alerts use the separate 0-44 score plus risk gates.",
     "TP1 starts at +20% from the last closed price. TP2 (+30%) and TP3 (+50%) are only displayed when breakout confirmation and overhead-resistance context support the scenario; +100% is an extreme scenario only.",
     "Technical indicators such as candles, chart patterns, Fibonacci, Parabolic SAR and any named third-party indicator are not all currently implemented. Do not claim an engine is integrated until code and tests verify it.",
     "Verified news, fundamentals, token supply/unlocks, holder concentration and exchange-flow coverage remain unintegrated and must be reported as unknown rather than silently assumed positive.",
@@ -62,7 +62,7 @@
     "Universe widened to up to 500 highest-volume eligible USDT spot pairs; coverage is still exchange-specific and limited by the quality-screen source.",
     "A top-ten potential ranking is emitted even when no candidate clears stricter gates; ranking scores are not calibrated probabilities.",
     "Early-watch threshold is 30/44 to reduce random-series false triggers; not a calibrated probability.",
-    "Telegram is confirmed-entry only; accumulation and trigger-near are research phases, not entry alerts.",
+    "Telegram sends confirmed-entry cards and clearly labelled early-watch research cards; early-watch is not a buy instruction.",
     "Ranking uses equal-weight mean of six within-scan component percentiles, not a probability.",
     "ALREADY_MOVING has phase precedence; extended moves cannot be labelled accumulation.",
     "Liquidity/spread/structural-stop quality is reported separately; unknown quality is not treated as positive."
