@@ -24,7 +24,7 @@ If the secrets are absent, ordinary scanning still runs but Telegram sends are s
 ## 4. Live behavior
 
 - Scheduled scan: once an hour at minute 7 UTC, after the previous 1h candle should have closed.
-- Telegram sends two distinct card types: confirmed entry candidates (closed-candle breakout, current entry range, +20% scenario, acceptable spread and structural stop) and early-watch research alerts (accumulation/compression or trigger-near, score at least 30/44, acceptable spread/stop and current price still in the reference range).
+- Both confirmed-entry and early-watch cards require an actual structural TP1 at least +20% above the last closed price, in addition to their setup-specific checks. If TP1 is missing, the 4h trend does not support the target, or resistance room is insufficient, the symbol is not sent to Telegram.
 - Early-watch cards are not buy instructions and do not claim a breakout is confirmed. Already-moving/chase-risk setups are not sent as early-watch alerts.
 - At most three new/meaningfully upgraded cards are sent per scan. Confirmed-entry cards have priority; early-watch cards follow by raw early-watch score. Unchanged observations are deduplicated.
 - Alert state tracks the actual research-rank percentile for confirmed entries and the 0–44 early-watch score for early-watch cards; neither is a calibrated probability.
