@@ -363,3 +363,10 @@ def test_insufficient_history_is_diagnostic_not_counted_as_runtime_error():
     assert 'skipped_insufficient_history.append({"symbol":s' in source
     assert '"skipped_insufficient_history_count":len(skipped_insufficient_history)' in source
     assert 'print(f"ERROR_COUNT={len(errors)}")' in source
+
+
+
+def test_main_score_uses_actual_maximum_direct_input_points():
+    assert MODULE.calculate_score(14, 12, 5, 10) == 100
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert '"normalization_denominator":41' in source
