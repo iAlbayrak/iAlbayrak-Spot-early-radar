@@ -44,6 +44,8 @@ def early_watch(symbol="PROPS/USDT", **overrides):
         "entry_reference_high": 10.2,
         "structural_invalidation_reference": 9.0,
         "research_rank_percentile": 71.0,
+        "target_20_potential_eligible": True,
+        "take_profit_plan": {"tp1_reference": 12.1, "tp1_upside_pct": 21.0, "tp1_status": "STRUCTURE_TARGET_CONFIRMED"},
     }
     row.update(overrides)
     return row
@@ -59,6 +61,21 @@ def test_early_watch_candidate_can_alert_without_breakout_confirmation():
     report = {"candidates": [], "all_results": [early_watch()]}
     selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
     assert selected["PROPS/USDT"]["_alert_kind"] == "EARLY_WATCH"
+
+
+def test_early_watch_without_structural_plus_20_target_is_not_sent():
+    report = {
+        "candidates": [],
+        "all_results": [
+            early_watch("NO_TOP/USDT", target_20_potential_eligible=False,
+                        take_profit_plan={"tp1_reference": None, "tp1_status": "TREND_NOT_SUPPORTIVE_FOR_PLUS_20"}),
+            early_watch("TOO_CLOSE/USDT", take_profit_plan={"tp1_reference": 10.8, "tp1_upside_pct": 8.0,
+                                                             "tp1_status": "STRUCTURE_TARGET_CONFIRMED"}),
+            early_watch("GOOD/USDT"),
+        ],
+    }
+    selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
+    assert list(selected) == ["GOOD/USDT"]
 
 
 def test_equity_linked_symbols_are_not_sent_as_altcoin_alerts():
