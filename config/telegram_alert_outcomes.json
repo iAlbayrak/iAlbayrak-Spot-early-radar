@@ -293,7 +293,70 @@
       },
       "tradability_label": "CAUTION",
       "outcomes": {}
+    },
+    {
+      "alert_id": "ICP/USDT|2026-10-13T20:49:34.523193+00:00",
+      "symbol": "ICP/USDT",
+      "alerted_at_utc": "2026-10-13T20:49:34.523193+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 3.165,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "top10_rank": null,
+      "research_rank_percentile": 73.5,
+      "early_watch_score": 34,
+      "score_components": {
+        "structure": 0,
+        "volume_price": 7,
+        "entry_room": 0,
+        "early_setup": 0,
+        "btc_eth_regime": 3
+      },
+      "tradability_label": "CAUTION",
+      "outcomes": {}
+    },
+    {
+      "alert_id": "AAVE/USDT|2026-10-13T20:49:34.523193+00:00",
+      "symbol": "AAVE/USDT",
+      "alerted_at_utc": "2026-10-13T20:49:34.523193+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 160.89,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "top10_rank": null,
+      "research_rank_percentile": 72.3,
+      "early_watch_score": 34,
+      "score_components": {
+        "structure": 0,
+        "volume_price": 7,
+        "entry_room": 0,
+        "early_setup": 0,
+        "btc_eth_regime": 3
+      },
+      "tradability_label": "CAUTION",
+      "outcomes": {}
+    },
+    {
+      "alert_id": "HBAR/USDT|2026-10-13T20:49:34.523193+00:00",
+      "symbol": "HBAR/USDT",
+      "alerted_at_utc": "2026-10-13T20:49:34.523193+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 0.0877,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "top10_rank": null,
+      "research_rank_percentile": 62.1,
+      "early_watch_score": 34,
+      "score_components": {
+        "structure": 0,
+        "volume_price": 4,
+        "entry_room": 0,
+        "early_setup": 0,
+        "btc_eth_regime": 3
+      },
+      "tradability_label": "CAUTION",
+      "outcomes": {}
     }
   ],
-  "updated_at_utc": "2026-10-13T20:36:26.246802+00:00"
+  "updated_at_utc": "2026-10-13T20:49:34.279278+00:00"
 }
