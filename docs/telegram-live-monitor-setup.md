@@ -24,10 +24,11 @@ If the secrets are absent, ordinary scanning still runs but Telegram sends are s
 ## 4. Live behavior
 
 - Scheduled scan: once an hour at minute 7 UTC, after the previous 1h candle should have closed.
-- Early accumulation and trigger-near phases are research labels only; Telegram sends only fully confirmed, currently in-range candidate entries that pass the +20% scenario and risk checks. The early-watch threshold is 30/44, a conservative uncalibrated research setting.
-- At most two new/meaningfully upgraded cards are sent per hourly scan, highest score first; unchanged observations do not send the same alert every hour.
-- Alerts are sent for a symbol entering a tracked phase or its displayed potential score rising by at least 5 points since the last active observation. The scanner tracks accumulation/compression, trigger-near, confirmed breakout and already-moving/wait-for-retest phases.
-- Repeated unchanged observations do not send the same alert every hour.
+- Telegram sends two distinct card types: confirmed entry candidates (closed-candle breakout, current entry range, +20% scenario, acceptable spread and structural stop) and early-watch research alerts (accumulation/compression or trigger-near, score at least 30/44, acceptable spread/stop and current price still in the reference range).
+- Early-watch cards are not buy instructions and do not claim a breakout is confirmed. Already-moving/chase-risk setups are not sent as early-watch alerts.
+- At most three new/meaningfully upgraded cards are sent per scan. Confirmed-entry cards have priority; early-watch cards follow by raw early-watch score. Unchanged observations are deduplicated.
+- Alert state tracks the actual research-rank percentile for confirmed entries and the 0–44 early-watch score for early-watch cards; neither is a calibrated probability.
+- Tokenized equity symbols are excluded from this crypto radar so they do not dominate the ranking.
 - Alert scores are exploratory ranks, not calibrated probabilities or buy instructions. Early-watch clues can produce false positives; review liquidity, spread, chart structure and news manually.
 - No orders, trading APIs, or automated buying/selling are present.
 
@@ -40,7 +41,7 @@ Telegram kartındaki erken izleme puanı `0–44 ham puan` ölçeğindedir. Örn
 
 Kartta hedef fiyatın yanında son kapanış fiyatına göre yüzde mesafesi gösterilir. TP1/TP2/TP3 referans seviyeleridir, garanti değildir. TP2/TP3 için yeterli alan veya üst zaman dilimi teyidi yoksa seviye zorla üretilmez; kart bunun nedenini yazar.
 
-Tarama başına en fazla üç teyitli giriş alarmı gönderilir; erken birikim ve tetik-yakın fazları Telegram giriş alarmı değildir. Yalnızca yeni uygun adaylar ve anlamlı puan artışları bildirilir; aynı aday her taramada tekrar tekrar gönderilmez.
+Tarama başına en fazla üç kart gönderilir. Teyitli giriş kartları önceliklidir; ayrıca eşik ve risk kontrollerini geçen erken birikim/sıkışma veya tetik-yakın adaylar açıkça “ERKEN İZLEME” olarak gönderilebilir. Erken izleme kartı alım talimatı değildir. Yalnızca yeni uygun adaylar ve anlamlı puan artışları bildirilir; aynı aday her taramada tekrar tekrar gönderilmez.
 
 ## Büyük yükseliş hedefi için kanıt durumu
 
