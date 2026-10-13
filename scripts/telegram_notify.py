@@ -201,7 +201,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     else:
         text(55, 416, f"ARAŞTIRMA SIRASI: %{float(row.get('research_rank_percentile') or 0):.1f}", 36, GREEN, True)
     text(480, 430, reason.upper(), 23, AMBER, True)
-    text(55, 458, "TP1 yapısal hedef · +20% taban, sabit hedef değil", 20, AMBER, True)
+    text(55, 458, "Puan olasılık değildir · TP1 yapısal, +20% taban", 20, AMBER, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
     text(55, 484, f"{breakout_label} · mesafe: {pct(row.get('breakout_distance_to_resistance_pct'))}", 19, GREEN if row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
     main_score = row.get("score")
