@@ -230,7 +230,70 @@
       },
       "tradability_label": "CAUTION",
       "outcomes": {}
+    },
+    {
+      "alert_id": "FIL/USDT|2026-10-13T20:36:26.462156+00:00",
+      "symbol": "FIL/USDT",
+      "alerted_at_utc": "2026-10-13T20:36:26.462156+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 1.1827,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "top10_rank": null,
+      "research_rank_percentile": 73.4,
+      "early_watch_score": 34,
+      "score_components": {
+        "structure": 14,
+        "volume_price": 4,
+        "entry_room": 0,
+        "early_setup": 0,
+        "btc_eth_regime": 3
+      },
+      "tradability_label": "RESEARCH_LIQUIDITY_OK",
+      "outcomes": {}
+    },
+    {
+      "alert_id": "AERO/USDT|2026-10-13T20:36:26.462156+00:00",
+      "symbol": "AERO/USDT",
+      "alerted_at_utc": "2026-10-13T20:36:26.462156+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 0.9061,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "top10_rank": 7,
+      "research_rank_percentile": 75.0,
+      "early_watch_score": 34,
+      "score_components": {
+        "structure": 14,
+        "volume_price": 0,
+        "entry_room": 0,
+        "early_setup": 0,
+        "btc_eth_regime": 3
+      },
+      "tradability_label": "RESEARCH_LIQUIDITY_OK",
+      "outcomes": {}
+    },
+    {
+      "alert_id": "ARX/USDT|2026-10-13T20:36:26.462156+00:00",
+      "symbol": "ARX/USDT",
+      "alerted_at_utc": "2026-10-13T20:36:26.462156+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 0.2534,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "top10_rank": null,
+      "research_rank_percentile": 73.2,
+      "early_watch_score": 34,
+      "score_components": {
+        "structure": 0,
+        "volume_price": 10,
+        "entry_room": 0,
+        "early_setup": 0,
+        "btc_eth_regime": 3
+      },
+      "tradability_label": "CAUTION",
+      "outcomes": {}
     }
   ],
-  "updated_at_utc": "2026-10-13T19:36:41.626108+00:00"
+  "updated_at_utc": "2026-10-13T20:36:26.246802+00:00"
 }
