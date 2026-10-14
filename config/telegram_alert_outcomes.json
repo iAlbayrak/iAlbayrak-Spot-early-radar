@@ -356,7 +356,85 @@
       },
       "tradability_label": "CAUTION",
       "outcomes": {}
+    },
+    {
+      "alert_id": "XEF/USDT|2026-10-14T02:34:08.816430+00:00",
+      "symbol": "XEF/USDT",
+      "alerted_at_utc": "2026-10-14T02:34:08.816430+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "entry_reference_price": 0.0041879,
+      "phase": "TRIGGER_NEAR",
+      "breakout_state": "approaching",
+      "top10_rank": null,
+      "research_rank_percentile": 70.5,
+      "early_watch_score": 31,
+      "score_components": {
+        "structure": 0,
+        "volume_price": 7,
+        "entry_room": 0,
+        "early_setup": 0,
+        "btc_eth_regime": -2
+      },
+      "tradability_label": "CAUTION",
+      "target_20_potential_eligible": true,
+      "take_profit_plan": {
+        "minimum_upside_target_pct": 20,
+        "tp1_reference": 0.006432278571,
+        "tp1_upside_pct": 53.59,
+        "tp1_r_multiple_gross": 10.44,
+        "tp1_status": "STRUCTURE_TARGET_WITH_INTERMEDIATE_RESISTANCE",
+        "tp1_source": "RESISTANCE_1D",
+        "tp1_evidence": "TP1 derives from 1d; targets are placed before resistance. 1 intermediate resistance level(s) are shown separately.",
+        "tp2_reference": null,
+        "tp2_upside_pct": null,
+        "tp2_r_multiple_gross": null,
+        "tp2_status": "NO_STRUCTURAL_EXTENSION",
+        "tp2_source": null,
+        "tp3_reference": null,
+        "tp3_upside_pct": null,
+        "tp3_r_multiple_gross": null,
+        "tp3_status": "NO_STRUCTURAL_EXTENSION",
+        "tp3_source": null,
+        "tp100_reference": null,
+        "tp100_status": "NOT_ISSUED_NO_VALIDATED_100_PERCENT_TARGET",
+        "target_20_potential_eligible": true,
+        "overhead_resistance_levels": [
+          {
+            "timeframe": "1h + 4h",
+            "price": 0.0042572,
+            "target_price": 0.004248278571,
+            "distance_pct": 1.65,
+            "target_upside_pct": 1.44,
+            "source": "RESISTANCE_1H"
+          },
+          {
+            "timeframe": "1d",
+            "price": 0.0064412,
+            "target_price": 0.006432278571,
+            "distance_pct": 53.81,
+            "target_upside_pct": 53.59,
+            "source": "RESISTANCE_1D"
+          }
+        ],
+        "intermediate_resistance_levels": [
+          {
+            "timeframe": "1h + 4h",
+            "price": 0.0042572,
+            "target_price": 0.004248278571,
+            "distance_pct": 1.65,
+            "target_upside_pct": 1.44,
+            "source": "RESISTANCE_1H"
+          }
+        ],
+        "management_guidance": {
+          "tp1": "TP1 is the first supported structural target at or above +20%, not a fixed +20% price. No TP1 is issued if the market structure does not support that room.",
+          "after_tp1": "TP2/TP3 are later structural levels, not fixed percentage extensions; retain them only while breakout/support structure holds.",
+          "invalidation": "If price closes below structural invalidation/support, the original setup is invalidated; do not keep targets unchanged."
+        },
+        "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
+      },
+      "outcomes": {}
     }
   ],
-  "updated_at_utc": "2026-10-14T01:36:25.844051+00:00"
+  "updated_at_utc": "2026-10-14T02:34:08.587323+00:00"
 }
