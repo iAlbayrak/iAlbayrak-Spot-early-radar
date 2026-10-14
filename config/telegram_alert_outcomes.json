@@ -26,7 +26,7 @@
           "mfe_pct": -1.3471,
           "mae_pct": -7.6767,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T20:35:41.154767+00:00"
+          "measured_at_utc": "2026-10-14T21:35:23.398309+00:00"
         }
       }
     },
@@ -56,7 +56,7 @@
           "mfe_pct": 4.997,
           "mae_pct": -1.3771,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T20:35:41.409802+00:00"
+          "measured_at_utc": "2026-10-14T21:35:23.559900+00:00"
         }
       }
     },
@@ -86,7 +86,7 @@
           "mfe_pct": 0.5892,
           "mae_pct": -0.5293,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T20:35:41.745911+00:00"
+          "measured_at_utc": "2026-10-14T21:35:23.797364+00:00"
         }
       }
     },
@@ -116,7 +116,7 @@
           "mfe_pct": 1.162,
           "mae_pct": -5.8101,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T20:35:41.922291+00:00"
+          "measured_at_utc": "2026-10-14T21:35:24.223279+00:00"
         }
       }
     },
@@ -146,7 +146,7 @@
           "mfe_pct": 1.2768,
           "mae_pct": -7.7375,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T20:35:42.137443+00:00"
+          "measured_at_utc": "2026-10-14T21:35:24.406497+00:00"
         }
       }
     },
@@ -176,7 +176,7 @@
           "mfe_pct": 0.4097,
           "mae_pct": -9.4932,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T20:35:42.332206+00:00"
+          "measured_at_utc": "2026-10-14T21:35:24.566500+00:00"
         }
       }
     },
@@ -206,7 +206,7 @@
           "mfe_pct": 1.6777,
           "mae_pct": -1.332,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T20:35:42.505632+00:00"
+          "measured_at_utc": "2026-10-14T21:35:24.726759+00:00"
         }
       }
     },
@@ -236,7 +236,7 @@
           "mfe_pct": 0.4679,
           "mae_pct": -1.2032,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T20:35:42.710315+00:00"
+          "measured_at_utc": "2026-10-14T21:35:24.885298+00:00"
         }
       }
     },
@@ -266,7 +266,7 @@
           "mfe_pct": 0.9185,
           "mae_pct": -4.1906,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T20:35:42.889809+00:00"
+          "measured_at_utc": "2026-10-14T21:35:25.039788+00:00"
         }
       }
     },
@@ -296,7 +296,7 @@
           "mfe_pct": 3.1906,
           "mae_pct": -5.1217,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T20:35:43.072918+00:00"
+          "measured_at_utc": "2026-10-14T21:35:25.207121+00:00"
         }
       }
     },
@@ -326,7 +326,7 @@
           "mfe_pct": 1.4561,
           "mae_pct": -4.3255,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T20:35:43.246944+00:00"
+          "measured_at_utc": "2026-10-14T21:35:25.363251+00:00"
         }
       }
     },
@@ -349,7 +349,16 @@
         "btc_eth_regime": 3
       },
       "tradability_label": "RESEARCH_LIQUIDITY_OK",
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "observed_bars": 24,
+          "end_close_return_pct": -8.1593,
+          "mfe_pct": 2.6465,
+          "mae_pct": -8.7934,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-10-14T21:35:25.524801+00:00"
+        }
+      }
     },
     {
       "alert_id": "AERO/USDT|2026-10-13T20:36:26.462156+00:00",
@@ -370,7 +379,16 @@
         "btc_eth_regime": 3
       },
       "tradability_label": "RESEARCH_LIQUIDITY_OK",
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "observed_bars": 24,
+          "end_close_return_pct": -1.8431,
+          "mfe_pct": 1.6665,
+          "mae_pct": -5.7499,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-10-14T21:35:25.680357+00:00"
+        }
+      }
     },
     {
       "alert_id": "ARX/USDT|2026-10-13T20:36:26.462156+00:00",
@@ -391,7 +409,16 @@
         "btc_eth_regime": 3
       },
       "tradability_label": "CAUTION",
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "observed_bars": 24,
+          "end_close_return_pct": -3.1571,
+          "mfe_pct": 2.9203,
+          "mae_pct": -7.3007,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-10-14T21:35:25.836191+00:00"
+        }
+      }
     },
     {
       "alert_id": "ICP/USDT|2026-10-13T20:49:34.523193+00:00",
@@ -412,7 +439,16 @@
         "btc_eth_regime": 3
       },
       "tradability_label": "CAUTION",
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "observed_bars": 24,
+          "end_close_return_pct": -5.1185,
+          "mfe_pct": -0.4107,
+          "mae_pct": -5.8452,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-10-14T21:35:25.992091+00:00"
+        }
+      }
     },
     {
       "alert_id": "AAVE/USDT|2026-10-13T20:49:34.523193+00:00",
@@ -433,7 +469,16 @@
         "btc_eth_regime": 3
       },
       "tradability_label": "CAUTION",
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "observed_bars": 24,
+          "end_close_return_pct": -4.2576,
+          "mfe_pct": 1.3115,
+          "mae_pct": -4.27,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-10-14T21:35:26.157600+00:00"
+        }
+      }
     },
     {
       "alert_id": "HBAR/USDT|2026-10-13T20:49:34.523193+00:00",
@@ -454,7 +499,16 @@
         "btc_eth_regime": 3
       },
       "tradability_label": "CAUTION",
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "observed_bars": 24,
+          "end_close_return_pct": -4.0479,
+          "mfe_pct": 0.5017,
+          "mae_pct": -5.0399,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-10-14T21:35:26.336002+00:00"
+        }
+      }
     },
     {
       "alert_id": "XEF/USDT|2026-10-14T02:34:08.816430+00:00",
@@ -535,5 +589,5 @@
       "outcomes": {}
     }
   ],
-  "updated_at_utc": "2026-10-14T20:35:44.447324+00:00"
+  "updated_at_utc": "2026-10-14T21:35:26.495609+00:00"
 }
