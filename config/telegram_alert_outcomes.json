@@ -26,7 +26,7 @@
           "mfe_pct": -1.3471,
           "mae_pct": -7.6767,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T16:39:20.710813+00:00"
+          "measured_at_utc": "2026-10-14T17:36:37.151752+00:00"
         }
       }
     },
@@ -56,7 +56,7 @@
           "mfe_pct": 4.997,
           "mae_pct": -1.3771,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T16:39:20.880262+00:00"
+          "measured_at_utc": "2026-10-14T17:36:37.271646+00:00"
         }
       }
     },
@@ -86,7 +86,7 @@
           "mfe_pct": 0.5892,
           "mae_pct": -0.5293,
           "structural_tp_hits": {},
-          "measured_at_utc": "2026-10-14T16:39:21.338153+00:00"
+          "measured_at_utc": "2026-10-14T17:36:37.430851+00:00"
         }
       }
     },
@@ -109,7 +109,16 @@
         "btc_eth_regime": 3
       },
       "tradability_label": "CAUTION",
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "observed_bars": 24,
+          "end_close_return_pct": -4.2255,
+          "mfe_pct": 1.162,
+          "mae_pct": -5.8101,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-10-14T17:36:37.546201+00:00"
+        }
+      }
     },
     {
       "alert_id": "MET/USDT|2026-10-13T16:27:36.140563+00:00",
@@ -130,7 +139,16 @@
         "btc_eth_regime": 3
       },
       "tradability_label": "CAUTION",
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "observed_bars": 24,
+          "end_close_return_pct": -6.6139,
+          "mfe_pct": 1.2768,
+          "mae_pct": -7.7375,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-10-14T17:36:37.678727+00:00"
+        }
+      }
     },
     {
       "alert_id": "SBETON/USDT|2026-10-13T16:27:36.140563+00:00",
@@ -151,7 +169,16 @@
         "btc_eth_regime": 3
       },
       "tradability_label": "CAUTION",
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "observed_bars": 24,
+          "end_close_return_pct": -8.3226,
+          "mfe_pct": 0.4097,
+          "mae_pct": -9.4932,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-10-14T17:36:37.796417+00:00"
+        }
+      }
     },
     {
       "alert_id": "DEP/USDT|2026-10-13T17:24:06.031403+00:00",
@@ -463,5 +490,5 @@
       "outcomes": {}
     }
   ],
-  "updated_at_utc": "2026-10-14T16:39:24.683258+00:00"
+  "updated_at_utc": "2026-10-14T17:36:39.237365+00:00"
 }
