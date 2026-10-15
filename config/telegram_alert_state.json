@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-10-15T06:42:43.135169+00:00",
-  "last_scan_at_utc": "2026-10-15T06:42:37.375274+00:00",
+  "updated_at_utc": "2026-10-15T07:46:39.661728+00:00",
+  "last_scan_at_utc": "2026-10-15T07:46:33.442945+00:00",
   "symbols": {
     "COCA/USDT": {
       "score": 36,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-15T06:42:43.135169+00:00",
       "last_alert_utc": "2026-10-15T06:42:43.135169+00:00"
