@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-10-15T16:38:09.687405+00:00",
-  "last_scan_at_utc": "2026-10-15T16:38:01.506355+00:00",
+  "updated_at_utc": "2026-10-15T17:34:23.238446+00:00",
+  "last_scan_at_utc": "2026-10-15T17:34:18.201885+00:00",
   "symbols": {
     "BSV/USDT": {
       "score": 31,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-15T16:38:09.687405+00:00",
       "last_alert_utc": "2026-10-15T16:38:09.687405+00:00"
