@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-10-16T15:35:09.904637+00:00",
-  "last_scan_at_utc": "2026-10-16T15:35:01.977177+00:00",
+  "updated_at_utc": "2026-10-16T16:36:22.066935+00:00",
+  "last_scan_at_utc": "2026-10-16T16:36:13.706963+00:00",
   "symbols": {
     "WIF/USDT": {
       "score": 39,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-16T15:35:09.904637+00:00",
       "last_alert_utc": "2026-10-16T14:38:22.956284+00:00"
