@@ -1,6 +1,6 @@
 {
   "max_symbols": 500,
-  "ohlcv_limit": 200,
+  "ohlcv_limit": 400,
   "minimum_closed_candles": {
     "1h": 60,
     "4h": 50,
