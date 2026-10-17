@@ -868,7 +868,7 @@ def main():
     # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
     early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)
-    # Six-family equal-weight percentile ranking; this is relative rank, not a probability.
+    # Seven-family equal-weight percentile ranking; this is relative rank, not a probability.
     rank_features = {
         "compression": lambda r: int(bool(r.get("range_compression_watch"))),
         "obv_flow": lambda r: float(r.get("obv_flow_ratio_20h") or 0),
@@ -888,7 +888,7 @@ def main():
     for row in results:
         ranks = list(row.get("component_percentiles", {}).values())
         row["research_rank_percentile"] = round(sum(ranks) / len(ranks), 1) if ranks else 0.0
-        row["rank_basis"] = "equal-weight mean of six within-scan component percentiles; ranking only, not probability"
+        row["rank_basis"] = "equal-weight mean of seven within-scan component percentiles; ranking only, not probability"
     top10=sorted(results, key=lambda r:(r.get("research_rank_percentile",0),r.get("score",0)), reverse=True)[:10]
     for rank, row in enumerate(top10, 1):
         row["top10_rank"] = rank
