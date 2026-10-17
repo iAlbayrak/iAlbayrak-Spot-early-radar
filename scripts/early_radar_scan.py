@@ -876,6 +876,7 @@ def main():
         "volume_change": lambda r: min(float(r.get("volume_anomaly_ratio_vs_prior_20h") or 0), 5.0),
         "breakout_readiness": lambda r: int(r.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}),
         "distance_to_high": lambda r: -min(float(r.get("distance_to_30d_high_pct") or 100), float(r.get("distance_to_90d_high_pct") or 100)),
+        "higher_timeframe_alignment": lambda r: (int(r.get("trend_1w") == "bullish") - int(r.get("trend_1w") == "bearish") + int(r.get("trend_1M") == "bullish") - int(r.get("trend_1M") == "bearish")),
     }
     for name, feature in rank_features.items():
         vals = sorted(feature(row) for row in results)
