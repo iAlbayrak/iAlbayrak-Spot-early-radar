@@ -1,17 +1,17 @@
 {
-  "updated_at_utc": "2026-10-17T04:32:39.069134+00:00",
-  "last_scan_at_utc": "2026-10-17T04:32:31.491243+00:00",
+  "updated_at_utc": "2026-10-17T05:31:13.807073+00:00",
+  "last_scan_at_utc": "2026-10-17T05:31:04.117779+00:00",
   "symbols": {
     "XTZ/USDT": {
       "score": 39,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-17T04:32:39.069134+00:00",
       "last_alert_utc": "2026-10-17T02:33:17.397072+00:00"
     },
     "BCH/USDT": {
       "score": 32,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-17T04:32:39.069134+00:00",
       "last_alert_utc": "2026-10-16T09:37:35.275284+00:00"
