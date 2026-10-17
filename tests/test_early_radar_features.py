@@ -404,6 +404,8 @@ def test_tokenized_equities_are_excluded_from_crypto_scan_universe():
     assert MODULE.is_equity_linked_symbol("XOMON/USDT")
     assert MODULE.is_equity_linked_symbol("WMTON/USDT")
     assert MODULE.is_equity_linked_symbol("COSTON/USDT")
+    assert MODULE.is_equity_linked_symbol("WMTON/USDT")
+    assert MODULE.is_equity_linked_symbol("PBRON/USDT")
     assert MODULE.is_equity_linked_symbol("SHARE/USDT")
     assert not MODULE.is_equity_linked_symbol("NEON/USDT")
     assert not MODULE.is_equity_linked_symbol("BTC/USDT")
