@@ -24,14 +24,13 @@ EQUITY_LINKED_BASES = {
     "TSLAON", "NVDAON", "NFLXON", "MSTRON", "COINON", "HOODON",
     "ORCLON", "AVGOON", "INTCON", "JPMON", "VON", "MAON",
     # Additional tokenized-share wrappers observed in the live universe.
-    "SHARE",
+    "SHARE", "PBRON", "COSTON", "WMTON", "XOMON",
 }
 
 def is_equity_linked_symbol(symbol):
-    base = str(symbol or "").split("/")[0].upper()
-    # MEXC tokenized equities commonly use an ON suffix; explicitly listed
-    # exceptions remain covered by EQUITY_LINKED_BASES (e.g. METAX).
-    return base in EQUITY_LINKED_BASES or base.endswith("ON")
+    # Use an explicit denylist rather than a broad suffix rule: legitimate
+    # crypto tickers such as NEON must not be excluded by name alone.
+    return str(symbol or "").split("/")[0].upper() in EQUITY_LINKED_BASES
 
 
 def ok(x):
