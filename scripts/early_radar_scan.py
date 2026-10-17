@@ -513,10 +513,10 @@ def regime(d):
 
 def higher_timeframe_context(daily):
     """Derive closed weekly/monthly structure from closed daily candles; never uses future data."""
-    unknown = {"weekly_state": "unknown", "monthly_state": "unknown",
+    unknown = {"weekly_state": "unknown", "monthly_state": "unknown", "quarterly_state": "unknown", "yearly_state": "unknown",
                "daily_history_days": int(len(daily)),
-               "weekly_bars": 0, "monthly_bars": 0,
-               "weekly_return_pct": None, "monthly_return_pct": None,
+               "weekly_bars": 0, "monthly_bars": 0, "quarterly_bars": 0,
+               "weekly_return_pct": None, "monthly_return_pct": None, "quarterly_return_pct": None, "year_return_365d_pct": None,
                "distance_to_365d_high_pct": None, "distance_to_365d_low_pct": None}
     if daily is None or len(daily) < 30:
         return unknown
@@ -528,8 +528,9 @@ def higher_timeframe_context(daily):
         {"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
     monthly = d.resample("MS").agg(
         {"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
+    quarterly = d.resample("QS").agg({"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
     out = dict(unknown)
-    out.update({"weekly_bars": int(len(weekly)), "monthly_bars": int(len(monthly))})
+    out.update({"weekly_bars": int(len(weekly)), "monthly_bars": int(len(monthly)), "quarterly_bars": int(len(quarterly))})
     if len(weekly) >= 20:
         wc = weekly["close"]
         e20 = wc.ewm(span=20, adjust=False).mean()
@@ -543,7 +544,18 @@ def higher_timeframe_context(daily):
         out["monthly_state"] = "bullish" if mc.iloc[-1] > e3.iloc[-1] >= e6.iloc[-1] else ("bearish" if mc.iloc[-1] < e3.iloc[-1] <= e6.iloc[-1] else "mixed")
         if len(mc) >= 3 and mc.iloc[-3] > 0:
             out["monthly_return_pct"] = round((mc.iloc[-1] / mc.iloc[-3] - 1) * 100, 2)
-    last_price = float(d["close"].iloc[-1])
+    if len(quarterly) >= 4:
+        qc = quarterly["close"]
+        qema = qc.ewm(span=4, adjust=False).mean()
+        out["quarterly_state"] = "bullish" if qc.iloc[-1] > qema.iloc[-1] and qema.iloc[-1] >= qema.iloc[-2] else ("bearish" if qc.iloc[-1] < qema.iloc[-1] and qema.iloc[-1] <= qema.iloc[-2] else "mixed")
+        if len(qc) >= 2 and qc.iloc[-2] > 0:
+            out["quarterly_return_pct"] = round((qc.iloc[-1] / qc.iloc[-2] - 1) * 100, 2)
+    last_price = float(daily["close"].iloc[-1])
+    if len(d) >= 366 and float(d["close"].iloc[-366]) > 0:
+        out["year_return_365d_pct"] = round((last_price / float(d["close"].iloc[-366]) - 1) * 100, 2)
+        yr = out["year_return_365d_pct"]
+        ema200 = float(d["close"].ewm(span=200, adjust=False).mean().iloc[-1])
+        out["yearly_state"] = "bullish" if yr > 0 and last_price >= ema200 else ("bearish" if yr < 0 and last_price < ema200 else "mixed")
     high365 = float(d["high"].tail(365).max())
     low365 = float(d["low"].tail(365).min())
     if last_price > 0:
@@ -808,6 +820,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "stop_model":"48h structural support minus 4h ATR buffer; R targets use this exact distance",
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
       "higher_timeframe_context":higher,"trend_1w":higher["weekly_state"],"trend_1M":higher["monthly_state"],
+      "trend_3M":higher["quarterly_state"],"trend_1y":higher["yearly_state"],
       "rsi_1h":round(rsi,2),"relative_volume_20h":round(vr,2) if ok(vr) else None,"volume_anomaly_ratio_vs_prior_20h":round(vr,2) if ok(vr) else None,
       "volume_anomaly_watch":bool(ok(vr) and vr>=2.0),"return_1h_pct":round(ret1,2),"return_4h_pct":round(ret4,2),
       "atr_1h_pct":round(atr/price*100,2),"support_recent_48h":support,"resistance_recent_48h":resistance,
@@ -876,7 +889,7 @@ def main():
         "volume_change": lambda r: min(float(r.get("volume_anomaly_ratio_vs_prior_20h") or 0), 5.0),
         "breakout_readiness": lambda r: int(r.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}),
         "distance_to_high": lambda r: -min(float(r.get("distance_to_30d_high_pct") or 100), float(r.get("distance_to_90d_high_pct") or 100)),
-        "higher_timeframe_alignment": lambda r: (int(r.get("trend_1w") == "bullish") - int(r.get("trend_1w") == "bearish") + int(r.get("trend_1M") == "bullish") - int(r.get("trend_1M") == "bearish")),
+        "higher_timeframe_alignment": lambda r: (int(r.get("trend_1w") == "bullish") - int(r.get("trend_1w") == "bearish") + int(r.get("trend_1M") == "bullish") - int(r.get("trend_1M") == "bearish") + int(r.get("trend_3M") == "bullish") - int(r.get("trend_3M") == "bearish") + int(r.get("trend_1y") == "bullish") - int(r.get("trend_1y") == "bearish")),
     }
     for name, feature in rank_features.items():
         vals = sorted(feature(row) for row in results)
