@@ -16,6 +16,10 @@ Spot-only early-move research radar designed to find coins with a technically pl
 3. Define reproducible technical features and backtests before enabling Telegram alerts.
 
 
+## Multi-timeframe structure
+
+The scanner now derives weekly and monthly context from closed daily candles, reports weekly/monthly trend state and distance to the 365-day high/low, and uses up to 400 daily candles where the exchange provides them. These are context labels, not forecasts. A short listing can legitimately remain `unknown`; the scanner does not fabricate missing history. This is not yet a full multi-year chart model, nor does it include verified fundamentals, token unlocks, holder concentration, or news.
+
 ## Spot +20% analysis objective
 
 The live radar uses structural/data-quality gates and requires a plausible +20% spot upside scenario plus breakout readiness. Candidate ordering uses an equal-weight mean of six within-universe component percentiles; this is a relative rank, not a calibrated success probability. The scan considers breakout approaching, confirmed breakout, and breakout retest states using closed 1h candles; the report includes distance to resistance, volume confirmation and state-specific reasons.
