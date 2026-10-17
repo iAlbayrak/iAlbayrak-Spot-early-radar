@@ -510,8 +510,50 @@ def regime(d):
     return {"state":state,"close":float(x.close),"rsi":round(float(x.rsi),2) if ok(x.rsi) else None,
       "last_closed_utc":datetime.fromtimestamp(int(x.ts)/1000,tz=timezone.utc).isoformat()}
 
+
+def higher_timeframe_context(daily):
+    """Derive closed weekly/monthly structure from closed daily candles; never uses future data."""
+    unknown = {"weekly_state": "unknown", "monthly_state": "unknown",
+               "daily_history_days": int(len(daily)),
+               "weekly_bars": 0, "monthly_bars": 0,
+               "weekly_return_pct": None, "monthly_return_pct": None,
+               "distance_to_365d_high_pct": None, "distance_to_365d_low_pct": None}
+    if daily is None or len(daily) < 30:
+        return unknown
+    d = daily.copy()
+    d["dt"] = pd.to_datetime(d["ts"], unit="ms", utc=True)
+    d = d.set_index("dt").sort_index()
+    # Resample only already-closed daily candles. The daily fetcher removes the live candle.
+    weekly = d.resample("W-SUN", label="right", closed="right").agg(
+        {"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
+    monthly = d.resample("MS").agg(
+        {"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
+    out = dict(unknown)
+    out.update({"weekly_bars": int(len(weekly)), "monthly_bars": int(len(monthly))})
+    if len(weekly) >= 20:
+        wc = weekly["close"]
+        e20 = wc.ewm(span=20, adjust=False).mean()
+        out["weekly_state"] = "bullish" if wc.iloc[-1] > e20.iloc[-1] and e20.iloc[-1] >= e20.iloc[-5] else ("bearish" if wc.iloc[-1] < e20.iloc[-1] and e20.iloc[-1] <= e20.iloc[-5] else "mixed")
+        if len(wc) >= 5 and wc.iloc[-5] > 0:
+            out["weekly_return_pct"] = round((wc.iloc[-1] / wc.iloc[-5] - 1) * 100, 2)
+    if len(monthly) >= 6:
+        mc = monthly["close"]
+        e3 = mc.ewm(span=3, adjust=False).mean()
+        e6 = mc.ewm(span=6, adjust=False).mean()
+        out["monthly_state"] = "bullish" if mc.iloc[-1] > e3.iloc[-1] >= e6.iloc[-1] else ("bearish" if mc.iloc[-1] < e3.iloc[-1] <= e6.iloc[-1] else "mixed")
+        if len(mc) >= 3 and mc.iloc[-3] > 0:
+            out["monthly_return_pct"] = round((mc.iloc[-1] / mc.iloc[-3] - 1) * 100, 2)
+    last_price = float(d["close"].iloc[-1])
+    high365 = float(d["high"].tail(365).max())
+    low365 = float(d["low"].tail(365).min())
+    if last_price > 0:
+        out["distance_to_365d_high_pct"] = round((high365 / last_price - 1) * 100, 2)
+        out["distance_to_365d_low_pct"] = round((last_price / low365 - 1) * 100, 2) if low365 > 0 else None
+    out["daily_history_days"] = int(len(daily))
+    return out
+
 def analyse(symbol,fs,ticker,qclass,regimes):
-    h=features(fs["1h"]); f=features(fs["4h"]); day=features(fs["1d"])
+    h=features(fs["1h"]); f=features(fs["4h"]); day=features(fs["1d"]); higher=higher_timeframe_context(fs["1d"])
     x,y=h.iloc[-1],f.iloc[-1]; z=day.iloc[-1] if len(day) else None; price=float(x.close)
     atr=float(x.atr) if ok(x.atr) and x.atr>0 else price*.03
     if price<=0: raise ValueError("invalid close")
@@ -535,6 +577,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         spread=(ticker["ask"]-ticker["bid"])/((ticker["ask"]+ticker["bid"])/2)*100
     structure=0; reasons=[]; flags_daily_unknown=False
     if x.close>x.ema20>x.ema50: reasons.append("1h EMA20>EMA50 (context only)")
+    if higher["weekly_state"] == "bullish": reasons.append("weekly structure supportive (derived from closed daily candles)")
+    elif higher["weekly_state"] == "bearish": reasons.append("weekly structure bearish; long-term overhead risk")
+    if higher["monthly_state"] == "bullish": reasons.append("monthly structure supportive (limited recent history)")
+    elif higher["monthly_state"] == "bearish": reasons.append("monthly structure bearish; avoid treating short-term bounce as full trend reversal")
     if y.close>y.ema20>y.ema50: structure+=9; reasons.append("4h trend bullish")
     if z is not None and len(day)>=55 and z.close>z.ema20: structure+=5; reasons.append("daily close above EMA20")
     elif z is None or len(day)<55: flags_daily_unknown=True
@@ -761,6 +807,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,"tradability_label":("NOT_ACTIONABLE_SPREAD" if spread is not None and spread>1.0 else "NOT_ACTIONABLE_STOP" if risk_pct is not None and risk_pct>12 else "QUALITY_UNKNOWN" if qclass in {"unknown","needs_data_review"} else "RESEARCH_LIQUIDITY_OK" if qclass=="liquidity_ok_for_research" else "CAUTION"),
       "stop_model":"48h structural support minus 4h ATR buffer; R targets use this exact distance",
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
+      "higher_timeframe_context":higher,"trend_1w":higher["weekly_state"],"trend_1M":higher["monthly_state"],
       "rsi_1h":round(rsi,2),"relative_volume_20h":round(vr,2) if ok(vr) else None,"volume_anomaly_ratio_vs_prior_20h":round(vr,2) if ok(vr) else None,
       "volume_anomaly_watch":bool(ok(vr) and vr>=2.0),"return_1h_pct":round(ret1,2),"return_4h_pct":round(ret4,2),
       "atr_1h_pct":round(atr/price*100,2),"support_recent_48h":support,"resistance_recent_48h":resistance,
