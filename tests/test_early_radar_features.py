@@ -417,3 +417,29 @@ def test_main_score_uses_actual_maximum_direct_input_points():
     assert MODULE.calculate_score(14, 12, 5, 10) == 100
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     assert '"normalization_denominator":41' in source
+
+
+def test_higher_timeframe_context_uses_closed_daily_history():
+    n = 420
+    close = 100 + np.arange(n) * 0.15 + np.sin(np.arange(n) / 9) * 1.2
+    daily = pd.DataFrame({
+        "ts": np.arange(n, dtype=np.int64) * 86_400_000,
+        "open": close - 0.2,
+        "high": close + 1.0,
+        "low": close - 1.0,
+        "close": close,
+        "volume": np.full(n, 1000.0),
+    })
+    context = MODULE.higher_timeframe_context(daily)
+    assert context["weekly_bars"] >= 55
+    assert context["monthly_bars"] >= 12
+    assert context["weekly_state"] == "bullish"
+    assert context["monthly_state"] == "bullish"
+    assert context["distance_to_365d_high_pct"] >= 0
+    assert context["distance_to_365d_low_pct"] >= 0
+
+
+def test_higher_timeframe_context_marks_short_history_unknown():
+    context = MODULE.higher_timeframe_context(sample_frame(20))
+    assert context["weekly_state"] == "unknown"
+    assert context["monthly_state"] == "unknown"
