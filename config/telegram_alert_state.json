@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-10-19T05:38:14.550078+00:00",
-  "last_scan_at_utc": "2026-10-19T05:38:04.939365+00:00",
+  "updated_at_utc": "2026-10-19T06:47:56.058110+00:00",
+  "last_scan_at_utc": "2026-10-19T06:47:46.634542+00:00",
   "symbols": {
     "VRTON/USDT": {
       "score": 70,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-19T05:38:14.550078+00:00",
       "last_alert_utc": "2026-10-19T05:38:14.550078+00:00"
