@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-10-19T10:37:33.128436+00:00",
-  "last_scan_at_utc": "2026-10-19T10:37:25.447862+00:00",
+  "updated_at_utc": "2026-10-19T11:37:50.396745+00:00",
+  "last_scan_at_utc": "2026-10-19T11:37:41.329020+00:00",
   "symbols": {
     "UNI/USDT": {
       "score": 32,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-19T10:37:33.128436+00:00",
       "last_alert_utc": "2026-10-19T08:45:00.922110+00:00"
