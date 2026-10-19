@@ -1,10 +1,17 @@
 {
-  "updated_at_utc": "2026-10-19T13:53:35.793064+00:00",
-  "last_scan_at_utc": "2026-10-19T13:53:24.221987+00:00",
+  "updated_at_utc": "2026-10-19T14:43:47.524009+00:00",
+  "last_scan_at_utc": "2026-10-19T14:43:34.635429+00:00",
   "symbols": {
+    "GEOD/USDT": {
+      "score": 78,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-19T14:43:47.524009+00:00",
+      "last_alert_utc": "2026-10-19T14:43:47.524009+00:00"
+    },
     "PENDLE/USDT": {
       "score": 73,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-19T13:53:35.793064+00:00",
       "last_alert_utc": "2026-10-19T13:53:35.793064+00:00"
