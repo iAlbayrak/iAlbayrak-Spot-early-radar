@@ -1,7 +1,21 @@
 {
-  "updated_at_utc": "2026-10-19T07:53:33.786588+00:00",
-  "last_scan_at_utc": "2026-10-19T07:53:25.087794+00:00",
+  "updated_at_utc": "2026-10-19T08:45:00.922110+00:00",
+  "last_scan_at_utc": "2026-10-19T08:44:52.269094+00:00",
   "symbols": {
+    "DGAI/USDT": {
+      "score": 74,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-19T08:45:00.922110+00:00",
+      "last_alert_utc": "2026-10-19T08:45:00.922110+00:00"
+    },
+    "UNI/USDT": {
+      "score": 74,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-19T08:45:00.922110+00:00",
+      "last_alert_utc": "2026-10-19T08:45:00.922110+00:00"
+    },
     "VRTON/USDT": {
       "score": 70,
       "active": false,
@@ -246,13 +260,6 @@
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-13T16:27:36.140563+00:00",
       "last_alert_utc": null
-    },
-    "UNI/USDT": {
-      "score": 34,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-13T16:27:36.140563+00:00",
-      "last_alert_utc": "2026-10-13T16:27:36.140563+00:00"
     },
     "MET/USDT": {
       "score": 34,
