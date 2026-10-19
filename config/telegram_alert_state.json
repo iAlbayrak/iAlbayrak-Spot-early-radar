@@ -1,7 +1,14 @@
 {
-  "updated_at_utc": "2026-10-19T12:44:45.564675+00:00",
-  "last_scan_at_utc": "2026-10-19T12:44:37.954631+00:00",
+  "updated_at_utc": "2026-10-19T13:53:35.793064+00:00",
+  "last_scan_at_utc": "2026-10-19T13:53:24.221987+00:00",
   "symbols": {
+    "PENDLE/USDT": {
+      "score": 73,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-19T13:53:35.793064+00:00",
+      "last_alert_utc": "2026-10-19T13:53:35.793064+00:00"
+    },
     "UNI/USDT": {
       "score": 32,
       "active": false,
