@@ -1,10 +1,17 @@
 {
-  "updated_at_utc": "2026-10-19T04:38:41.323258+00:00",
-  "last_scan_at_utc": "2026-10-19T04:38:32.808792+00:00",
+  "updated_at_utc": "2026-10-19T05:38:14.550078+00:00",
+  "last_scan_at_utc": "2026-10-19T05:38:04.939365+00:00",
   "symbols": {
+    "VRTON/USDT": {
+      "score": 70,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-19T05:38:14.550078+00:00",
+      "last_alert_utc": "2026-10-19T05:38:14.550078+00:00"
+    },
     "AMATON/USDT": {
       "score": 67,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-19T04:38:41.323258+00:00",
       "last_alert_utc": "2026-10-19T04:38:41.323258+00:00"
