@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-10-19T22:35:14.974037+00:00",
-  "last_scan_at_utc": "2026-10-19T22:35:04.986079+00:00",
+  "updated_at_utc": "2026-10-19T23:34:51.636814+00:00",
+  "last_scan_at_utc": "2026-10-19T23:34:38.959766+00:00",
   "symbols": {
     "KITE/USDT": {
       "score": 70,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-19T22:35:14.974037+00:00",
       "last_alert_utc": "2026-10-19T22:35:14.974037+00:00"
