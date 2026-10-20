@@ -1,10 +1,24 @@
 {
-  "updated_at_utc": "2026-10-20T15:38:57.192646+00:00",
-  "last_scan_at_utc": "2026-10-20T15:38:44.508662+00:00",
+  "updated_at_utc": "2026-10-20T16:38:07.768962+00:00",
+  "last_scan_at_utc": "2026-10-20T16:37:58.240767+00:00",
   "symbols": {
+    "FOXSY/USDT": {
+      "score": 78,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-20T16:38:07.768962+00:00",
+      "last_alert_utc": "2026-10-20T05:35:44.966580+00:00"
+    },
+    "M87/USDT": {
+      "score": 70,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-20T16:38:07.768962+00:00",
+      "last_alert_utc": "2026-10-20T16:38:07.768962+00:00"
+    },
     "BLUAI/USDT": {
       "score": 53,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-20T15:38:57.192646+00:00",
       "last_alert_utc": "2026-10-20T15:38:57.192646+00:00"
@@ -43,13 +57,6 @@
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-20T11:36:03.433605+00:00",
       "last_alert_utc": "2026-10-20T11:36:03.433605+00:00"
-    },
-    "FOXSY/USDT": {
-      "score": 42,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-20T05:35:44.966580+00:00",
-      "last_alert_utc": "2026-10-20T05:35:44.966580+00:00"
     },
     "ONDO/USDT": {
       "score": 34,
