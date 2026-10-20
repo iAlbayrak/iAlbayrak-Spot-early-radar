@@ -1,31 +1,31 @@
 {
-  "updated_at_utc": "2026-10-20T00:46:10.031811+00:00",
-  "last_scan_at_utc": "2026-10-20T00:45:59.621452+00:00",
+  "updated_at_utc": "2026-10-20T01:39:41.747904+00:00",
+  "last_scan_at_utc": "2026-10-20T01:39:33.701480+00:00",
   "symbols": {
     "GRAM/USDT": {
       "score": 62,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-20T00:46:10.031811+00:00",
       "last_alert_utc": "2026-10-20T00:46:10.031811+00:00"
     },
     "SUI/USDT": {
       "score": 34,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-20T00:46:10.031811+00:00",
       "last_alert_utc": "2026-10-20T00:46:10.031811+00:00"
     },
     "PENDLE/USDT": {
       "score": 34,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-20T00:46:10.031811+00:00",
       "last_alert_utc": "2026-10-19T13:53:35.793064+00:00"
     },
     "WIF/USDT": {
       "score": 34,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-20T00:46:10.031811+00:00",
       "last_alert_utc": "2026-10-20T00:46:10.031811+00:00"
