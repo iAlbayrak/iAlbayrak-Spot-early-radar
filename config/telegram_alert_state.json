@@ -1,7 +1,21 @@
 {
-  "updated_at_utc": "2026-10-20T01:39:41.747904+00:00",
-  "last_scan_at_utc": "2026-10-20T01:39:33.701480+00:00",
+  "updated_at_utc": "2026-10-20T02:35:27.723441+00:00",
+  "last_scan_at_utc": "2026-10-20T02:35:16.843766+00:00",
   "symbols": {
+    "BCH/USDT": {
+      "score": 34,
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-10-20T02:35:27.723441+00:00",
+      "last_alert_utc": "2026-10-20T02:35:27.723441+00:00"
+    },
+    "ZEN/USDT": {
+      "score": 34,
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-10-20T02:35:27.723441+00:00",
+      "last_alert_utc": "2026-10-20T02:35:27.723441+00:00"
+    },
     "GRAM/USDT": {
       "score": 62,
       "active": false,
@@ -114,13 +128,6 @@
       "last_seen_utc": "2026-10-17T04:32:39.069134+00:00",
       "last_alert_utc": "2026-10-17T02:33:17.397072+00:00"
     },
-    "BCH/USDT": {
-      "score": 32,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-17T04:32:39.069134+00:00",
-      "last_alert_utc": "2026-10-16T09:37:35.275284+00:00"
-    },
     "SPX/USDT": {
       "score": 36,
       "active": false,
@@ -157,13 +164,6 @@
       "last_alert_utc": "2026-10-16T12:43:34.073901+00:00"
     },
     "RUNE/USDT": {
-      "score": 37,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-16T12:43:34.073901+00:00",
-      "last_alert_utc": "2026-10-16T12:43:34.073901+00:00"
-    },
-    "ZEN/USDT": {
       "score": 37,
       "active": false,
       "alert_kind": "EARLY_WATCH",
