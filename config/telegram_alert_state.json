@@ -1,17 +1,24 @@
 {
-  "updated_at_utc": "2026-10-20T04:35:53.336475+00:00",
-  "last_scan_at_utc": "2026-10-20T04:35:41.905514+00:00",
+  "updated_at_utc": "2026-10-20T05:35:44.966580+00:00",
+  "last_scan_at_utc": "2026-10-20T05:35:36.543917+00:00",
   "symbols": {
+    "FOXSY/USDT": {
+      "score": 42,
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-10-20T05:35:44.966580+00:00",
+      "last_alert_utc": "2026-10-20T05:35:44.966580+00:00"
+    },
     "ONDO/USDT": {
       "score": 34,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-20T04:35:53.336475+00:00",
       "last_alert_utc": "2026-10-20T04:35:53.336475+00:00"
     },
     "ELON/USDT": {
       "score": 31,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-20T04:35:53.336475+00:00",
       "last_alert_utc": "2026-10-20T04:35:53.336475+00:00"
