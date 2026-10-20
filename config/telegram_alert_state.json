@@ -1,10 +1,17 @@
 {
-  "updated_at_utc": "2026-10-20T05:35:44.966580+00:00",
-  "last_scan_at_utc": "2026-10-20T05:35:36.543917+00:00",
+  "updated_at_utc": "2026-10-20T06:41:20.868735+00:00",
+  "last_scan_at_utc": "2026-10-20T06:41:09.716524+00:00",
   "symbols": {
+    "PEPE/USDT": {
+      "score": 34,
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-10-20T06:41:20.868735+00:00",
+      "last_alert_utc": "2026-10-19T19:38:22.910086+00:00"
+    },
     "FOXSY/USDT": {
       "score": 42,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-20T05:35:44.966580+00:00",
       "last_alert_utc": "2026-10-20T05:35:44.966580+00:00"
@@ -71,13 +78,6 @@
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-19T22:35:14.974037+00:00",
       "last_alert_utc": "2026-10-19T22:35:14.974037+00:00"
-    },
-    "PEPE/USDT": {
-      "score": 32,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-19T19:38:22.910086+00:00",
-      "last_alert_utc": "2026-10-19T19:38:22.910086+00:00"
     },
     "GEOD/USDT": {
       "score": 78,
