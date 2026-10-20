@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-10-20T07:47:18.229625+00:00",
-  "last_scan_at_utc": "2026-10-20T07:47:05.243027+00:00",
+  "updated_at_utc": "2026-10-20T08:38:58.529512+00:00",
+  "last_scan_at_utc": "2026-10-20T08:38:47.623435+00:00",
   "symbols": {
     "CLANKER/USDT": {
       "score": 31,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-20T07:47:18.229625+00:00",
       "last_alert_utc": "2026-10-20T07:47:18.229625+00:00"
