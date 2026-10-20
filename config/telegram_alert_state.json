@@ -1,7 +1,14 @@
 {
-  "updated_at_utc": "2026-10-20T14:37:18.048392+00:00",
-  "last_scan_at_utc": "2026-10-20T14:37:06.156912+00:00",
+  "updated_at_utc": "2026-10-20T15:38:57.192646+00:00",
+  "last_scan_at_utc": "2026-10-20T15:38:44.508662+00:00",
   "symbols": {
+    "BLUAI/USDT": {
+      "score": 53,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-20T15:38:57.192646+00:00",
+      "last_alert_utc": "2026-10-20T15:38:57.192646+00:00"
+    },
     "EGLD/USDT": {
       "score": 70,
       "active": false,
