@@ -1,10 +1,17 @@
 {
-  "updated_at_utc": "2026-10-20T12:43:35.188968+00:00",
-  "last_scan_at_utc": "2026-10-20T12:43:23.066130+00:00",
+  "updated_at_utc": "2026-10-20T13:46:43.992476+00:00",
+  "last_scan_at_utc": "2026-10-20T13:46:33.187229+00:00",
   "symbols": {
+    "EGLD/USDT": {
+      "score": 70,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-20T13:46:43.992476+00:00",
+      "last_alert_utc": "2026-10-20T13:46:43.992476+00:00"
+    },
     "CLANKER/USDT": {
       "score": 31,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-20T12:43:35.188968+00:00",
       "last_alert_utc": "2026-10-20T07:47:18.229625+00:00"
