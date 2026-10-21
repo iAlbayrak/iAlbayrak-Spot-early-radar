@@ -68,6 +68,8 @@ EQUITY_LINKED_BASES = {
     "TSLAON", "NVDAON", "NFLXON", "MSTRON", "COINON", "HOODON",
     "ORCLON", "AVGOON", "INTCON", "JPMON", "VON", "MAON",
     "SHARE", "PBRON", "COSTON", "WMTON", "XOMON",
+    # Commodity-backed tokens are not directional altcoin momentum candidates.
+    "PAXG", "XAUT", "GOLD(PAXG)",
 }
 
 
@@ -143,8 +145,15 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
             continue
         if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
             continue
-        # Early discovery is not an execution approval. Do not suppress a valid
-        # early signal solely because a distant +20% structural target is absent.
+        # Do not push an unconfirmed discovery alert when the first 48h resistance
+        # leaves only a tiny immediate upside. Keep it in the scan report for review.
+        room = row.get("resistance_room_pct")
+        min_room = float(rules.get("early_alert_min_resistance_room_pct", 5.0))
+        if (row.get("breakout_state") != "confirmed" and isinstance(room, (int, float))
+                and 0 < room < min_room):
+            continue
+        # Early discovery is not an execution approval. Do not suppress it solely
+        # because a distant +20% structural target is absent.
         price = row.get("price_last_closed_15m") if momentum_candidate else row.get("price_last_closed_1h")
         if not _positive_number(price):
             continue
@@ -492,9 +501,9 @@ def main() -> int:
     for row, reason in ranked_alerts:
         symbol = str(row.get("symbol", ""))
         if row.get("_alert_kind") == "MOMENTUM_IGNITION":
-            caption = f"⚡ {symbol} · 15D ERKEN İVME · {int(row.get('momentum_ignition_score') or 0)} HAM PUAN · ALIM EMRİ DEĞİLDİR"
+            caption = f"⚡ {symbol} · 15D KIRILIM İZLEMESİ · TEYİT BEKLE · ALIM EMRİ DEĞİLDİR"
         elif row.get("_alert_kind") == "EARLY_WATCH":
-            caption = f"🟡 {symbol} · ERKEN İZLEME · {int(row.get('early_watch_score') or 0)}/44 HAM PUAN · ALIM EMRİ DEĞİLDİR"
+            caption = f"🟡 {symbol} · SADECE ERKEN İZLEME · TEYİT OLMADAN İŞLEM YOK"
         else:
             caption = f"✅ {symbol} · TEYİTLİ SPOT SETUP · ARAŞTIRMA SIRASI %{float(row.get('research_rank_percentile') or 0):.1f}"
         try:
