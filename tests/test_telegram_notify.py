@@ -63,7 +63,7 @@ def test_early_watch_candidate_can_alert_without_breakout_confirmation():
     assert selected["PROPS/USDT"]["_alert_kind"] == "EARLY_WATCH"
 
 
-def test_early_watch_without_structural_plus_20_target_is_not_sent():
+def test_early_watch_is_not_silently_suppressed_by_missing_plus_20_target():
     report = {
         "candidates": [],
         "all_results": [
@@ -75,7 +75,7 @@ def test_early_watch_without_structural_plus_20_target_is_not_sent():
         ],
     }
     selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
-    assert list(selected) == ["GOOD/USDT"]
+    assert list(selected) == ["NO_TOP/USDT", "TOO_CLOSE/USDT", "GOOD/USDT"]
 
 
 def test_equity_linked_symbols_are_not_sent_as_altcoin_alerts():
@@ -111,3 +111,30 @@ def test_alert_tracking_uses_actual_rank_percentile_or_early_score_not_top10_ran
         "top10_rank": None,
         "early_watch_score": 36,
     }) == 36
+
+
+
+def test_momentum_ignition_alert_does_not_require_plus_20_target_or_entry_band():
+    row = early_watch(
+        "ALT/USDT",
+        early_watch_candidate=False,
+        alert_phase="MOMENTUM_IGNITION",
+        momentum_ignition_candidate=True,
+        momentum_ignition_score=7,
+        price_last_closed_15m=11.0,
+        price_last_closed_1h=10.0,
+        entry_reference_low=9.8,
+        entry_reference_high=10.2,
+        target_20_potential_eligible=False,
+        take_profit_plan={"tp1_reference": None, "tp1_status": "NO_STRUCTURAL_TARGET_AT_OR_ABOVE_MINIMUM"},
+    )
+    selected = NOTIFIER.build_alert_rows({"candidates": [], "all_results": [row]}, {"early_watch_min_score": 30})
+    assert selected["ALT/USDT"]["_alert_kind"] == "MOMENTUM_IGNITION"
+    assert selected["ALT/USDT"]["price_last_closed_1h"] == 11.0
+
+
+def test_momentum_score_is_used_for_alert_deduplication():
+    assert NOTIFIER.alert_tracking_score({
+        "_alert_kind": "MOMENTUM_IGNITION", "momentum_ignition_score": 7,
+        "research_rank_percentile": 95,
+    }) == 7
