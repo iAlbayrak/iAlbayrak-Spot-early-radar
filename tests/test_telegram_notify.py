@@ -145,6 +145,8 @@ def test_momentum_ignition_alert_does_not_require_plus_20_target_or_entry_band()
         take_profit_plan={"tp1_reference": None, "tp1_status": "NO_STRUCTURAL_TARGET_AT_OR_ABOVE_MINIMUM"},
     )
     selected = NOTIFIER.build_alert_rows({"candidates": [], "all_results": [row]}, {"early_watch_min_score": 30})
+    row["breakout_state"] = "approaching"
+    selected = NOTIFIER.build_alert_rows({"candidates": [], "all_results": [row]}, {"early_watch_min_score": 30, "momentum_ignition_min_score": 7})
     assert selected["ALT/USDT"]["_alert_kind"] == "MOMENTUM_IGNITION"
     assert selected["ALT/USDT"]["price_last_closed_1h"] == 11.0
 
@@ -169,3 +171,20 @@ def test_momentum_alert_waits_until_breakout_is_approaching():
         momentum_ignition_score=7, price_last_closed_15m=10.0,
         breakout_state="not_ready", resistance_room_pct=8.0)
     assert NOTIFIER.build_alert_rows({"candidates": [], "all_results": [row]}, {}) == {}
+
+
+def test_confirmed_setup_requires_meaningful_target_and_two_to_one_reward_risk():
+    weak_target = confirmed("WEAK_TP/USDT", take_profit_plan={"tp1_reference": 10.5})
+    weak_rr = confirmed("WEAK_RR/USDT", take_profit_plan={"tp1_reference": 11.0},
+                        structural_invalidation_reference=9.5)
+    good = confirmed("GOOD_RR/USDT", take_profit_plan={"tp1_reference": 11.0})
+    selected = NOTIFIER.build_alert_rows({"candidates": [weak_target, weak_rr, good], "all_results": []},
+        {"confirmed_min_tp1_upside_pct": 8, "confirmed_min_reward_risk": 2})
+    assert list(selected) == ["GOOD_RR/USDT"]
+
+
+def test_confirmed_setup_no_longer_requires_arbitrary_twenty_percent_target():
+    row = confirmed("REALISTIC_TP/USDT", take_profit_plan={"tp1_reference": 11.0})
+    selected = NOTIFIER.build_alert_rows({"candidates": [row], "all_results": []},
+        {"confirmed_min_tp1_upside_pct": 8, "confirmed_min_reward_risk": 2})
+    assert selected["REALISTIC_TP/USDT"]["_alert_kind"] == "CONFIRMED_ENTRY_SETUP"
