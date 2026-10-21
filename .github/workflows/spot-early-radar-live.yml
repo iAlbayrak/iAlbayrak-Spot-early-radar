@@ -8,9 +8,18 @@ on:
         required: false
         type: boolean
         default: false
+  push:
+    paths:
+      - "scripts/early_radar_scan.py"
+      - "scripts/telegram_notify.py"
+      - "scripts/early_radar_shared.py"
+      - "tests/**"
+      - "config/early_radar_rules.json"
+      - "config/settings.json"
+      - "requirements.txt"
   schedule:
-    # Run shortly after each UTC hour; signals use closed 1h candles.
-    - cron: "7 * * * *"
+    # Scan every 15 minutes so closed 15m momentum triggers are not left waiting an hour.
+    - cron: "7,22,37,52 * * * *"
 
 permissions:
   contents: write
