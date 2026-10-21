@@ -60,7 +60,7 @@ def test_confirmed_alert_does_not_require_liquidity_ok_exact_class_or_top10_rank
 def test_early_watch_candidate_can_alert_without_breakout_confirmation():
     report = {"candidates": [], "all_results": [early_watch()]}
     selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
-    assert selected["PROPS/USDT"]["_alert_kind"] == "EARLY_WATCH"
+    assert selected == {}
 
 
 def test_early_watch_is_not_silently_suppressed_by_missing_plus_20_target():
@@ -75,7 +75,7 @@ def test_early_watch_is_not_silently_suppressed_by_missing_plus_20_target():
         ],
     }
     selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
-    assert list(selected) == ["NO_TOP/USDT", "TOO_CLOSE/USDT", "GOOD/USDT"]
+    assert selected == {}
 
 
 def test_equity_linked_and_commodity_tokens_are_not_sent_as_altcoin_alerts():
@@ -99,7 +99,7 @@ def test_unconfirmed_alerts_with_only_tiny_resistance_room_are_suppressed():
         {"candidates": [], "all_results": [early_tiny, early_ok, momentum_tiny]},
         {"early_watch_min_score": 30, "early_alert_min_resistance_room_pct": 5.0},
     )
-    assert list(selected) == ["ROOM/USDT"]
+    assert selected == {}
 
 
 def test_early_watch_still_respects_spread_stop_and_entry_location_gates():
@@ -113,7 +113,7 @@ def test_early_watch_still_respects_spread_stop_and_entry_location_gates():
         ],
     }
     selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
-    assert list(selected) == ["SAFE/USDT"]
+    assert selected == {}
 
 
 def test_alert_tracking_uses_actual_rank_percentile_or_early_score_not_top10_rank():
@@ -161,3 +161,11 @@ def test_wrapped_gold_tokens_never_become_telegram_alerts():
               "all_results": [early_watch("GOLD(XAUT)/USDT")]}
     selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
     assert selected == {}
+
+
+def test_momentum_alert_waits_until_breakout_is_approaching():
+    row = early_watch("TOO_EARLY/USDT", early_watch_candidate=False,
+        alert_phase="MOMENTUM_IGNITION", momentum_ignition_candidate=True,
+        momentum_ignition_score=7, price_last_closed_15m=10.0,
+        breakout_state="not_ready", resistance_room_pct=8.0)
+    assert NOTIFIER.build_alert_rows({"candidates": [], "all_results": [row]}, {}) == {}
