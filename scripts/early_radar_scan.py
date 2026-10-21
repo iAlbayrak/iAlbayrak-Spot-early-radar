@@ -35,6 +35,12 @@ def is_equity_linked_symbol(symbol):
     return str(symbol or "").split("/")[0].upper() in EQUITY_LINKED_BASES
 
 
+def is_commodity_linked_symbol(symbol):
+    # Normalize wrapper names such as GOLD(XAUT) and GOLD(PAXG).
+    base = str(symbol or "").split("/")[0].upper()
+    return any(token in base for token in ("XAUT", "PAXG", "GOLD"))
+
+
 def ok(x):
     try: return x is not None and math.isfinite(float(x))
     except (TypeError,ValueError): return False
@@ -940,7 +946,8 @@ def main():
                 except Exception as e: regimes[s][tf]={"state":"unknown","error":str(e)}; errors.append({"symbol":s,"timeframe":tf,"error":str(e)})
         selected=[r for r in rows if r.get("symbol") in markets and r.get("symbol") in tickers
                   and r.get("symbol") not in ("BTC/USDT","ETH/USDT")
-                  and not is_equity_linked_symbol(r.get("symbol"))][:int(RULES["max_symbols"])]
+                  and not is_equity_linked_symbol(r.get("symbol"))
+                   and not is_commodity_linked_symbol(r.get("symbol"))][:int(RULES["max_symbols"])]
         for i,row in enumerate(selected,1):
             s=row["symbol"]
             try:
