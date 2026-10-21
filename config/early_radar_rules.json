@@ -68,7 +68,7 @@
     "Ranking uses equal-weight mean of six within-scan component percentiles, not a probability.",
     "ALREADY_MOVING has phase precedence; extended moves cannot be labelled accumulation.",
     "Liquidity/spread/structural-stop quality is reported separately; unknown quality is not treated as positive.",
-    "15m momentum Telegram alerts require a closed-candle break above the prior 20-bar high, at least 2x 15m volume and at least 0.35% 15m progress; unconfirmed alerts are withheld when 48h resistance room is below 5%. This is a noise filter, not a calibrated predictor.",
+    "15m momentum Telegram alerts require a closed-candle break above the prior 20-bar high, at least 2x 15m volume and at least 0.35% 15m progress; unconfirmed alerts are withheld when nearest overhead structural resistance room is below 5%. This is a noise filter, not a calibrated predictor.",
     "Early alerts are monitoring-only, not trade instructions. Prefer confirmed-entry alerts for trade evaluation; early alerts mean add to watchlist and wait for a separate 1h breakout/entry confirmation."
   ],
   "research_watchlist_size": 20,
