@@ -540,3 +540,9 @@ def test_wrapped_gold_tokens_are_excluded_from_altcoin_universe():
     assert MODULE.is_commodity_linked_symbol("GOLD(PAXG)/USDT")
     assert MODULE.is_commodity_linked_symbol("XAUT/USDT")
     assert not MODULE.is_commodity_linked_symbol("ALT/USDT")
+
+
+def test_rising_lows_assessment_detects_orderly_higher_lows_and_rejects_flat_series():
+    assert MODULE.rising_lows_assessment([10, 10.1, 10.2, 10.3, 10.5, 10.6, 10.8, 11.0])["rising_lows"] is True
+    assert MODULE.rising_lows_assessment([10, 10, 10, 10, 10, 10, 10, 10])["rising_lows"] is False
+    assert MODULE.rising_lows_assessment([10, 10.1])["rising_lows"] is False
