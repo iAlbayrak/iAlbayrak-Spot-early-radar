@@ -477,6 +477,29 @@ def test_momentum_ignition_detects_volume_breakout_before_large_hourly_move():
     assert "15m_close_above_prior_20_bar_high" in result["momentum_ignition_reasons"]
 
 
+def test_momentum_ignition_rejects_small_progress_and_tiny_resistance_room():
+    weak = MODULE.momentum_ignition_assessment(
+        return_15m=0.2, volume_ratio_15m=1.6, close_15m=100.2,
+        prior_high_15m=100.1, relative_15m=1.0, return_1h=0.5,
+        volume_ratio_1h=1.3, compression=True
+    )
+    blocked_room = MODULE.momentum_ignition_assessment(
+        return_15m=1.0, volume_ratio_15m=2.5, close_15m=101.5,
+        prior_high_15m=100.8, relative_15m=1.1, return_1h=1.0,
+        volume_ratio_1h=1.4, compression=True,
+        resistance_room_pct=2.5, breakout_state="approaching"
+    )
+    adequate_room = MODULE.momentum_ignition_assessment(
+        return_15m=1.0, volume_ratio_15m=2.5, close_15m=101.5,
+        prior_high_15m=100.8, relative_15m=1.1, return_1h=1.0,
+        volume_ratio_1h=1.4, compression=True,
+        resistance_room_pct=12.0, breakout_state="not_ready"
+    )
+    assert weak["momentum_ignition_candidate"] is False
+    assert blocked_room["momentum_ignition_candidate"] is False
+    assert adequate_room["momentum_ignition_candidate"] is True
+
+
 def test_momentum_ignition_rejects_missing_volume_or_extended_candle():
     no_volume = MODULE.momentum_ignition_assessment(
         return_15m=1.2, volume_ratio_15m=0.8, close_15m=101.5,
