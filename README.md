@@ -22,12 +22,12 @@ The scanner now derives weekly and monthly context from closed daily candles, re
 
 ## Spot +20% analysis objective
 
-The live radar uses structural/data-quality gates and requires a plausible +20% spot upside scenario plus breakout readiness. Candidate ordering uses an equal-weight mean of seven within-universe component percentiles; this is a relative rank, not a calibrated success probability. The scan considers breakout approaching, confirmed breakout, and breakout retest states using closed 1h candles; the report includes distance to resistance, volume confirmation and state-specific reasons.
+The live radar uses closed 15m candles for early momentum ignition, with 1h/4h/daily and derived weekly/monthly/quarterly/yearly context for confirmation. A 15m trigger combines unusual volume, positive but not already-extended price progress, prior-range breakout/proximity, relative strength vs BTC, and 1h context. Confirmed-entry setups retain the structural +20% scenario gate; early-watch and momentum-ignition notices do not get silently suppressed just because a distant +20% structural target is not yet visible. These are monitoring signals, not buy commands. Candidate ordering remains a relative within-scan rank, not a calibrated success probability.
 
 - TP1 is the first structural resistance target at or above +20%, placed slightly before the observed level. It is not hardcoded to exactly +20%; if no structural target supports that minimum, TP1 is omitted and the candidate does not qualify for a confirmed-entry alert.
 - TP2/TP3 use later distinct resistance levels and are omitted when the chart has no supporting levels. A confirmed breakout may use a measured-move projection from the prior 48h range. Target distances vary with the market structure; none is a calibrated probability or guaranteed forecast. The forward-outcome tracker also records whether each saved structural TP1/TP2/TP3 level was touched within the 1d/3d/7d/14d/30d observation windows, alongside MFE/MAE.
 - Legacy raw score fields are retained for diagnostics only and do not gate confirmed alerts or appear as probability-like Telegram scores. The equal-weight percentile rank is for within-scan ordering only, not a probability.
-- Telegram sends only candidates with a real structural TP1 at least +20% above the last closed price, plus the required entry, breakout/early-watch, spread and structural-stop checks. If the chart has no such target (including when the 4h trend does not support it), no Telegram alert is sent; a blank TP1 is not an alert-worthy setup.
+- Confirmed-entry Telegram cards still require a structurally supported +20% target plus entry, breakout, spread and structural-stop checks. Separate early-watch and 15m momentum-ignition cards can be sent without a +20% target; missing targets are shown as unavailable rather than fabricated. These alerts are discovery/watch notices, not instructions to buy.
 - Tokenized equity symbols are excluded from the crypto ranking/alert universe so stock-linked tickers do not crowd out altcoin candidates.
 - Short-history listings are reported as skipped data coverage, not runtime errors. Actual exceptions are tracked separately.
 - No market-cap rank bonus/penalty is applied.
@@ -43,7 +43,7 @@ Verified news, tokenomics, supply/unlocks, holder concentration and on-chain flo
 ## Initial data policy
 - MEXC public spot OHLCV is the first validation source because the GitHub-hosted runner received HTTP 451 from Binance. Binance can be reconsidered as a market source later if accessible from the runner.
 - BTC/USDT and ETH/USDT are market-regime references.
-- 1h, 4h, and 1d candles provide entry context and broader structure.
+- 15m candles detect early volume/price ignition; 1h, 4h, and 1d candles provide entry context and broader structure.
 - Only closed candles are used for analysis.
 - Additional exchanges (including Binance or Gate.io where accessible) and broader coin-universe sources are added only after coverage, regional access, and reliability are tested.
 
