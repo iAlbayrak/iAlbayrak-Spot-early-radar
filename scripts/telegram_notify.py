@@ -211,7 +211,9 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
 
     section(365, "ERKEN İZLEME / SİNYAL GÜCÜ")
     rounded((28, 408, W-28, 550))
-    if row.get("_alert_kind") == "EARLY_WATCH":
+    if row.get("_alert_kind") == "MOMENTUM_IGNITION":
+        text(55, 416, f"15D ERKEN İVME: {int(row.get('momentum_ignition_score') or 0)} PUAN", 36, GREEN, True)
+    elif row.get("_alert_kind") == "EARLY_WATCH":
         text(55, 416, f"ERKEN İZLEME: {int(row.get('early_watch_score') or 0)}/44", 36, AMBER, True)
     else:
         text(55, 416, f"ARAŞTIRMA SIRASI: %{float(row.get('research_rank_percentile') or 0):.1f}", 36, GREEN, True)
@@ -308,7 +310,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     if libra_state not in {"UNKNOWN", "NOT_DETECTED"}:
         text(48, 1165, f"LIBRA: {libra_state} · {libra_direction} · giriş {fmt(libra_entry)} · stop {fmt(libra_stop)} · hedefler {fmt(libra_tp2)}/{fmt(libra_tp3)}", 14, MUTED)
     section(1180, "BU SİNYALİ DESTEKLEYEN İŞARETLER")
-    reasons = str(row.get("early_watch_reasons") or "")
+    reasons = str(row.get("momentum_ignition_reasons") or "") if row.get("_alert_kind") == "MOMENTUM_IGNITION" else str(row.get("early_watch_reasons") or "")
     mapping = {
         "range_compression": "Fiyat sıkışması",
         "positive_obv_style_flow_with_contained_price": "Pozitif hacim akışı",
@@ -317,6 +319,16 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         "volume_expansion_before_price_spike": "Fiyat sıçramadan hacim artışı",
         "price_near_1h_ema20": "1S EMA20 yakınında",
         "momentum_not_extreme": "Momentum aşırı değil",
+        "15m_volume_at_least_2x": "15 dk hacim 2 katın üzerinde",
+        "15m_volume_expansion": "15 dk hacim artışı",
+        "15m_positive_price_impulse_not_overextended": "15 dk pozitif ivme",
+        "15m_positive_price_progress": "15 dk fiyat ilerlemesi",
+        "15m_close_above_prior_20_bar_high": "15 dk önceki 20 mum zirvesi kırıldı",
+        "15m_resistance_within_1pct": "15 dk direnç %1 yakınında",
+        "15m_relative_strength_vs_btc": "BTC'ye karşı kısa vade güç",
+        "1h_context_not_severely_weak_or_extended": "1 saatlik yapı aşırı zayıf değil",
+        "1h_volume_confirms_15m_move": "1 saatlik hacim teyidi",
+        "range_compression_before_trigger": "Kırılım öncesi sıkışma",
         "bullish_libra_inverse_head_shoulders_forming": "LIBRA ters O-B-O oluşumu",
         "bullish_libra_inverse_head_shoulders_neckline_close_break": "LIBRA boyun çizgisi kırılımı",
         "bearish_libra_head_shoulders_forming": "LIBRA O-B-O oluşumu",
