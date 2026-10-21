@@ -64,7 +64,7 @@
     "Universe widened to up to 500 highest-volume eligible USDT spot pairs; coverage is still exchange-specific and limited by the quality-screen source.",
     "A top-ten potential ranking is emitted even when no candidate clears stricter gates; ranking scores are not calibrated probabilities.",
     "Early-watch threshold is 30/44 to reduce random-series false triggers; not a calibrated probability.",
-    "Every Telegram card, including early-watch, requires a real structural TP1 at least +20% above the last closed price. If TP1 is missing or the 4h trend/structure does not support the minimum target, suppress the alert entirely; never send a targetless card.",
+    "Confirmed-entry alerts still require a structurally supported +20% scenario. Early-watch and 15m momentum-ignition alerts are discovery notices and must not be silently suppressed solely because a +20% structural TP1 is unavailable; show targets as unknown/omitted and label the card as monitoring, not a buy command.",
     "Ranking uses equal-weight mean of six within-scan component percentiles, not a probability.",
     "ALREADY_MOVING has phase precedence; extended moves cannot be labelled accumulation.",
     "Liquidity/spread/structural-stop quality is reported separately; unknown quality is not treated as positive."
