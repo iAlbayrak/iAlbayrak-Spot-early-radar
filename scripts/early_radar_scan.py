@@ -249,6 +249,15 @@ def libra_pattern_assessment(frame, atr=None):
     return base
 
 
+def is_price_extended(return_1h, return_4h, breakout_state="not_ready"):
+    """Detect price extension from price movement/structure, never from high volume alone."""
+    return bool(
+        breakout_state == "confirmed_extended"
+        or (ok(return_1h) and abs(float(return_1h)) > 7.0)
+        or (ok(return_4h) and float(return_4h) >= 15.0)
+    )
+
+
 def assess_breakout(price, resistance, prior_high, volume_ratio, return_1h, return_4h, atr, upper_wick_pct):
     """Classify breakout readiness from closed candles only; no intrabar/look-ahead data."""
     if not all(ok(v) for v in (price, resistance, volume_ratio, return_1h, atr)) or price <= 0 or resistance <= 0:
@@ -743,7 +752,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Wide stop remains visible as risk context; do not silently veto a potential mover.
     blocked=any(a in flags for a in blocking_flags) or severe_quality or "invalid_structural_risk" in flags
     tp_flags=list(flags)
-    if ret4 >= 15 or (ok(vr) and vr >= 3 and ret1 > 0):
+    if is_price_extended(ret1, ret4, breakout_state):
         if "extended_move" not in tp_flags: tp_flags.append("extended_move")
     tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],tp_flags,breakout_state,support_1h=support)
     eligible=(not blocked
@@ -784,7 +793,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         structural_risk_pct=risk_pct,
         quality_class=qclass,
     ) and not ("volume_without_price_progress" in flags and not obv_accumulation_watch)
-    extended_move = ("extended_move" in flags or ret4 >= 15 or (ok(vr) and vr >= 3 and ret1 > 0))
+    extended_move = ("extended_move" in flags or is_price_extended(ret1, ret4, breakout_state))
     if extended_move:
         alert_phase = "ALREADY_MOVING_WAIT_FOR_RETEST"
     elif momentum_ignition["momentum_ignition_candidate"]:
