@@ -498,7 +498,7 @@ def test_live_scan_includes_closed_15m_momentum_timeframe():
     settings = __import__("json").loads((ROOT / "config" / "settings.json").read_text(encoding="utf-8"))
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert "15m" in source.splitlines()[0:20].__str__()
+    assert 'TFS=["15m","1h","4h","1d"]' in source
     assert rules["minimum_closed_candles"]["15m"] >= 40
     assert "15m" in settings["timeframes"]
     assert 'cron: "7,22,37,52 * * * *"' in workflow
