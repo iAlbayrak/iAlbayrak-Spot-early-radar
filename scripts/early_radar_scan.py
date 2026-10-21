@@ -295,13 +295,33 @@ def assess_breakout(price, resistance, prior_high, volume_ratio, return_1h, retu
             "reasons": reasons}
 
 
-def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d, relative_60d, relative_90d, volume_ratio, return_1h, return_4h, rsi, close, ema20):
+def rising_lows_assessment(lows, min_rises=3, tolerance_pct=0.35):
+    """Detect a sequence of progressively higher swing lows without hindsight labels."""
+    values = [float(v) for v in (lows or []) if ok(v) and float(v) > 0]
+    if len(values) < min_rises + 2:
+        return {"rising_lows": False, "rising_lows_count": 0, "rising_lows_strength_pct": None}
+    # Divide the recent closed-candle window into four chronological blocks and
+    # compare each block's low; this avoids treating every noisy candle as a swing.
+    blocks = [values[i::4] for i in range(4)]
+    block_lows = [min(b) for b in blocks if b]
+    rises = sum(block_lows[i] > block_lows[i-1] * (1 + tolerance_pct / 100)
+                for i in range(1, len(block_lows)))
+    strength = (block_lows[-1] / block_lows[0] - 1) * 100 if block_lows[0] else None
+    return {"rising_lows": bool(rises >= min_rises and strength is not None and strength > 0),
+            "rising_lows_count": rises,
+            "rising_lows_strength_pct": round(strength, 3) if strength is not None else None}
+
+
+def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d, relative_60d, relative_90d, volume_ratio, return_1h, return_4h, rsi, close, ema20, rising_lows=False):
     """Rank quiet pre-move clues separately from confirmed/eligible setups."""
     score = 0
     reasons = []
     if compression:
         score += 10
         reasons.append("range_compression")
+    if rising_lows:
+        score += int(RULES.get("rising_lows_score", 8))
+        reasons.append("successive_higher_lows")
     if obv_watch:
         score += 10
         reasons.append("positive_obv_style_flow_with_contained_price")
@@ -790,8 +810,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     high90 = float(day.high.tail(90).max()) if len(day) >= 90 else None
     distance_high30 = (high30 / price - 1) * 100 if high30 is not None and high30 >= price else 0.0
     distance_high90 = (high90 / price - 1) * 100 if high90 is not None and high90 >= price else 0.0
+    lows_1h = list(fs["1h"].low.tail(int(RULES.get("rising_lows_lookback_1h", 24))).astype(float))
+    rising_lows = rising_lows_assessment(lows_1h)
     early_watch = early_watch_assessment(
         compression=compression, obv_watch=obv_accumulation_watch,
+        rising_lows=rising_lows["rising_lows"],
         relative_4h=rel.get("4h"), relative_30d=rel.get("30d"),
         relative_60d=rel.get("60d"), relative_90d=rel.get("90d"),
         volume_ratio=vr, return_1h=ret1, return_4h=ret4, rsi=rsi,
@@ -837,6 +860,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     return {"symbol":symbol,"price_last_closed_1h":price,"price_last_closed_15m":price15,"return_15m_pct":round(ret15,2) if ok(ret15) else None,"relative_volume_15m":round(vr15,2) if ok(vr15) else None,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,
+      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
