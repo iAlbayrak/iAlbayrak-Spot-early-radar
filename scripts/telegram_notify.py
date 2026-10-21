@@ -110,7 +110,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         symbol = str(row.get("symbol", ""))
         if not symbol or is_equity_linked_symbol(symbol) or is_commodity_linked_symbol(symbol):
             continue
-        if not row.get("target_20_potential_eligible") or row.get("breakout_state") != "confirmed":
+        if row.get("breakout_state") != "confirmed":
             continue
         if row.get("setup_tier") in {"C_HIGH_RISK_OR_UNCONFIRMED", "REJECT_OR_LOW_SETUP_QUALITY"}:
             continue
@@ -127,7 +127,13 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         tp1 = (row.get("take_profit_plan") or {}).get("tp1_reference")
         if not all(_positive_number(v) for v in (price, entry_low, entry_high, invalidation, tp1)):
             continue
-        if not (entry_low <= price <= entry_high and invalidation < price and tp1 >= price * 1.20):
+                min_tp1_pct = float(rules.get("confirmed_min_tp1_upside_pct", 8.0))
+        min_reward_risk = float(rules.get("confirmed_min_reward_risk", 2.0))
+        target_upside_pct = (tp1 / price - 1.0) * 100.0
+        stop_risk_pct = (price - invalidation) / price * 100.0
+        reward_risk = target_upside_pct / stop_risk_pct if stop_risk_pct > 0 else 0.0
+        if not (entry_low <= price <= entry_high and invalidation < price
+                and target_upside_pct >= min_tp1_pct and reward_risk >= min_reward_risk):
             continue
         alert_rows[symbol] = {**row, "_alert_kind": "CONFIRMED_ENTRY_SETUP"}
 
@@ -144,6 +150,9 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         if not momentum_candidate:
             continue
         if row.get("breakout_state") not in {"approaching", "confirmed"}:
+            continue
+        min_momentum_score = int(rules.get("momentum_ignition_min_score", 8))
+        if momentum_score < min_momentum_score:
             continue
         try:
             early_score = int(row.get("early_watch_score") or 0)
