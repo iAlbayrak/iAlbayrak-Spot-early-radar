@@ -1,24 +1,31 @@
 {
-  "updated_at_utc": "2026-10-21T17:37:19.363084+00:00",
-  "last_scan_at_utc": "2026-10-21T17:36:59.525761+00:00",
+  "updated_at_utc": "2026-10-21T18:37:48.834227+00:00",
+  "last_scan_at_utc": "2026-10-21T18:37:35.402292+00:00",
   "symbols": {
+    "OKB/USDT": {
+      "score": 33,
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-10-21T18:37:48.834227+00:00",
+      "last_alert_utc": "2026-10-21T11:37:44.435524+00:00"
+    },
     "ZAMA/USDT": {
       "score": 66,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-21T17:37:19.363084+00:00",
       "last_alert_utc": "2026-10-21T17:37:19.363084+00:00"
     },
     "BONK/USDT": {
       "score": 61,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-21T17:37:19.363084+00:00",
       "last_alert_utc": "2026-10-21T14:39:06.580225+00:00"
     },
     "CAKE/USDT": {
       "score": 37,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-21T17:37:19.363084+00:00",
       "last_alert_utc": "2026-10-20T23:32:12.236847+00:00"
@@ -113,13 +120,6 @@
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-21T16:37:05.409082+00:00",
       "last_alert_utc": null
-    },
-    "OKB/USDT": {
-      "score": 31,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-21T16:37:05.409082+00:00",
-      "last_alert_utc": "2026-10-21T11:37:44.435524+00:00"
     },
     "ROSE/USDT": {
       "score": 37,
