@@ -67,6 +67,7 @@ EQUITY_LINKED_BASES = {
     "AMZNON", "DISON", "CVXON", "GMEON", "ABNBON", "METAX",
     "TSLAON", "NVDAON", "NFLXON", "MSTRON", "COINON", "HOODON",
     "ORCLON", "AVGOON", "INTCON", "JPMON", "VON", "MAON",
+    "SHARE", "PBRON", "COSTON", "WMTON", "XOMON",
 }
 
 
@@ -126,34 +127,25 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         symbol = str(row.get("symbol", ""))
         if not symbol or symbol in alert_rows or is_equity_linked_symbol(symbol):
             continue
-        if not row.get("early_watch_candidate") or row.get("alert_phase") not in {
+        momentum_candidate = bool(row.get("momentum_ignition_candidate")) and row.get("alert_phase") == "MOMENTUM_IGNITION"
+        early_candidate = bool(row.get("early_watch_candidate")) and row.get("alert_phase") in {
             "ACCUMULATION_COMPRESSION_WATCH", "TRIGGER_NEAR"
-        }:
+        }
+        if not (momentum_candidate or early_candidate):
             continue
         try:
             early_score = int(row.get("early_watch_score") or 0)
+            momentum_score = int(row.get("momentum_ignition_score") or 0)
         except (TypeError, ValueError):
             continue
-        if early_score < min_early_score:
+        if early_candidate and not momentum_candidate and early_score < min_early_score:
             continue
         if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
             continue
-        # Do not send an alert-card just because a coin is an early-watch candidate.
-        # Every Telegram alert must show a real structural TP1 with >=20% upside.
-        # If the 4h trend/structure cannot support it, no alert is sent.
-        tp_plan = row.get("take_profit_plan") or {}
-        price = row.get("price_last_closed_1h")
-        tp1 = tp_plan.get("tp1_reference")
-        if not row.get("target_20_potential_eligible") or not all(_positive_number(v) for v in (price, tp1)):
-            continue
-        if tp1 < price * 1.20:
-            continue
-        if tp_plan.get("tp1_status") in {
-            "TREND_NOT_SUPPORTIVE_FOR_PLUS_20",
-            "NO_STRUCTURAL_TARGET_AT_OR_ABOVE_MINIMUM",
-            "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT",
-            "BREAKOUT_CONFIRMATION_REQUIRED",
-        }:
+        # Early discovery is not an execution approval. Do not suppress a valid
+        # early signal solely because a distant +20% structural target is absent.
+        price = row.get("price_last_closed_15m") if momentum_candidate else row.get("price_last_closed_1h")
+        if not _positive_number(price):
             continue
         spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
         if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
@@ -162,11 +154,17 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
             continue
         entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
         invalidation = row.get("structural_invalidation_reference")
-        if not all(_positive_number(v) for v in (entry_low, entry_high, invalidation)):
+        if not _positive_number(invalidation) or invalidation >= price:
             continue
-        if not (entry_low <= price <= entry_high and invalidation < price):
-            continue
-        alert_rows[symbol] = {**row, "_alert_kind": "EARLY_WATCH"}
+        if not momentum_candidate:
+            if not all(_positive_number(v) for v in (entry_low, entry_high)):
+                continue
+            if not (entry_low <= price <= entry_high):
+                continue
+        alert_row = {**row, "_alert_kind": "MOMENTUM_IGNITION" if momentum_candidate else "EARLY_WATCH"}
+        if momentum_candidate:
+            alert_row["price_last_closed_1h"] = price
+        alert_rows[symbol] = alert_row
     return alert_rows
 
 
@@ -217,9 +215,9 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     else:
         text(55, 416, f"ARAŞTIRMA SIRASI: %{float(row.get('research_rank_percentile') or 0):.1f}", 36, GREEN, True)
     text(480, 430, reason.upper(), 23, AMBER, True)
-    text(55, 458, "Puan olasılık değildir · TP1 yapısal, +20% taban", 20, AMBER, True)
+    text(55, 458, "Puan olasılık değildir · izleme sinyali, alım emri değil", 20, AMBER, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
-    text(55, 484, f"{breakout_label} · mesafe: {pct(row.get('breakout_distance_to_resistance_pct'))}", 19, GREEN if row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
+    text(55, 484, f"{breakout_label} · 15D: {pct(row.get('return_15m_pct'))} · hacim: {fmt(row.get('relative_volume_15m'), 3)}x", 19, GREEN if row.get("_alert_kind") == "MOMENTUM_IGNITION" or row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
     main_score = row.get("score")
     tier = str(row.get("setup_tier", ""))
     tier_label = {
@@ -470,16 +468,19 @@ def main() -> int:
     # Prefer confirmed-entry cards, then the strongest early-watch candidates.
     def alert_priority(item):
         row = item[0]
-        kind_priority = 1 if row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" else 0
-        score_value = (float(row.get("research_rank_percentile") or 0)
-                       if kind_priority else float(row.get("early_watch_score") or 0))
+        kind_priority = 2 if row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" else 1 if row.get("_alert_kind") == "MOMENTUM_IGNITION" else 0
+        score_value = (float(row.get("research_rank_percentile") or 0) if kind_priority == 2
+                       else float(row.get("momentum_ignition_score") or 0) if kind_priority == 1
+                       else float(row.get("early_watch_score") or 0))
         return kind_priority, score_value
     ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:3]
     persisted_symbols = dict(previous)
     delivered_symbols = set()
     for row, reason in ranked_alerts:
         symbol = str(row.get("symbol", ""))
-        if row.get("_alert_kind") == "EARLY_WATCH":
+        if row.get("_alert_kind") == "MOMENTUM_IGNITION":
+            caption = f"⚡ {symbol} · 15D ERKEN İVME · {int(row.get('momentum_ignition_score') or 0)} HAM PUAN · ALIM EMRİ DEĞİLDİR"
+        elif row.get("_alert_kind") == "EARLY_WATCH":
             caption = f"🟡 {symbol} · ERKEN İZLEME · {int(row.get('early_watch_score') or 0)}/44 HAM PUAN · ALIM EMRİ DEĞİLDİR"
         else:
             caption = f"✅ {symbol} · TEYİTLİ SPOT SETUP · ARAŞTIRMA SIRASI %{float(row.get('research_rank_percentile') or 0):.1f}"
@@ -493,7 +494,7 @@ def main() -> int:
         delivered_symbols.add(symbol)
         current[symbol]["last_alert_utc"] = now.isoformat()
         outcome_data = json.loads(OUTCOME_PATH.read_text(encoding="utf-8")) if OUTCOME_PATH.exists() else {"alerts": []}
-        outcome_data.setdefault("alerts", []).append({"alert_id": f"{symbol}|{now.isoformat()}", "symbol": symbol, "alerted_at_utc": now.isoformat(), "alert_kind": row.get("_alert_kind"), "entry_reference_price": row.get("price_last_closed_1h"), "phase": row.get("alert_phase"), "breakout_state": row.get("breakout_state"), "top10_rank": row.get("top10_rank"), "research_rank_percentile": row.get("research_rank_percentile"), "early_watch_score": row.get("early_watch_score"), "score_components": row.get("score_components", {}), "tradability_label": row.get("tradability_label"), "target_20_potential_eligible": row.get("target_20_potential_eligible", False), "take_profit_plan": row.get("take_profit_plan", {}), "outcomes": {}})
+        outcome_data.setdefault("alerts", []).append({"alert_id": f"{symbol}|{now.isoformat()}", "symbol": symbol, "alerted_at_utc": now.isoformat(), "alert_kind": row.get("_alert_kind"), "entry_reference_price": row.get("price_last_closed_1h"), "price_last_closed_15m": row.get("price_last_closed_15m"), "momentum_ignition_score": row.get("momentum_ignition_score"), "momentum_ignition_reasons": row.get("momentum_ignition_reasons"), "phase": row.get("alert_phase"), "breakout_state": row.get("breakout_state"), "top10_rank": row.get("top10_rank"), "research_rank_percentile": row.get("research_rank_percentile"), "early_watch_score": row.get("early_watch_score"), "score_components": row.get("score_components", {}), "tradability_label": row.get("tradability_label"), "target_20_potential_eligible": row.get("target_20_potential_eligible", False), "take_profit_plan": row.get("take_profit_plan", {}), "outcomes": {}})
         OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         # Persist each successful delivery immediately so later failures cannot resend it.
         persisted_symbols[symbol] = current[symbol]
