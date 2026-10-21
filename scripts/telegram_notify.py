@@ -81,14 +81,15 @@ def _positive_number(value) -> bool:
 
 
 def alert_tracking_score(row: dict) -> int:
-    """Track the relevant score for deduplication; ranks are not probabilities."""
+    """Track the relevant raw score for deduplication; scores are not probabilities."""
     if row.get("_alert_kind") == "EARLY_WATCH":
-        try:
-            return int(row.get("early_watch_score") or 0)
-        except (TypeError, ValueError):
-            return 0
+        value = row.get("early_watch_score")
+    elif row.get("_alert_kind") == "MOMENTUM_IGNITION":
+        value = row.get("momentum_ignition_score")
+    else:
+        value = row.get("research_rank_percentile")
     try:
-        return int(round(float(row.get("research_rank_percentile") or 0)))
+        return int(round(float(value or 0)))
     except (TypeError, ValueError):
         return 0
 
