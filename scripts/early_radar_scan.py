@@ -14,7 +14,7 @@ ROOT=Path(__file__).resolve().parents[1]
 SETTINGS=json.loads((ROOT/"config/settings.json").read_text(encoding="utf-8"))
 RULES=json.loads((ROOT/"config/early_radar_rules.json").read_text(encoding="utf-8"))
 REPORTS=ROOT/"reports"
-TFS=["1h","4h","1d"]
+TFS=["15m","1h","4h","1d"]
 
 # Tokenized equities can dominate MEXC's spot USDT universe but are outside
 # this crypto altcoin radar's scope.
@@ -313,6 +313,41 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
             "early_watch_note": "Selective pre-move research ranking; raw points, not probability or guaranteed return."}
 
 
+def momentum_ignition_assessment(*, return_15m, volume_ratio_15m, close_15m, prior_high_15m, relative_15m, return_1h, volume_ratio_1h, compression):
+    """Detect early intraday ignition from closed 15m candles, not a price prediction."""
+    score = 0
+    reasons = []
+    if not all(ok(v) for v in (return_15m, volume_ratio_15m, close_15m)):
+        return {"momentum_ignition_score": 0, "momentum_ignition_candidate": False,
+                "momentum_ignition_reasons": ["15m_data_incomplete"]}
+    r15, v15, price = float(return_15m), float(volume_ratio_15m), float(close_15m)
+    if v15 >= 2.0:
+        score += 2; reasons.append("15m_volume_at_least_2x")
+    elif v15 >= 1.5:
+        score += 1; reasons.append("15m_volume_expansion")
+    if 0.35 <= r15 <= 3.5:
+        score += 2; reasons.append("15m_positive_price_impulse_not_overextended")
+    elif 0.1 <= r15 < 0.35:
+        score += 1; reasons.append("15m_positive_price_progress")
+    if ok(prior_high_15m) and float(prior_high_15m) > 0:
+        distance = (float(prior_high_15m) / price - 1) * 100
+        if price > float(prior_high_15m) and r15 > 0:
+            score += 2; reasons.append("15m_close_above_prior_20_bar_high")
+        elif 0 <= distance <= 1.0 and r15 > 0:
+            score += 1; reasons.append("15m_resistance_within_1pct")
+    if ok(relative_15m) and float(relative_15m) >= 0.75:
+        score += 1; reasons.append("15m_relative_strength_vs_btc")
+    if ok(return_1h) and -0.75 <= float(return_1h) <= 4.0:
+        score += 1; reasons.append("1h_context_not_severely_weak_or_extended")
+    if ok(volume_ratio_1h) and float(volume_ratio_1h) >= 1.2 and ok(return_1h) and float(return_1h) > 0:
+        score += 1; reasons.append("1h_volume_confirms_15m_move")
+    if compression:
+        score += 1; reasons.append("range_compression_before_trigger")
+    return {"momentum_ignition_score": score,
+            "momentum_ignition_candidate": bool(score >= 5 and r15 <= 3.5 and v15 >= 1.5),
+            "momentum_ignition_reasons": reasons}
+
+
 def early_watch_is_eligible(*, score, min_score, blocked, spread_pct, structural_risk_pct, quality_class):
     """Early research watch is discovery, not an execution approval gate."""
     if blocked or float(score) < int(min_score):
@@ -569,7 +604,7 @@ def higher_timeframe_context(daily):
     return out
 
 def analyse(symbol,fs,ticker,qclass,regimes):
-    h=features(fs["1h"]); f=features(fs["4h"]); day=features(fs["1d"]); higher=higher_timeframe_context(fs["1d"])
+    h15=features(fs["15m"]); h=features(fs["1h"]); f=features(fs["4h"]); day=features(fs["1d"]); higher=higher_timeframe_context(fs["1d"])
     x,y=h.iloc[-1],f.iloc[-1]; z=day.iloc[-1] if len(day) else None; price=float(x.close)
     atr=float(x.atr) if ok(x.atr) and x.atr>0 else price*.03
     if price<=0: raise ValueError("invalid close")
@@ -579,6 +614,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     resistance_4h=float(f.high.tail(30).max()) if len(f) else None
     resistance_1d=float(day.high.tail(30).max()) if len(day)>=20 else None
     rsi=float(x.rsi) if ok(x.rsi) else 50; vr=float(x.vr) if ok(x.vr) else 0
+    price15=float(h15.iloc[-1].close) if len(h15) else price
+    ret15=(price15/float(h15.iloc[-2].close)-1)*100 if len(h15)>1 and float(h15.iloc[-2].close)>0 else None
+    vr15=float(h15.iloc[-1].vr) if len(h15) and ok(h15.iloc[-1].vr) else None
+    prior_high15=float(h15.iloc[-1].priorhigh) if len(h15) and ok(h15.iloc[-1].priorhigh) else None
     ret1=(price/float(h.iloc[-2].close)-1)*100
     ret4=(price/float(h.iloc[-5].close)-1)*100 if len(h)>5 else 0
     room=(resistance/price-1)*100 if resistance>price else 0
@@ -644,7 +683,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     regime_score=max(-8,min(10,regime_score))
     # Relative strength is measured against BTC using matched closed-candle horizons.
     rel={}
-    for tf,df,benchmark_key in [("1h",h,"1h"),("4h",f,"4h"),("1d",day,"1d")]:
+    for tf,df,benchmark_key in [("15m",h15,"15m"),("1h",h,"1h"),("4h",f,"4h"),("1d",day,"1d")]:
         if len(df)>1:
             coin_ret=(float(df.iloc[-1].close)/float(df.iloc[-2].close)-1)*100
             btc_ret=regimes.get("BTC/USDT",{}).get(benchmark_key,{}).get("return_pct")
@@ -730,6 +769,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         volume_ratio=vr, return_1h=ret1, return_4h=ret4, rsi=rsi,
         close=price, ema20=float(x.ema20) if ok(x.ema20) else None
     )
+    momentum_ignition = momentum_ignition_assessment(
+        return_15m=ret15, volume_ratio_15m=vr15, close_15m=price15,
+        prior_high_15m=prior_high15, relative_15m=rel.get("15m"),
+        return_1h=ret1, volume_ratio_1h=vr, compression=compression
+    )
     # Accumulation alerts are allowed before price reaches the breakout band.
     # Quality/risk concerns are labels for research, not universal silent vetoes.
     early_watch["early_watch_candidate"] = early_watch_is_eligible(
@@ -743,6 +787,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     extended_move = ("extended_move" in flags or ret4 >= 15 or (ok(vr) and vr >= 3 and ret1 > 0))
     if extended_move:
         alert_phase = "ALREADY_MOVING_WAIT_FOR_RETEST"
+    elif momentum_ignition["momentum_ignition_candidate"]:
+        alert_phase = "MOMENTUM_IGNITION"
     elif breakout_state == "confirmed":
         alert_phase = "CONFIRMED_BREAKOUT"
     elif breakout_state in {"approaching", "retest_watch"}:
@@ -753,7 +799,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         alert_phase = "MONITOR"
     analysis_comment_tr=build_support_resistance_comment(price,support,resistance,regime(fs["1h"])["state"],regime(fs["4h"])["state"],room,flags)
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
-    return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
+    return {"symbol":symbol,"price_last_closed_1h":price,"price_last_closed_15m":price15,"return_15m_pct":round(ret15,2) if ok(ret15) else None,"relative_volume_15m":round(vr15,2) if ok(vr15) else None,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
@@ -780,6 +826,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
           "libra_reasons":libra.get("libra_reasons",[])
         },
         "price_volume_and_early_flow":{
+          "momentum_ignition":momentum_ignition,
+          "relative_volume_15m":round(vr15,4) if ok(vr15) else None,
+          "return_15m_pct":round(ret15,3) if ok(ret15) else None,
           "relative_volume_20h":round(vr,4) if ok(vr) else None,
           "obv_flow_ratio_20h":obv_metrics.get("obv_flow_ratio"),
           "obv_accumulation_watch":obv_accumulation_watch,
@@ -813,6 +862,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "head_shoulders_state":patterns.get("head_shoulders_state"),
       "inverse_head_shoulders_state":patterns.get("inverse_head_shoulders_state"),
       **libra,
+      "momentum_ignition_score":momentum_ignition["momentum_ignition_score"],"momentum_ignition_candidate":momentum_ignition["momentum_ignition_candidate"],"momentum_ignition_reasons":"; ".join(momentum_ignition["momentum_ignition_reasons"]),
       "early_watch_score":early_watch["early_watch_score"],
       "early_watch_candidate":early_watch["early_watch_candidate"],
       "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
@@ -869,7 +919,7 @@ def main():
                 minimums=RULES["minimum_closed_candles"]
                 # Do not discard every newer listing just because daily history is short.
                 # 1h/4h must support structure analysis; daily trend is marked unknown if short.
-                if len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"]:
+                if len(fs["15m"])<int(minimums.get("15m", 40)) or len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"]:
                     skipped_insufficient_history.append({"symbol":s,"timeframe":"all","reason":"insufficient_history_minimums",
                       "closed_candles":{tf:len(fs[tf]) for tf in TFS}})
                     continue
