@@ -25,6 +25,8 @@ EQUITY_LINKED_BASES = {
     "ORCLON", "AVGOON", "INTCON", "JPMON", "VON", "MAON",
     # Additional tokenized-share wrappers observed in the live universe.
     "SHARE", "PBRON", "COSTON", "WMTON", "XOMON",
+    # Commodity-backed tokens are outside the directional altcoin radar.
+    "PAXG", "XAUT", "GOLD(PAXG)",
 }
 
 def is_equity_linked_symbol(symbol):
