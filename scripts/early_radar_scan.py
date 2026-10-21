@@ -791,11 +791,17 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         volume_ratio=vr, return_1h=ret1, return_4h=ret4, rsi=rsi,
         close=price, ema20=float(x.ema20) if ok(x.ema20) else None
     )
+    overhead_rooms = [
+        float(level["distance_pct"])
+        for level in (tp_plan.get("overhead_resistance_levels") or [])
+        if ok(level.get("distance_pct")) and float(level["distance_pct"]) > 0
+    ]
+    nearest_overhead_room = min(overhead_rooms) if overhead_rooms else None
     momentum_ignition = momentum_ignition_assessment(
         return_15m=ret15, volume_ratio_15m=vr15, close_15m=price15,
         prior_high_15m=prior_high15, relative_15m=rel.get("15m"),
         return_1h=ret1, volume_ratio_1h=vr, compression=compression,
-        resistance_room_pct=room, breakout_state=breakout_state
+        resistance_room_pct=nearest_overhead_room, breakout_state=breakout_state
     )
     # Accumulation alerts are allowed before price reaches the breakout band.
     # Quality/risk concerns are labels for research, not universal silent vetoes.
@@ -902,7 +908,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "volume_anomaly_watch":bool(ok(vr) and vr>=2.0),"return_1h_pct":round(ret1,2),"return_4h_pct":round(ret4,2),
       "atr_1h_pct":round(atr/price*100,2),"support_recent_48h":support,"resistance_recent_48h":resistance,
       "support_distance_pct":round((price/support-1)*100,2) if support>0 else None,
-      "resistance_room_pct":round(room,2),"analysis_comment_tr":analysis_comment_tr,"spread_pct":round(spread,4) if spread is not None else None,"quality_class":qclass,
+      "resistance_room_pct":round(room,2),"nearest_overhead_resistance_room_pct":round(nearest_overhead_room,2) if nearest_overhead_room is not None else None,"analysis_comment_tr":analysis_comment_tr,"spread_pct":round(spread,4) if spread is not None else None,"quality_class":qclass,
       "entry_reference_low":round(max(support,price-.5*atr),12),"entry_reference_high":round(min(price+.15*atr,(float(x.priorhigh)*1.01 if ok(x.priorhigh) else price+.15*atr)),12),
       "atr_stop_zone_low":round(stoplo,12),"atr_stop_zone_high":round(stophi,12),"structural_invalidation_reference":round(invalid,12),
       "reasons":"; ".join(reasons),"risk_flags":"; ".join(flags),
