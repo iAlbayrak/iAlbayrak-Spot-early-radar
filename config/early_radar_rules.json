@@ -67,7 +67,8 @@
     "Confirmed-entry alerts still require a structurally supported +20% scenario. Early-watch and 15m momentum-ignition alerts are discovery notices and must not be silently suppressed solely because a +20% structural TP1 is unavailable; show targets as unknown/omitted and label the card as monitoring, not a buy command.",
     "Ranking uses equal-weight mean of six within-scan component percentiles, not a probability.",
     "ALREADY_MOVING has phase precedence; extended moves cannot be labelled accumulation.",
-    "Liquidity/spread/structural-stop quality is reported separately; unknown quality is not treated as positive."
+    "Liquidity/spread/structural-stop quality is reported separately; unknown quality is not treated as positive.",
+    "15m momentum Telegram alerts require a closed-candle break above the prior 20-bar high, at least 2x 15m volume and at least 0.35% 15m progress; unconfirmed alerts are withheld when 48h resistance room is below 5%. This is a noise filter, not a calibrated predictor."
   ],
   "research_watchlist_size": 20,
   "early_watchlist_size": 500,
@@ -81,5 +82,8 @@
   "early_watch_min_score": 30,
   "early_watch_score_max_raw": 44,
   "alert_budget_per_scan": 3,
-  "alert_cooldown_hours": 24
+  "alert_cooldown_hours": 24,
+  "momentum_ignition_min_score": 6,
+  "momentum_ignition_min_volume_ratio": 2,
+  "early_alert_min_resistance_room_pct": 5
 }
