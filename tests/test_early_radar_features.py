@@ -287,7 +287,7 @@ def test_telegram_only_sends_gated_confirmed_setups_and_limits_batch():
     assert 'row.get("_alert_kind") == "EARLY_WATCH"' in source
     assert 'row.get("_alert_kind") == "MOMENTUM_IGNITION"' in source
     assert "if not momentum_candidate:" in source
-    assert "breakout_state") not in {\"approaching\", \"confirmed\"}" in source
+    assert 'row.get("breakout_state") not in {"approaching", "confirmed"}' in source
     assert "Every Telegram alert must show a real structural TP1" not in source
     assert "ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:3]" in source
     assert 'current[symbol]["active"] = False' in source
