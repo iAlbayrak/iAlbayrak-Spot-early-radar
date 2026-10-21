@@ -127,7 +127,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         tp1 = (row.get("take_profit_plan") or {}).get("tp1_reference")
         if not all(_positive_number(v) for v in (price, entry_low, entry_high, invalidation, tp1)):
             continue
-                min_tp1_pct = float(rules.get("confirmed_min_tp1_upside_pct", 8.0))
+        min_tp1_pct = float(rules.get("confirmed_min_tp1_upside_pct", 8.0))
         min_reward_risk = float(rules.get("confirmed_min_reward_risk", 2.0))
         target_upside_pct = (tp1 / price - 1.0) * 100.0
         stop_risk_pct = (price - invalidation) / price * 100.0
