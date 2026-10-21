@@ -502,3 +502,11 @@ def test_live_scan_includes_closed_15m_momentum_timeframe():
     assert rules["minimum_closed_candles"]["15m"] >= 40
     assert "15m" in settings["timeframes"]
     assert 'cron: "7,22,37,52 * * * *"' in workflow
+
+
+
+def test_high_volume_alone_is_not_treated_as_an_extended_price_move():
+    assert MODULE.is_price_extended(1.2, 3.0, "confirmed") is False
+    assert MODULE.is_price_extended(8.1, 3.0, "confirmed") is True
+    assert MODULE.is_price_extended(1.0, 16.0, "confirmed") is True
+    assert MODULE.is_price_extended(1.0, 2.0, "confirmed_extended") is True
