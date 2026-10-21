@@ -1,13 +1,27 @@
 {
-  "updated_at_utc": "2026-10-21T20:07:05.859591+00:00",
-  "last_scan_at_utc": "2026-10-21T20:06:45.505821+00:00",
+  "updated_at_utc": "2026-10-21T20:35:37.470846+00:00",
+  "last_scan_at_utc": "2026-10-21T20:35:16.624509+00:00",
   "symbols": {
     "SAGA/USDT": {
-      "score": 57,
+      "score": 58,
       "active": true,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
-      "last_seen_utc": "2026-10-21T20:07:05.859591+00:00",
+      "last_seen_utc": "2026-10-21T20:35:37.470846+00:00",
       "last_alert_utc": "2026-10-21T11:37:44.435524+00:00"
+    },
+    "XDP/USDT": {
+      "score": 8,
+      "active": true,
+      "alert_kind": "MOMENTUM_IGNITION",
+      "last_seen_utc": "2026-10-21T20:35:37.470846+00:00",
+      "last_alert_utc": "2026-10-21T20:35:37.470846+00:00"
+    },
+    "DUSK/USDT": {
+      "score": 8,
+      "active": true,
+      "alert_kind": "MOMENTUM_IGNITION",
+      "last_seen_utc": "2026-10-21T20:35:37.470846+00:00",
+      "last_alert_utc": "2026-10-21T20:35:37.470846+00:00"
     },
     "QNT/USDT": {
       "score": 72,
@@ -120,13 +134,6 @@
       "alert_kind": "MOMENTUM_IGNITION",
       "last_seen_utc": "2026-10-21T19:35:34.331521+00:00",
       "last_alert_utc": "2026-10-21T19:27:33.679458+00:00"
-    },
-    "XDP/USDT": {
-      "score": 5,
-      "active": false,
-      "alert_kind": "MOMENTUM_IGNITION",
-      "last_seen_utc": "2026-10-21T19:35:34.331521+00:00",
-      "last_alert_utc": null
     },
     "CAPINFRA/USDT": {
       "score": 5,
