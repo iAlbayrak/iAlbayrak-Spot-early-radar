@@ -533,3 +533,10 @@ def test_high_volume_alone_is_not_treated_as_an_extended_price_move():
     assert MODULE.is_price_extended(8.1, 3.0, "confirmed") is True
     assert MODULE.is_price_extended(1.0, 16.0, "confirmed") is True
     assert MODULE.is_price_extended(1.0, 2.0, "confirmed_extended") is True
+
+
+def test_wrapped_gold_tokens_are_excluded_from_altcoin_universe():
+    assert MODULE.is_commodity_linked_symbol("GOLD(XAUT)/USDT")
+    assert MODULE.is_commodity_linked_symbol("GOLD(PAXG)/USDT")
+    assert MODULE.is_commodity_linked_symbol("XAUT/USDT")
+    assert not MODULE.is_commodity_linked_symbol("ALT/USDT")
