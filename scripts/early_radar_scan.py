@@ -832,6 +832,19 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         return_1h=ret1, volume_ratio_1h=vr, compression=compression,
         resistance_room_pct=nearest_overhead_room, breakout_state=breakout_state
     )
+    # Three explicit stages: preparation, breakout confirmation, and trade evaluation.
+    # A setup is never promoted to trade-candidate solely by an early-watch score.
+    preparation_ready = bool(
+        compression and rising_lows["rising_lows"]
+        and ok(nearest_overhead_room)
+        and 0 < nearest_overhead_room <= float(RULES.get("preparation_max_resistance_distance_pct", 5.0))
+    )
+    breakout_confirmed = bool(
+        breakout_state == "confirmed"
+        and ok(vr) and float(vr) >= float(RULES.get("breakout_min_volume_ratio_1h", 1.5))
+        and ok(ret1) and float(ret1) > 0
+        and ok(rel.get("4h")) and float(rel.get("4h")) > 0
+    )
     # Accumulation alerts are allowed before price reaches the breakout band.
     # Quality/risk concerns are labels for research, not universal silent vetoes.
     early_watch["early_watch_candidate"] = early_watch_is_eligible(
@@ -860,7 +873,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     return {"symbol":symbol,"price_last_closed_1h":price,"price_last_closed_15m":price15,"return_15m_pct":round(ret15,2) if ok(ret15) else None,"relative_volume_15m":round(vr15,2) if ok(vr15) else None,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,
-      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],
+      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
