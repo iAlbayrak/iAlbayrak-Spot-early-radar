@@ -1,17 +1,24 @@
 {
-  "updated_at_utc": "2026-10-20T23:32:12.236847+00:00",
-  "last_scan_at_utc": "2026-10-20T23:31:58.643263+00:00",
+  "updated_at_utc": "2026-10-21T00:44:38.505424+00:00",
+  "last_scan_at_utc": "2026-10-21T00:44:22.054436+00:00",
   "symbols": {
+    "DASH/USDT": {
+      "score": 34,
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-10-21T00:44:38.505424+00:00",
+      "last_alert_utc": "2026-10-21T00:44:38.505424+00:00"
+    },
     "CAKE/USDT": {
       "score": 81,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-20T23:32:12.236847+00:00",
       "last_alert_utc": "2026-10-20T23:32:12.236847+00:00"
     },
     "LTC/USDT": {
       "score": 32,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-20T23:32:12.236847+00:00",
       "last_alert_utc": "2026-10-20T23:32:12.236847+00:00"
