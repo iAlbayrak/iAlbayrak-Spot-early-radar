@@ -140,7 +140,10 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         early_candidate = bool(row.get("early_watch_candidate")) and row.get("alert_phase") in {
             "ACCUMULATION_COMPRESSION_WATCH", "TRIGGER_NEAR"
         }
-        if not (momentum_candidate or early_candidate):
+        # Keep preparation-only candidates in reports; Telegram is for meaningful triggers.
+        if not momentum_candidate:
+            continue
+        if row.get("breakout_state") not in {"approaching", "confirmed"}:
             continue
         try:
             early_score = int(row.get("early_watch_score") or 0)
