@@ -935,6 +935,7 @@ def main():
     # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
     early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)
+    momentum_watchlist=sorted([r for r in results if r.get("momentum_ignition_candidate")], key=lambda r:(r.get("momentum_ignition_score",0),r.get("relative_volume_15m") or 0), reverse=True)[:50]
     # Seven-family equal-weight percentile ranking; this is relative rank, not a probability.
     rank_features = {
         "compression": lambda r: int(bool(r.get("range_compression_watch"))),
@@ -963,7 +964,7 @@ def main():
     report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":SETTINGS["exchange"],
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
-      "early_watchlist_count":len(early_watchlist),"early_watchlist":[{k:v for k,v in row.items()} for row in early_watchlist],"top10_potential_count":len(top10),"top10_potential":[{k:v for k,v in row.items()} for row in top10],
+      "early_watchlist_count":len(early_watchlist),"early_watchlist":[{k:v for k,v in row.items()} for row in early_watchlist],"momentum_ignition_watchlist_count":len(momentum_watchlist),"momentum_ignition_watchlist":[{k:v for k,v in row.items()} for row in momentum_watchlist],"top10_potential_count":len(top10),"top10_potential":[{k:v for k,v in row.items()} for row in top10],
       "regimes":regimes,"errors_count":len(errors),"errors":errors,
       "skipped_insufficient_history_count":len(skipped_insufficient_history),
       "skipped_insufficient_history":skipped_insufficient_history,
@@ -985,12 +986,16 @@ def main():
     with (REPORTS/"early_radar_early_watchlist.csv").open("w",newline="",encoding="utf-8") as f:
         watch_fields=list(early_watchlist[0].keys()) if early_watchlist else ["symbol","early_watch_score","early_watch_candidate","early_watch_reasons"]
         w=csv.DictWriter(f,fieldnames=watch_fields,extrasaction="ignore"); w.writeheader(); w.writerows(early_watchlist)
+    with (REPORTS/"early_radar_momentum_ignition.csv").open("w",newline="",encoding="utf-8") as f:
+        momentum_fields=list(momentum_watchlist[0].keys()) if momentum_watchlist else ["symbol","momentum_ignition_score","momentum_ignition_candidate","return_15m_pct","relative_volume_15m","momentum_ignition_reasons"]
+        w=csv.DictWriter(f,fieldnames=momentum_fields,extrasaction="ignore"); w.writeheader(); w.writerows(momentum_watchlist)
     with (REPORTS/"early_radar_top10_potential.csv").open("w",newline="",encoding="utf-8") as f:
         top_fields=list(top10[0].keys()) if top10 else ["symbol","score","potential_score_excluding_market_regime","alert_phase"]
         w=csv.DictWriter(f,fieldnames=top_fields,extrasaction="ignore"); w.writeheader(); w.writerows(top10)
     print(f"SYMBOLS_SCANNED={len(results)}"); print(f"WATCH_CANDIDATES={report['candidate_count']}")
     print(f"ERROR_COUNT={len(errors)}"); print(f"SKIPPED_INSUFFICIENT_HISTORY={len(skipped_insufficient_history)}")
     print(f"RESEARCH_WATCHLIST={len(watchlist)}")
+    print(f"MOMENTUM_IGNITION_CANDIDATES={len(momentum_watchlist)}")
     print("TRADING_ENABLED=false")
     print(f"TELEGRAM_ENABLED_IN_SETTINGS={str(bool(SETTINGS.get('telegram_enabled', False))).lower()}")
     print("TELEGRAM_CREDENTIALS_CHECKED_BY=scripts/telegram_notify.py")
