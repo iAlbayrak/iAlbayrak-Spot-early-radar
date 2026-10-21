@@ -1,31 +1,59 @@
 {
-  "updated_at_utc": "2026-10-21T13:44:07.140753+00:00",
-  "last_scan_at_utc": "2026-10-21T13:43:54.694370+00:00",
+  "updated_at_utc": "2026-10-21T14:39:06.580225+00:00",
+  "last_scan_at_utc": "2026-10-21T14:38:50.613176+00:00",
   "symbols": {
+    "BONK/USDT": {
+      "score": 62,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-21T14:39:06.580225+00:00",
+      "last_alert_utc": "2026-10-21T14:39:06.580225+00:00"
+    },
+    "ZEN/USDT": {
+      "score": 70,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-21T14:39:06.580225+00:00",
+      "last_alert_utc": "2026-10-21T06:43:26.202061+00:00"
+    },
+    "MINA/USDT": {
+      "score": 58,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-21T14:39:06.580225+00:00",
+      "last_alert_utc": "2026-10-21T14:39:06.580225+00:00"
+    },
+    "MNT/USDT": {
+      "score": 58,
+      "active": true,
+      "alert_kind": "CONFIRMED_ENTRY_SETUP",
+      "last_seen_utc": "2026-10-21T14:39:06.580225+00:00",
+      "last_alert_utc": "2026-10-21T14:39:06.580225+00:00"
+    },
+    "SUI/USDT": {
+      "score": 39,
+      "active": false,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-10-21T14:39:06.580225+00:00",
+      "last_alert_utc": "2026-10-20T00:46:10.031811+00:00"
+    },
     "ONDO/USDT": {
       "score": 81,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-21T13:44:07.140753+00:00",
       "last_alert_utc": "2026-10-21T12:42:34.606427+00:00"
     },
-    "ZEN/USDT": {
-      "score": 71,
-      "active": true,
-      "alert_kind": "CONFIRMED_ENTRY_SETUP",
-      "last_seen_utc": "2026-10-21T13:44:07.140753+00:00",
-      "last_alert_utc": "2026-10-21T06:43:26.202061+00:00"
-    },
     "OKB/USDT": {
       "score": 37,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-21T13:44:07.140753+00:00",
       "last_alert_utc": "2026-10-21T11:37:44.435524+00:00"
     },
     "KAS/USDT": {
       "score": 42,
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-21T13:44:07.140753+00:00",
       "last_alert_utc": "2026-10-21T13:44:07.140753+00:00"
@@ -237,13 +265,6 @@
       "score": 62,
       "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
-      "last_seen_utc": "2026-10-20T00:46:10.031811+00:00",
-      "last_alert_utc": "2026-10-20T00:46:10.031811+00:00"
-    },
-    "SUI/USDT": {
-      "score": 34,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-20T00:46:10.031811+00:00",
       "last_alert_utc": "2026-10-20T00:46:10.031811+00:00"
     },
