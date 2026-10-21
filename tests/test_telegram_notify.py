@@ -154,3 +154,10 @@ def test_momentum_score_is_used_for_alert_deduplication():
         "_alert_kind": "MOMENTUM_IGNITION", "momentum_ignition_score": 7,
         "research_rank_percentile": 95,
     }) == 7
+
+
+def test_wrapped_gold_tokens_never_become_telegram_alerts():
+    report = {"candidates": [confirmed("GOLD(XAUT)/USDT")],
+              "all_results": [early_watch("GOLD(XAUT)/USDT")]}
+    selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
+    assert selected == {}
