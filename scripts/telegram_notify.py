@@ -78,6 +78,12 @@ def is_equity_linked_symbol(symbol: str) -> bool:
     return base in EQUITY_LINKED_BASES
 
 
+def is_commodity_linked_symbol(symbol: str) -> bool:
+    # Catch wrapped exchange symbols like GOLD(XAUT)/USDT as well as XAUT/USDT.
+    base = str(symbol or "").split("/")[0].upper()
+    return any(token in base for token in ("XAUT", "PAXG", "GOLD"))
+
+
 def _positive_number(value) -> bool:
     return isinstance(value, (int, float)) and value > 0
 
@@ -102,7 +108,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
     alert_rows = {}
     for row in report.get("candidates", []):
         symbol = str(row.get("symbol", ""))
-        if not symbol or is_equity_linked_symbol(symbol):
+        if not symbol or is_equity_linked_symbol(symbol) or is_commodity_linked_symbol(symbol):
             continue
         if not row.get("target_20_potential_eligible") or row.get("breakout_state") != "confirmed":
             continue
