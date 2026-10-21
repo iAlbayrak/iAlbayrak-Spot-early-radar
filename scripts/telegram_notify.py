@@ -147,7 +147,9 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
             continue
         # Do not push an unconfirmed discovery alert when the first 48h resistance
         # leaves only a tiny immediate upside. Keep it in the scan report for review.
-        room = row.get("resistance_room_pct")
+        room = row.get("nearest_overhead_resistance_room_pct")
+        if room is None:
+            room = row.get("resistance_room_pct")
         min_room = float(rules.get("early_alert_min_resistance_room_pct", 5.0))
         if (row.get("breakout_state") != "confirmed" and isinstance(room, (int, float))
                 and 0 < room < min_room):
