@@ -134,7 +134,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
     min_early_score = int(rules.get("early_watch_min_score", 30))
     for row in report.get("all_results", []):
         symbol = str(row.get("symbol", ""))
-        if not symbol or symbol in alert_rows or is_equity_linked_symbol(symbol):
+        if not symbol or symbol in alert_rows or is_equity_linked_symbol(symbol) or is_commodity_linked_symbol(symbol):
             continue
         momentum_candidate = bool(row.get("momentum_ignition_candidate")) and row.get("alert_phase") == "MOMENTUM_IGNITION"
         early_candidate = bool(row.get("early_watch_candidate")) and row.get("alert_phase") in {
