@@ -322,14 +322,16 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
             "early_watch_note": "Selective pre-move research ranking; raw points, not probability or guaranteed return."}
 
 
-def momentum_ignition_assessment(*, return_15m, volume_ratio_15m, close_15m, prior_high_15m, relative_15m, return_1h, volume_ratio_1h, compression):
-    """Detect early intraday ignition from closed 15m candles, not a price prediction."""
+def momentum_ignition_assessment(*, return_15m, volume_ratio_15m, close_15m, prior_high_15m, relative_15m, return_1h, volume_ratio_1h, compression, resistance_room_pct=None, breakout_state="not_ready"):
+    """Require a real 15m range breakout with strong volume; points are not a return forecast."""
     score = 0
     reasons = []
     if not all(ok(v) for v in (return_15m, volume_ratio_15m, close_15m)):
         return {"momentum_ignition_score": 0, "momentum_ignition_candidate": False,
                 "momentum_ignition_reasons": ["15m_data_incomplete"]}
     r15, v15, price = float(return_15m), float(volume_ratio_15m), float(close_15m)
+    prior_high_valid = ok(prior_high_15m) and float(prior_high_15m) > 0
+    broke_prior_high = bool(prior_high_valid and price > float(prior_high_15m))
     if v15 >= 2.0:
         score += 2; reasons.append("15m_volume_at_least_2x")
     elif v15 >= 1.5:
@@ -338,12 +340,8 @@ def momentum_ignition_assessment(*, return_15m, volume_ratio_15m, close_15m, pri
         score += 2; reasons.append("15m_positive_price_impulse_not_overextended")
     elif 0.1 <= r15 < 0.35:
         score += 1; reasons.append("15m_positive_price_progress")
-    if ok(prior_high_15m) and float(prior_high_15m) > 0:
-        distance = (float(prior_high_15m) / price - 1) * 100
-        if price > float(prior_high_15m) and r15 > 0:
-            score += 2; reasons.append("15m_close_above_prior_20_bar_high")
-        elif 0 <= distance <= 1.0 and r15 > 0:
-            score += 1; reasons.append("15m_resistance_within_1pct")
+    if broke_prior_high and r15 > 0:
+        score += 2; reasons.append("15m_close_above_prior_20_bar_high")
     if ok(relative_15m) and float(relative_15m) >= 0.75:
         score += 1; reasons.append("15m_relative_strength_vs_btc")
     if ok(return_1h) and -0.75 <= float(return_1h) <= 4.0:
@@ -352,8 +350,21 @@ def momentum_ignition_assessment(*, return_15m, volume_ratio_15m, close_15m, pri
         score += 1; reasons.append("1h_volume_confirms_15m_move")
     if compression:
         score += 1; reasons.append("range_compression_before_trigger")
+    min_room = float(RULES.get("early_alert_min_resistance_room_pct", 5.0))
+    resistance_room_ok = not (
+        ok(resistance_room_pct) and 0 < float(resistance_room_pct) < min_room
+        and breakout_state != "confirmed"
+    )
+    if not resistance_room_ok:
+        reasons.append("nearby_48h_resistance_room_below_alert_floor")
+    candidate = bool(
+        score >= int(RULES.get("momentum_ignition_min_score", 6))
+        and r15 >= 0.35 and r15 <= 3.5
+        and v15 >= float(RULES.get("momentum_ignition_min_volume_ratio", 2.0))
+        and broke_prior_high and resistance_room_ok
+    )
     return {"momentum_ignition_score": score,
-            "momentum_ignition_candidate": bool(score >= 5 and r15 <= 3.5 and v15 >= 1.5),
+            "momentum_ignition_candidate": candidate,
             "momentum_ignition_reasons": reasons}
 
 
@@ -781,7 +792,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     momentum_ignition = momentum_ignition_assessment(
         return_15m=ret15, volume_ratio_15m=vr15, close_15m=price15,
         prior_high_15m=prior_high15, relative_15m=rel.get("15m"),
-        return_1h=ret1, volume_ratio_1h=vr, compression=compression
+        return_1h=ret1, volume_ratio_1h=vr, compression=compression,
+        resistance_room_pct=room, breakout_state=breakout_state
     )
     # Accumulation alerts are allowed before price reaches the breakout band.
     # Quality/risk concerns are labels for research, not universal silent vetoes.
