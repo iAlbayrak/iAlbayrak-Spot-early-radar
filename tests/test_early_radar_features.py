@@ -278,13 +278,16 @@ def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_st
     assert "float(value)/float(price)-1" in source
 
 
-def test_telegram_only_sends_confirmed_actionable_setups_and_limits_batch():
+def test_telegram_only_sends_gated_confirmed_setups_and_limits_batch():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
     assert 'row.get("breakout_state") != "confirmed"' in source
     assert "entry_low <= price <= entry_high" in source
-    assert "tp1 >= price * 1.20" in source
+    assert "tp1 >= price * 1.20" in source  # retained for confirmed-entry setups only
     assert "def build_alert_rows(report: dict, rules: dict | None = None)" in source
     assert 'row.get("_alert_kind") == "EARLY_WATCH"' in source
+    assert 'row.get("_alert_kind") == "MOMENTUM_IGNITION"' in source
+    assert "momentum_candidate or early_candidate" in source
+    assert "Every Telegram alert must show a real structural TP1" not in source
     assert "ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:3]" in source
     assert 'current[symbol]["active"] = False' in source
     assert "for row, reason in ranked_alerts:" in source
@@ -460,3 +463,30 @@ def test_higher_timeframe_context_includes_quarterly_and_yearly():
     assert context["quarterly_state"] in {"bullish", "bearish", "mixed"}
     assert context["yearly_state"] in {"bullish", "bearish", "mixed"}
     assert context["year_return_365d_pct"] is not None
+
+
+
+def test_momentum_ignition_detects_volume_breakout_before_large_hourly_move():
+    result = MODULE.momentum_ignition_assessment(
+        return_15m=1.2, volume_ratio_15m=2.4, close_15m=101.5,
+        prior_high_15m=100.8, relative_15m=1.1, return_1h=1.0,
+        volume_ratio_1h=1.4, compression=True
+    )
+    assert result["momentum_ignition_candidate"] is True
+    assert result["momentum_ignition_score"] >= 5
+    assert "15m_close_above_prior_20_bar_high" in result["momentum_ignition_reasons"]
+
+
+def test_momentum_ignition_rejects_missing_volume_or_extended_candle():
+    no_volume = MODULE.momentum_ignition_assessment(
+        return_15m=1.2, volume_ratio_15m=0.8, close_15m=101.5,
+        prior_high_15m=100.8, relative_15m=1.1, return_1h=1.0,
+        volume_ratio_1h=1.4, compression=True
+    )
+    extended = MODULE.momentum_ignition_assessment(
+        return_15m=7.0, volume_ratio_15m=4.0, close_15m=108.0,
+        prior_high_15m=100.8, relative_15m=5.0, return_1h=9.0,
+        volume_ratio_1h=4.0, compression=False
+    )
+    assert no_volume["momentum_ignition_candidate"] is False
+    assert extended["momentum_ignition_candidate"] is False
