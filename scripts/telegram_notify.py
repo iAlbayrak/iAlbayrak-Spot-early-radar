@@ -152,12 +152,12 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         if row.get("breakout_state") not in {"approaching", "confirmed"}:
             continue
         min_momentum_score = int(rules.get("momentum_ignition_min_score", 8))
-        if momentum_score < min_momentum_score:
-            continue
         try:
             early_score = int(row.get("early_watch_score") or 0)
             momentum_score = int(row.get("momentum_ignition_score") or 0)
         except (TypeError, ValueError):
+            continue
+        if momentum_score < min_momentum_score:
             continue
         if early_candidate and not momentum_candidate and early_score < min_early_score:
             continue
