@@ -1,6 +1,8 @@
 name: Spot Early Radar Live Monitor
 
 on:
+  # Temporarily paused until the GitHub Actions allowance is available again.
+  # Manual runs remain available from the Actions tab.
   workflow_dispatch:
     inputs:
       test_telegram:
@@ -8,18 +10,6 @@ on:
         required: false
         type: boolean
         default: false
-  push:
-    paths:
-      - "scripts/early_radar_scan.py"
-      - "scripts/telegram_notify.py"
-      - "scripts/early_radar_shared.py"
-      - "tests/**"
-      - "config/early_radar_rules.json"
-      - "config/settings.json"
-      - "requirements.txt"
-  schedule:
-    # Scan every 15 minutes so closed 15m momentum triggers are not left waiting an hour.
-    - cron: "7,22,37,52 * * * *"
 
 permissions:
   contents: write
