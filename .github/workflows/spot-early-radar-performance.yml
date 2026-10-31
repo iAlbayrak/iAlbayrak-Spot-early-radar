@@ -2,9 +2,8 @@ name: Spot Early Radar Performance Audit
 
 on:
   schedule:
-    # Every third day-of-month at 03:17 UTC. Kept separate from live scanning
-    # so outcome measurement can continue even when no new alert is sent.
-    - cron: "17 3 */3 * *"
+    # Twice weekly: enough to refresh forward outcomes without material Actions cost.
+    - cron: "17 3 * * 1,4"
   workflow_dispatch:
 
 permissions:
