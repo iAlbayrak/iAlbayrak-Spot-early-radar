@@ -43,7 +43,7 @@ jobs:
         run: python scripts/early_radar_scan.py
       - name: Update forward alert outcomes
         run: python scripts/alert_outcome_tracker.py
-      - name: Send Telegram connection test or deduplicated early alerts
+      - name: Build live alert performance report\n        run: python scripts/early_radar_performance.py\n      - name: Send Telegram connection test or deduplicated early alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
