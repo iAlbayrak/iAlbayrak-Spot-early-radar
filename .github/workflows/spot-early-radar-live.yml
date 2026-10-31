@@ -1,8 +1,9 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # Temporarily paused until the GitHub Actions allowance is available again.
-  # Manual runs remain available from the Actions tab.
+  # Scan every 2 hours to control Actions usage. Manual runs remain available.
+  schedule:
+    - cron: "7 */2 * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
@@ -43,7 +44,9 @@ jobs:
         run: python scripts/early_radar_scan.py
       - name: Update forward alert outcomes
         run: python scripts/alert_outcome_tracker.py
-      - name: Build live alert performance report\n        run: python scripts/early_radar_performance.py\n      - name: Send Telegram connection test or deduplicated early alerts
+      - name: Build live alert performance report
+        run: python scripts/early_radar_performance.py
+      - name: Send Telegram connection test or deduplicated early alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -102,5 +105,6 @@ jobs:
             reports/early_radar_top10_potential.csv
             reports/early_radar_momentum_ignition.csv
             config/telegram_alert_outcomes.json
+            reports/early_radar_performance.json
           if-no-files-found: warn
           retention-days: 14
