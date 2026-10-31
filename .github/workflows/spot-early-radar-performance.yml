@@ -1,0 +1,55 @@
+name: Spot Early Radar Performance Audit
+
+on:
+  schedule:
+    # Every third day-of-month at 03:17 UTC. Kept separate from live scanning
+    # so outcome measurement can continue even when no new alert is sent.
+    - cron: "17 3 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spot-early-radar-performance-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Run performance regression tests
+        run: python -m pytest -q tests/test_early_radar_performance.py
+      - name: Refresh forward alert outcomes
+        run: python scripts/alert_outcome_tracker.py
+      - name: Build performance report
+        run: python scripts/early_radar_performance.py
+      - name: Persist measured outcomes
+        run: |
+          if [ -n "$(git status --porcelain -- config/telegram_alert_outcomes.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add config/telegram_alert_outcomes.json
+            git commit -m "Update spot radar measured alert outcomes"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No outcome changes to commit."
+          fi
+      - name: Upload performance report
+        uses: actions/upload-artifact@v4
+        with:
+          name: spot-early-radar-performance
+          path: reports/early_radar_performance.json
+          if-no-files-found: warn
+          retention-days: 30
