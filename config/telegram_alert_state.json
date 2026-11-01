@@ -1,17 +1,17 @@
 {
-  "updated_at_utc": "2026-10-21T20:42:14.957565+00:00",
-  "last_scan_at_utc": "2026-10-21T20:41:59.596635+00:00",
+  "updated_at_utc": "2026-11-01T08:41:13.560967+00:00",
+  "last_scan_at_utc": "2026-11-01T08:40:54.812122+00:00",
   "symbols": {
     "SAGA/USDT": {
       "score": 58,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-21T20:42:14.957565+00:00",
       "last_alert_utc": "2026-10-21T11:37:44.435524+00:00"
     },
     "DUSK/USDT": {
       "score": 8,
-      "active": true,
+      "active": false,
       "alert_kind": "MOMENTUM_IGNITION",
       "last_seen_utc": "2026-10-21T20:42:14.957565+00:00",
       "last_alert_utc": "2026-10-21T20:35:37.470846+00:00"
