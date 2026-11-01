@@ -21,7 +21,7 @@ def confirmed(symbol="BTC/USDT", **overrides):
         "price_last_closed_1h": 10.0,
         "entry_reference_low": 9.8,
         "entry_reference_high": 10.2,
-        "structural_invalidation_reference": 9.0,
+        "structural_invalidation_reference": 9.7,
         "take_profit_plan": {"tp1_reference": 12.0},
         "research_rank_percentile": 82.5,
         "top10_rank": 3,
@@ -176,7 +176,7 @@ def test_momentum_alert_waits_until_breakout_is_approaching():
 def test_confirmed_setup_requires_meaningful_target_and_two_to_one_reward_risk():
     weak_target = confirmed("WEAK_TP/USDT", take_profit_plan={"tp1_reference": 10.5})
     weak_rr = confirmed("WEAK_RR/USDT", take_profit_plan={"tp1_reference": 11.0},
-                        structural_invalidation_reference=9.5)
+                        structural_invalidation_reference=9.6)
     good = confirmed("GOOD_RR/USDT", take_profit_plan={"tp1_reference": 11.0})
     selected = NOTIFIER.build_alert_rows({"candidates": [weak_target, weak_rr, good], "all_results": []},
         {"confirmed_min_tp1_upside_pct": 8, "confirmed_min_reward_risk": 2})
