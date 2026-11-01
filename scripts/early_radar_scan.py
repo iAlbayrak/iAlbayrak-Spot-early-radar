@@ -959,7 +959,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "disclaimer":"Research ranking only, not a probability or buy instruction. Manually review all levels."}
 
 def main():
-    ex=getattr(ccxt,SETTINGS["exchange"])({"enableRateLimit":True,"timeout":30000,"options":{"defaultType":"spot"}})
+    ex=getattr(ccxt,SETTINGS["exchange"])({"enableRateLimit":True,"timeout":8000,"options":{"defaultType":"spot"}})
     errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]
     try:
         markets=ex.load_markets(); tickers=ex.fetch_tickers()
