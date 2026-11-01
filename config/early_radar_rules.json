@@ -1,5 +1,5 @@
 {
-  "max_symbols": 500,
+  "max_symbols": 250,
   "ohlcv_limit": 400,
   "minimum_closed_candles": {
     "15m": 60,
@@ -72,7 +72,8 @@
     "Early alerts are monitoring-only, not trade instructions. Prefer confirmed-entry alerts for trade evaluation; early alerts mean add to watchlist and wait for a separate 1h breakout/entry confirmation.",
     "Rising-lows structure is detected from recent closed 1h candles using four chronological blocks; it adds pre-move watch context only and never independently triggers an alert.",
     "Stage 1 preparation label requires compression, higher lows, and nearby overhead resistance. Stage 2 breakout confirmation requires confirmed 1h close, >=1.5x 1h volume, positive 1h return and positive 4h relative strength vs BTC. Stage labels are research gates, not guarantees.",
-    "Confirmed Telegram entry alerts require >=8% structural TP1 upside and >=2:1 TP1 reward/risk, with price inside the reference entry band, confirmed breakout, spread <=0.5%, and structural risk <=12%. Momentum alerts require score >=8 and breakout state approaching/confirmed. Thresholds are initial heuristics and must be walk-forward validated."
+    "Confirmed Telegram entry alerts require >=8% structural TP1 upside and >=2:1 TP1 reward/risk, with price inside the reference entry band, confirmed breakout, spread <=0.5%, and structural risk <=12%. Momentum alerts require score >=8 and breakout state approaching/confirmed. Thresholds are initial heuristics and must be walk-forward validated.",
+    "Live scan universe is capped at 250 highest-volume eligible crypto USDT pairs to keep each scheduled run within a practical runtime; per-symbol failures are recorded and skipped rather than allowing one slow request to stall the entire scan."
   ],
   "research_watchlist_size": 20,
   "early_watchlist_size": 500,
