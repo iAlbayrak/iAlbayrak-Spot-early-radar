@@ -282,7 +282,8 @@ def test_telegram_only_sends_gated_confirmed_setups_and_limits_batch():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
     assert 'row.get("breakout_state") != "confirmed"' in source
     assert "entry_low <= price <= entry_high" in source
-    assert "target_upside_pct >= min_tp1_pct" in source\n    assert "reward_risk >= min_reward_risk" in source  # realistic structural target + risk/reward gate
+    assert "target_upside_pct >= min_tp1_pct" in source
+    assert "reward_risk >= min_reward_risk" in source  # realistic structural target + risk/reward gate
     assert "def build_alert_rows(report: dict, rules: dict | None = None)" in source
     assert 'row.get("_alert_kind") == "EARLY_WATCH"' in source
     assert 'row.get("_alert_kind") == "MOMENTUM_IGNITION"' in source
