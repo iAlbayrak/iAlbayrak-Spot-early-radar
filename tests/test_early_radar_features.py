@@ -282,7 +282,7 @@ def test_telegram_only_sends_gated_confirmed_setups_and_limits_batch():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
     assert 'row.get("breakout_state") != "confirmed"' in source
     assert "entry_low <= price <= entry_high" in source
-    assert "tp1 >= price * 1.20" in source  # retained for confirmed-entry setups only
+    assert "target_upside_pct >= min_tp1_pct" in source\n    assert "reward_risk >= min_reward_risk" in source  # realistic structural target + risk/reward gate
     assert "def build_alert_rows(report: dict, rules: dict | None = None)" in source
     assert 'row.get("_alert_kind") == "EARLY_WATCH"' in source
     assert 'row.get("_alert_kind") == "MOMENTUM_IGNITION"' in source
@@ -525,7 +525,7 @@ def test_live_scan_includes_closed_15m_momentum_timeframe():
     assert 'TFS=["15m","1h","4h","1d"]' in source
     assert rules["minimum_closed_candles"]["15m"] >= 40
     assert "15m" in settings["timeframes"]
-    assert 'cron: "7,22,37,52 * * * *"' in workflow
+    assert 'cron: "7 */2 * * *"' in workflow  # two-hour cadence to control Actions usage
 
 
 
