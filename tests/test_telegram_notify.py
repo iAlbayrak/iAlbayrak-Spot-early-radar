@@ -176,7 +176,7 @@ def test_momentum_alert_waits_until_breakout_is_approaching():
 def test_confirmed_setup_requires_meaningful_target_and_two_to_one_reward_risk():
     weak_target = confirmed("WEAK_TP/USDT", take_profit_plan={"tp1_reference": 10.5})
     weak_rr = confirmed("WEAK_RR/USDT", take_profit_plan={"tp1_reference": 11.0},
-                        structural_invalidation_reference=9.6)
+                        structural_invalidation_reference=9.4)
     good = confirmed("GOOD_RR/USDT", take_profit_plan={"tp1_reference": 11.0})
     selected = NOTIFIER.build_alert_rows({"candidates": [weak_target, weak_rr, good], "all_results": []},
         {"confirmed_min_tp1_upside_pct": 8, "confirmed_min_reward_risk": 2})
