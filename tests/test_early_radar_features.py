@@ -291,7 +291,8 @@ def test_telegram_sends_stage_based_alerts_and_limits_batch():
     assert "momentum_candidate" not in source
     assert 'row.get("_alert_kind") == "EARLY_WATCH"' in source
     assert "TP1 remains optional" in source
-    assert "ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:3]" in source
+    assert 'alert_budget = max(0, int(rules.get("alert_budget_per_scan", 3)))' in source
+    assert "ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:alert_budget]" in source
     assert 'current[symbol]["active"] = False' in source
     assert "for row, reason in ranked_alerts:" in source
     assert "retry_after" in source
