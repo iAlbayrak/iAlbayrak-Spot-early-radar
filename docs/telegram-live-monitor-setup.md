@@ -31,7 +31,7 @@ If the secrets are absent, ordinary scanning still runs but Telegram sends are s
 - Alert state tracks the actual research-rank percentile for confirmed entries and the 0–44 early-watch score for early-watch cards; neither is a calibrated probability.
 - Tokenized equities, ETFs and commodity wrappers are excluded before liquidity ranking. MEXC's `ON` wrapper suffix is blocked by default, with a small explicit allowlist for genuine crypto tickers such as NEON, ELON, SOON and AUCTION.
 - The 250-symbol scan budget is split into a 150-symbol high-liquidity core plus 100 rotating symbols from the rest of the crypto universe. This improves coverage of lower-ranked pre-breakout coins without increasing API calls per run.
-- Alert scores are diagnostic only and do not gate notifications. Early accumulation requires at least two independent clues among compression, rising 1h lows and OBV-style accumulation, plus nearby resistance and risk checks. Confirmed breakout requires a closed 1h resistance break, >=1.5x volume, positive 1h return and positive 4h relative strength versus BTC.
+- Alert scores are diagnostic only and do not gate notifications. Early accumulation requires at least two independent clues among compression, rising 1h lows, rising 1h highs and OBV-style accumulation, plus nearby resistance and risk checks. Confirmed breakout requires a closed 1h resistance break, >=1.5x volume, positive 1h return and positive 4h relative strength versus BTC.
 - No orders, trading APIs, or automated buying/selling are present.
 
 GitHub Actions schedules can start late during busy periods. If the workflow is disabled by repository inactivity, enable it again from the Actions page.
@@ -43,7 +43,7 @@ Telegram kartındaki erken izleme puanı `0–44 ham puan` ölçeğindedir. Örn
 
 Kartta hedef fiyatın yanında son kapanış fiyatına göre yüzde mesafesi gösterilir. TP1/TP2/TP3 referans seviyeleridir, garanti değildir. TP2/TP3 için yeterli alan veya üst zaman dilimi teyidi yoksa seviye zorla üretilmez; kart bunun nedenini yazar.
 
-Tarama başına en fazla üç kart gönderilir. Teyitli kırılım kartları önceliklidir; ayrıca sıkışma + yükselen dipler + OBV benzeri akış işaretlerinden en az ikisini taşıyan erken hazırlık veya tetik-yakın adaylar “ERKEN İZLEME” olarak gönderilebilir. Puan eşiği kullanılmaz; yapı, hacim, direnç, likidite ve stop riski kontrolleri kullanılır. Erken izleme kartı alım talimatı değildir. Aynı aşamadaki adaylar tekrar tekrar gönderilmez; yeni aşamaya geçiş yeni bildirim üretebilir.
+Tarama başına en fazla üç kart gönderilir. Teyitli kırılım kartları önceliklidir; ayrıca sıkışma + yükselen dipler/tepeler + OBV benzeri akış işaretlerinden en az ikisini taşıyan erken hazırlık veya tetik-yakın adaylar “ERKEN İZLEME” olarak gönderilebilir. Puan eşiği kullanılmaz; yapı, hacim, direnç, likidite ve stop riski kontrolleri kullanılır. Erken izleme kartı alım talimatı değildir. Aynı aşamadaki adaylar tekrar tekrar gönderilmez; yeni aşamaya geçiş yeni bildirim üretebilir.
 
 ## Büyük yükseliş hedefi için kanıt durumu
 
