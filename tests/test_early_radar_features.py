@@ -278,18 +278,13 @@ def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_st
     assert "float(value)/float(price)-1" in source
 
 
-def test_telegram_only_sends_gated_confirmed_setups_and_limits_batch():
+def test_telegram_sends_stage_based_alerts_and_limits_batch():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert 'row.get("breakout_state") != "confirmed"' in source
-    assert "entry_low <= price <= entry_high" in source
-    assert "target_upside_pct >= min_tp1_pct" in source
-    assert "reward_risk >= min_reward_risk" in source  # realistic structural target + risk/reward gate
-    assert "def build_alert_rows(report: dict, rules: dict | None = None)" in source
+    assert 'row.get("breakout_state") != "confirmed" or not row.get("breakout_stage_confirmed")' in source
+    assert "if not momentum_candidate and not early_candidate:" in source
     assert 'row.get("_alert_kind") == "EARLY_WATCH"' in source
     assert 'row.get("_alert_kind") == "MOMENTUM_IGNITION"' in source
-    assert "if not momentum_candidate:" in source
-    assert 'row.get("breakout_state") not in {"approaching", "confirmed"}' in source
-    assert "Every Telegram alert must show a real structural TP1" not in source
+    assert "TP1 remains optional" in source
     assert "ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:3]" in source
     assert 'current[symbol]["active"] = False' in source
     assert "for row, reason in ranked_alerts:" in source
@@ -298,19 +293,21 @@ def test_telegram_only_sends_gated_confirmed_setups_and_limits_batch():
 
 
 
-def test_telegram_card_separates_early_watch_and_main_score_scales():
+def test_telegram_card_uses_stage_labels_instead_of_score_tiers():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert "İŞLEM UYGUNLUĞU" in source
-    assert '"REJECT_OR_LOW_SETUP_QUALITY": "DÜŞÜK KALİTE / ELE"' in source
-    assert '"C_HIGH_RISK_OR_UNCONFIRMED": "RİSKLİ / TEYİTSİZ"' in source
+    assert "SİNYAL TÜRÜ:" in source
+    assert "ARAŞTIRMA SIRASI" not in source
+    assert "İŞLEM UYGUNLUĞU" not in source
 
 
-def test_breakout_candidate_threshold_and_spot_target_are_explicit():
+def test_confirmed_breakout_uses_structure_not_score_or_twenty_percent_target():
     rules = __import__("json").loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
-    assert rules["candidate_min_score"] == 70
+    assert rules["max_symbols"] == 250
+    assert rules["scan_core_symbols"] == 150
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
-    assert 'and tp_plan.get("target_20_potential_eligible", False)' in source
-    assert 'breakout_state in {"approaching","confirmed","retest_watch"}' in source
+    assert "confirmed_structure = bool(" in source
+    assert "eligible = bool(not blocked and confirmed_structure" in source
+    assert 'tp_plan.get("target_20_potential_eligible", False)' not in source
     assert 'blocking_flags.discard("limited_resistance_room")' in source
 
 
