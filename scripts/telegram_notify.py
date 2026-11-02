@@ -136,6 +136,12 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         invalidation = row.get("structural_invalidation_reference")
         if not _positive_number(invalidation) or invalidation >= price:
             continue
+        if early_candidate and row.get("alert_phase") == "ACCUMULATION_COMPRESSION_WATCH":
+            entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
+            if not all(_positive_number(v) for v in (entry_low, entry_high)):
+                continue
+            if not (entry_low <= price <= entry_high):
+                continue
         alert_row = {**row, "_alert_kind": "MOMENTUM_IGNITION" if momentum_candidate else "EARLY_WATCH"}
         if momentum_candidate:
             alert_row["price_last_closed_1h"] = price
