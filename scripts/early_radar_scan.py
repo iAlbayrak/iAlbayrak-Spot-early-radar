@@ -26,7 +26,7 @@ ROOT=Path(__file__).resolve().parents[1]
 SETTINGS=json.loads((ROOT/"config/settings.json").read_text(encoding="utf-8"))
 RULES=json.loads((ROOT/"config/early_radar_rules.json").read_text(encoding="utf-8"))
 REPORTS=ROOT/"reports"
-TFS=["15m","1h","4h","1d"]
+TFS=["1h","4h","1d"]
 
 def ok(x):
     try: return x is not None and math.isfinite(float(x))
@@ -289,7 +289,9 @@ def rising_lows_assessment(lows, min_rises=3, tolerance_pct=0.35):
         return {"rising_lows": False, "rising_lows_count": 0, "rising_lows_strength_pct": None}
     # Divide the recent closed-candle window into four chronological blocks and
     # compare each block's low; this avoids treating every noisy candle as a swing.
-    blocks = [values[i::4] for i in range(4)]
+    block_size = max(1, len(values) // 4)
+    blocks = [values[i * block_size:(i + 1) * block_size] for i in range(3)]
+    blocks.append(values[3 * block_size:])
     block_lows = [min(b) for b in blocks if b]
     rises = sum(block_lows[i] > block_lows[i-1] * (1 + tolerance_pct / 100)
                 for i in range(1, len(block_lows)))
@@ -304,7 +306,9 @@ def rising_highs_assessment(highs, min_rises=2, tolerance_pct=0.35):
     values = [float(v) for v in (highs or []) if ok(v) and float(v) > 0]
     if len(values) < min_rises + 2:
         return {"rising_highs": False, "rising_highs_count": 0, "rising_highs_strength_pct": None}
-    blocks = [values[i::4] for i in range(4)]
+    block_size = max(1, len(values) // 4)
+    blocks = [values[i * block_size:(i + 1) * block_size] for i in range(3)]
+    blocks.append(values[3 * block_size:])
     block_highs = [max(block) for block in blocks if block]
     rises = sum(block_highs[i] > block_highs[i-1] * (1 + tolerance_pct / 100)
                 for i in range(1, len(block_highs)))
@@ -659,7 +663,7 @@ def higher_timeframe_context(daily):
     return out
 
 def analyse(symbol,fs,ticker,qclass,regimes):
-    h15=features(fs["15m"]); h=features(fs["1h"]); f=features(fs["4h"]); day=features(fs["1d"]); higher=higher_timeframe_context(fs["1d"])
+    h=features(fs["1h"]); f=features(fs["4h"]); day=features(fs["1d"]); higher=higher_timeframe_context(fs["1d"])
     x,y=h.iloc[-1],f.iloc[-1]; z=day.iloc[-1] if len(day) else None; price=float(x.close)
     atr=float(x.atr) if ok(x.atr) and x.atr>0 else price*.03
     if price<=0: raise ValueError("invalid close")
@@ -669,10 +673,6 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     resistance_4h=float(f.high.tail(30).max()) if len(f) else None
     resistance_1d=float(day.high.tail(30).max()) if len(day)>=20 else None
     rsi=float(x.rsi) if ok(x.rsi) else 50; vr=float(x.vr) if ok(x.vr) else 0
-    price15=float(h15.iloc[-1].close) if len(h15) else price
-    ret15=(price15/float(h15.iloc[-2].close)-1)*100 if len(h15)>1 and float(h15.iloc[-2].close)>0 else None
-    vr15=float(h15.iloc[-1].vr) if len(h15) and ok(h15.iloc[-1].vr) else None
-    prior_high15=float(h15.iloc[-1].priorhigh) if len(h15) and ok(h15.iloc[-1].priorhigh) else None
     ret1=(price/float(h.iloc[-2].close)-1)*100
     ret4=(price/float(h.iloc[-5].close)-1)*100 if len(h)>5 else 0
     room=(resistance/price-1)*100 if resistance>price else 0
@@ -738,7 +738,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     regime_score=max(-8,min(10,regime_score))
     # Relative strength is measured against BTC using matched closed-candle horizons.
     rel={}
-    for tf,df,benchmark_key in [("15m",h15,"15m"),("1h",h,"1h"),("4h",f,"4h"),("1d",day,"1d")]:
+    for tf,df,benchmark_key in [("1h",h,"1h"),("4h",f,"4h"),("1d",day,"1d")]:
         if len(df)>1:
             coin_ret=(float(df.iloc[-1].close)/float(df.iloc[-2].close)-1)*100
             btc_ret=regimes.get("BTC/USDT",{}).get(benchmark_key,{}).get("return_pct")
@@ -842,12 +842,6 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         if ok(level.get("distance_pct")) and float(level["distance_pct"]) > 0
     ]
     nearest_overhead_room = min(overhead_rooms) if overhead_rooms else None
-    momentum_ignition = momentum_ignition_assessment(
-        return_15m=ret15, volume_ratio_15m=vr15, close_15m=price15,
-        prior_high_15m=prior_high15, relative_15m=rel.get("15m"),
-        return_1h=ret1, volume_ratio_1h=vr, compression=compression,
-        resistance_room_pct=nearest_overhead_room, breakout_state=breakout_state
-    )
     # Three explicit stages: preparation, breakout confirmation, and trade evaluation.
     # A setup is never promoted to trade-candidate solely by an early-watch score.
     preparation_evidence_count = sum((
@@ -884,8 +878,6 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     extended_move = ("extended_move" in flags or is_price_extended(ret1, ret4, breakout_state))
     if extended_move:
         alert_phase = "ALREADY_MOVING_WAIT_FOR_RETEST"
-    elif momentum_ignition["momentum_ignition_candidate"]:
-        alert_phase = "MOMENTUM_IGNITION"
     elif breakout_state == "confirmed":
         alert_phase = "CONFIRMED_BREAKOUT"
     elif breakout_state in {"approaching", "retest_watch"}:
@@ -896,7 +888,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         alert_phase = "MONITOR"
     analysis_comment_tr=build_support_resistance_comment(price,support,resistance,regime(fs["1h"])["state"],regime(fs["4h"])["state"],room,flags)
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
-    return {"symbol":symbol,"price_last_closed_1h":price,"price_last_closed_15m":price15,"return_15m_pct":round(ret15,2) if ok(ret15) else None,"relative_volume_15m":round(vr15,2) if ok(vr15) else None,"score":score,
+    return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,
       "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,
@@ -924,9 +916,6 @@ def analyse(symbol,fs,ticker,qclass,regimes):
           "libra_reasons":libra.get("libra_reasons",[])
         },
         "price_volume_and_early_flow":{
-          "momentum_ignition":momentum_ignition,
-          "relative_volume_15m":round(vr15,4) if ok(vr15) else None,
-          "return_15m_pct":round(ret15,3) if ok(ret15) else None,
           "relative_volume_20h":round(vr,4) if ok(vr) else None,
           "obv_flow_ratio_20h":obv_metrics.get("obv_flow_ratio"),
           "obv_accumulation_watch":obv_accumulation_watch,
@@ -960,7 +949,6 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "head_shoulders_state":patterns.get("head_shoulders_state"),
       "inverse_head_shoulders_state":patterns.get("inverse_head_shoulders_state"),
       **libra,
-      "momentum_ignition_score":momentum_ignition["momentum_ignition_score"],"momentum_ignition_candidate":momentum_ignition["momentum_ignition_candidate"],"momentum_ignition_reasons":"; ".join(momentum_ignition["momentum_ignition_reasons"]),
       "early_watch_score":early_watch["early_watch_score"],
       "early_watch_candidate":early_watch["early_watch_candidate"],
       "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
@@ -1029,7 +1017,7 @@ def main():
                 minimums=RULES["minimum_closed_candles"]
                 # Do not discard every newer listing just because daily history is short.
                 # 1h/4h must support structure analysis; daily trend is marked unknown if short.
-                if len(fs["15m"])<int(minimums.get("15m", 40)) or len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"]:
+                if len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"]:
                     skipped_insufficient_history.append({"symbol":s,"timeframe":"all","reason":"insufficient_history_minimums",
                       "closed_candles":{tf:len(fs[tf]) for tf in TFS}})
                     continue
@@ -1045,7 +1033,6 @@ def main():
     # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
     early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)
-    momentum_watchlist=sorted([r for r in results if r.get("momentum_ignition_candidate")], key=lambda r:(r.get("momentum_ignition_score",0),r.get("relative_volume_15m") or 0), reverse=True)[:50]
     # Seven-family equal-weight percentile ranking; this is relative rank, not a probability.
     rank_features = {
         "compression": lambda r: int(bool(r.get("range_compression_watch"))),
@@ -1074,14 +1061,14 @@ def main():
     report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":SETTINGS["exchange"],
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
-      "early_watchlist_count":len(early_watchlist),"early_watchlist":[{k:v for k,v in row.items()} for row in early_watchlist],"momentum_ignition_watchlist_count":len(momentum_watchlist),"momentum_ignition_watchlist":[{k:v for k,v in row.items()} for row in momentum_watchlist],"top10_potential_count":len(top10),"top10_potential":[{k:v for k,v in row.items()} for row in top10],
+      "early_watchlist_count":len(early_watchlist),"early_watchlist":[{k:v for k,v in row.items()} for row in early_watchlist],"top10_potential_count":len(top10),"top10_potential":[{k:v for k,v in row.items()} for row in top10],
       "regimes":regimes,"errors_count":len(errors),"errors":errors,
       "skipped_insufficient_history_count":len(skipped_insufficient_history),
       "skipped_insufficient_history":skipped_insufficient_history,
       "trading_enabled":False,
       "telegram_enabled":bool(SETTINGS.get("telegram_enabled",False)),
       "telegram_status_note":"Enabled by settings; GitHub Actions secrets and actual delivery are checked by scripts/telegram_notify.py.",
-      "scoring_note":"Spot-only research score, not a calibrated probability. The main score normalizes its direct inputs against 41 maximum points and is diagnostic, not a hard live-alert gate. Live confirmed alerts use breakout, in-range entry, +20% scenario, structural-stop and tradability checks; early-watch alerts use a separate 0–44 score and risk gates. Score includes BTC/ETH context; potential_score_excluding_market_regime isolates setup points; risk_score_heuristic_0_100 is a penalty index where higher means more risk. Market-cap rank has no direct score bonus or penalty. Technical layer includes closed 15m momentum ignition, 1h/4h/daily trend/EMA/RSI/ATR, volume and relative strength, OBV-style flow proxy, compression, breakout/retest, Fibonacci, Parabolic SAR, basic candles and heuristic head-and-shoulders patterns. Verified news, fundamentals, tokenomics/unlocks, holder concentration and news/fundamentals remain unintegrated; Libra-like pattern detection is heuristic and requires chart-labelled validation. TP1 +20%, TP2 +30%, TP3 +50% are conditional scenarios, not promises. Historical point-in-time calibration of this exact combined score is still required before interpreting score bands as hit-rate differences.",
+"scoring_note":"Live alerts are stage-based, not score-gated. Early preparation uses independent 1h structure clues (compression, rising lows/highs and OBV-style flow); confirmed breakout uses closed 1h resistance, relative volume and 4h strength versus BTC. 4h and daily trends provide context. Scores and pattern labels are diagnostic only, not calibrated probabilities. Verified news, fundamentals, tokenomics/unlocks and holder concentration are not integrated. TP levels are conditional structural scenarios, not promises.",
       "candidates":[r for r in results if r["status"]=="watch_candidate"],"all_results":results}
     (REPORTS/"early_radar_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     eligible_results=[r for r in results if r["status"]=="watch_candidate"]
@@ -1096,16 +1083,12 @@ def main():
     with (REPORTS/"early_radar_early_watchlist.csv").open("w",newline="",encoding="utf-8") as f:
         watch_fields=list(early_watchlist[0].keys()) if early_watchlist else ["symbol","early_watch_score","early_watch_candidate","early_watch_reasons"]
         w=csv.DictWriter(f,fieldnames=watch_fields,extrasaction="ignore"); w.writeheader(); w.writerows(early_watchlist)
-    with (REPORTS/"early_radar_momentum_ignition.csv").open("w",newline="",encoding="utf-8") as f:
-        momentum_fields=list(momentum_watchlist[0].keys()) if momentum_watchlist else ["symbol","momentum_ignition_score","momentum_ignition_candidate","return_15m_pct","relative_volume_15m","momentum_ignition_reasons"]
-        w=csv.DictWriter(f,fieldnames=momentum_fields,extrasaction="ignore"); w.writeheader(); w.writerows(momentum_watchlist)
     with (REPORTS/"early_radar_top10_potential.csv").open("w",newline="",encoding="utf-8") as f:
         top_fields=list(top10[0].keys()) if top10 else ["symbol","score","potential_score_excluding_market_regime","alert_phase"]
         w=csv.DictWriter(f,fieldnames=top_fields,extrasaction="ignore"); w.writeheader(); w.writerows(top10)
     print(f"SYMBOLS_SCANNED={len(results)}"); print(f"WATCH_CANDIDATES={report['candidate_count']}")
     print(f"ERROR_COUNT={len(errors)}"); print(f"SKIPPED_INSUFFICIENT_HISTORY={len(skipped_insufficient_history)}")
     print(f"RESEARCH_WATCHLIST={len(watchlist)}")
-    print(f"MOMENTUM_IGNITION_CANDIDATES={len(momentum_watchlist)}")
     print("TRADING_ENABLED=false")
     print(f"TELEGRAM_ENABLED_IN_SETTINGS={str(bool(SETTINGS.get('telegram_enabled', False))).lower()}")
     print("TELEGRAM_CREDENTIALS_CHECKED_BY=scripts/telegram_notify.py")
