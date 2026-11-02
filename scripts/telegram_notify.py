@@ -93,7 +93,16 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         invalidation = row.get("structural_invalidation_reference")
         if not _positive_number(price) or not _positive_number(invalidation) or invalidation >= price:
             continue
-        alert_rows[symbol] = {**row, "_alert_kind": "CONFIRMED_ENTRY_SETUP"}
+        # Require a supported structural TP1 and at least 1.5R; no fixed +20% gate.
+        tp1 = (row.get("take_profit_plan") or {}).get("tp1_reference")
+        if not _positive_number(tp1) or tp1 <= price:
+            continue
+        reward_pct = (float(tp1) / float(price) - 1.0) * 100.0
+        reward_risk = reward_pct / float(stop_risk)
+        if reward_risk < 1.5:
+            continue
+        alert_rows[symbol] = {**row, "_alert_kind": "CONFIRMED_ENTRY_SETUP",
+                              "_reward_risk_reference": round(reward_risk, 2)}
     return alert_rows
 
 
