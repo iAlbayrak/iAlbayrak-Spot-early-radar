@@ -284,6 +284,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     reasons = str(row.get("momentum_ignition_reasons") or "") if row.get("_alert_kind") == "MOMENTUM_IGNITION" else str(row.get("early_watch_reasons") or "")
     mapping = {
         "range_compression": "Fiyat sıkışması",
+        "successive_higher_highs": "Yükselen tepeler",
         "positive_obv_style_flow_with_contained_price": "Pozitif hacim akışı",
         "multiweek_relative_strength": "Çok haftalık göreceli güç",
         "short_term_relative_strength": "Kısa vadeli göreceli güç",
