@@ -65,15 +65,6 @@ def _positive_number(value) -> bool:
     return isinstance(value, (int, float)) and value > 0
 
 
-def alert_tracking_score(row: dict) -> int:
-    """Track alert stage changes for deduplication; this is not a setup score."""
-    # Stage ordinal is used only for alert-state deduplication, never as a signal score.
-    return {
-        "EARLY_WATCH": 1,
-        "CONFIRMED_ENTRY_SETUP": 3,
-    }.get(row.get("_alert_kind"), 0)
-
-
 def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
     """Build distinct confirmed-entry and early-watch alerts with explicit safety gates."""
     rules = rules or {}
@@ -389,9 +380,7 @@ def main() -> int:
     confirmed_count = sum(row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" for row in alert_rows.values())
     early_watch_count = sum(row.get("_alert_kind") == "EARLY_WATCH" for row in alert_rows.values())
     for symbol, row in alert_rows.items():
-        score = alert_tracking_score(row)
         old = previous.get(symbol, {})
-        last_score = int(old.get("score") or 0)
         active_before = bool(old.get("active", False)) and old.get("alert_kind") == row.get("_alert_kind")
         is_new = not active_before
         last_alert = old.get("last_alert_utc")
@@ -410,7 +399,7 @@ def main() -> int:
                 reason = ("YENİ TEYİTLİ GİRİŞ" if is_new else "AŞAMA GELİŞTİ")
             alerts.append((row, reason))
         current[symbol] = {
-            "score": score, "active": True, "alert_kind": row.get("_alert_kind"),
+            "active": True, "alert_kind": row.get("_alert_kind"),
             "last_seen_utc": now.isoformat(),
             # Update last_alert_utc only after Telegram confirms successful delivery.
             "last_alert_utc": old.get("last_alert_utc"),
@@ -448,7 +437,7 @@ def main() -> int:
         delivered_symbols.add(symbol)
         current[symbol]["last_alert_utc"] = now.isoformat()
         outcome_data = json.loads(OUTCOME_PATH.read_text(encoding="utf-8")) if OUTCOME_PATH.exists() else {"alerts": []}
-        outcome_data.setdefault("alerts", []).append({"alert_id": f"{symbol}|{now.isoformat()}", "symbol": symbol, "alerted_at_utc": now.isoformat(), "alert_kind": row.get("_alert_kind"), "entry_reference_price": row.get("price_last_closed_1h"), "phase": row.get("alert_phase"), "breakout_state": row.get("breakout_state"), "top10_rank": row.get("top10_rank"), "research_rank_percentile": row.get("research_rank_percentile"), "early_watch_score": row.get("early_watch_score"), "score_components": row.get("score_components", {}), "tradability_label": row.get("tradability_label"), "target_20_potential_eligible": row.get("target_20_potential_eligible", False), "take_profit_plan": row.get("take_profit_plan", {}), "outcomes": {}})
+        outcome_data.setdefault("alerts", []).append({"alert_id": f"{symbol}|{now.isoformat()}", "symbol": symbol, "alerted_at_utc": now.isoformat(), "alert_kind": row.get("_alert_kind"), "entry_reference_price": row.get("price_last_closed_1h"), "phase": row.get("alert_phase"), "breakout_state": row.get("breakout_state"), "tradability_label": row.get("tradability_label"), "take_profit_plan": row.get("take_profit_plan", {}), "outcomes": {}})
         OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         # Persist each successful delivery immediately so later failures cannot resend it.
         persisted_symbols[symbol] = current[symbol]
