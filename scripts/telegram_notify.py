@@ -70,8 +70,11 @@ def should_send_alert(*, is_new: bool, cooldown_active: bool,
 
 
 def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
-    """Build distinct confirmed-entry and early-watch alerts with explicit safety gates."""
-    rules = rules or {}
+    """Return only confirmed, execution-screened breakouts for Telegram.
+
+    Early preparation and trigger-near observations remain in research reports
+    and watchlists; they never generate Telegram trade-style notifications.
+    """
     alert_rows = {}
     for row in report.get("candidates", []):
         symbol = str(row.get("symbol", ""))
@@ -90,41 +93,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         invalidation = row.get("structural_invalidation_reference")
         if not _positive_number(price) or not _positive_number(invalidation) or invalidation >= price:
             continue
-        # A confirmed breakout is reported on its own evidence. TP1 remains optional:
-        # no +20% target is fabricated or used as a signal veto.
         alert_rows[symbol] = {**row, "_alert_kind": "CONFIRMED_ENTRY_SETUP"}
-
-    for row in report.get("all_results", []):
-        symbol = str(row.get("symbol", ""))
-        if not symbol or symbol in alert_rows or is_non_crypto_wrapped_symbol(symbol):
-            continue
-        early_candidate = bool(row.get("early_watch_candidate")) and row.get("alert_phase") in {
-            "ACCUMULATION_COMPRESSION_WATCH", "TRIGGER_NEAR"
-        }
-        if not early_candidate:
-            continue
-        if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
-            continue
-        # The pre-breakout stage is a watch notice, not an entry instruction.
-        # Price location, structure, liquidity and invalidation are checked on closed 1h data.
-        price = row.get("price_last_closed_1h")
-        if not _positive_number(price):
-            continue
-        spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
-        if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
-            continue
-        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > 12:
-            continue
-        invalidation = row.get("structural_invalidation_reference")
-        if not _positive_number(invalidation) or invalidation >= price:
-            continue
-        if early_candidate and row.get("alert_phase") == "ACCUMULATION_COMPRESSION_WATCH":
-            entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
-            if not all(_positive_number(v) for v in (entry_low, entry_high)):
-                continue
-            if not (entry_low <= price <= entry_high):
-                continue
-        alert_rows[symbol] = {**row, "_alert_kind": "EARLY_WATCH"}
     return alert_rows
 
 
