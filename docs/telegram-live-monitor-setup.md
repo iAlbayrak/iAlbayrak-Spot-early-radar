@@ -1,6 +1,6 @@
 # Telegram setup and live monitoring
 
-The **Spot Early Radar Live Monitor** is a read-only research workflow. It scans public MEXC spot market data once per hour, shortly after the hour, using closed 1h candles. It does not place orders, use exchange trading credentials, or share secrets with the exchange.
+The **Spot Early Radar Live Monitor** is a read-only research workflow. It scans public MEXC spot market data every three hours using closed candles. The 150 highest-liquidity crypto pairs are checked each run; a rotating slice of another 100 pairs broadens discovery without increasing per-run scan size. It does not place orders, use exchange trading credentials, or share secrets with the exchange.
 
 ## 1. Create a separate Telegram destination
 
@@ -23,13 +23,15 @@ If the secrets are absent, ordinary scanning still runs but Telegram sends are s
 
 ## 4. Live behavior
 
-- Scheduled scan: once an hour at minute 7 UTC, after the previous 1h candle should have closed.
+- Scheduled scan: every three hours at minute 7 UTC. The cadence is deliberately slower than 15-minute/hourly polling to protect the private-repository GitHub Actions minute budget.
+- The live workflow refreshes the crypto-only ticker universe but skips the optional 60-symbol multi-timeframe history sample; that deeper quality sample remains available in the manual quality-screen workflow.
 - Both confirmed-entry and early-watch cards require an actual structural TP1 at least +20% above the last closed price, in addition to their setup-specific checks. If TP1 is missing, the 4h trend does not support the target, or resistance room is insufficient, the symbol is not sent to Telegram.
 - Early-watch cards are not buy instructions and do not claim a breakout is confirmed. Already-moving/chase-risk setups are not sent as early-watch alerts.
 - At most three new/meaningfully upgraded cards are sent per scan. Confirmed-entry cards have priority; early-watch cards follow by raw early-watch score. Unchanged observations are deduplicated.
 - Alert state tracks the actual research-rank percentile for confirmed entries and the 0–44 early-watch score for early-watch cards; neither is a calibrated probability.
-- Tokenized equity symbols are excluded from this crypto radar so they do not dominate the ranking.
-- Alert scores are exploratory ranks, not calibrated probabilities or buy instructions. Early-watch clues can produce false positives; review liquidity, spread, chart structure and news manually.
+- Tokenized equities, ETFs and commodity wrappers are excluded before liquidity ranking. MEXC's `ON` wrapper suffix is blocked by default, with a small explicit allowlist for genuine crypto tickers such as NEON, ELON, SOON and AUCTION.
+- The 250-symbol scan budget is split into a 150-symbol high-liquidity core plus 100 rotating symbols from the rest of the crypto universe. This improves coverage of lower-ranked pre-breakout coins without increasing API calls per run.
+- Alert scores are diagnostic only and do not gate notifications. Early accumulation requires at least two independent clues among compression, rising 1h lows and OBV-style accumulation, plus nearby resistance and risk checks. Confirmed breakout requires a closed 1h resistance break, >=1.5x volume, positive 1h return and positive 4h relative strength versus BTC.
 - No orders, trading APIs, or automated buying/selling are present.
 
 GitHub Actions schedules can start late during busy periods. If the workflow is disabled by repository inactivity, enable it again from the Actions page.
@@ -41,7 +43,7 @@ Telegram kartındaki erken izleme puanı `0–44 ham puan` ölçeğindedir. Örn
 
 Kartta hedef fiyatın yanında son kapanış fiyatına göre yüzde mesafesi gösterilir. TP1/TP2/TP3 referans seviyeleridir, garanti değildir. TP2/TP3 için yeterli alan veya üst zaman dilimi teyidi yoksa seviye zorla üretilmez; kart bunun nedenini yazar.
 
-Tarama başına en fazla üç kart gönderilir. Teyitli giriş kartları önceliklidir; ayrıca eşik ve risk kontrollerini geçen erken birikim/sıkışma veya tetik-yakın adaylar açıkça “ERKEN İZLEME” olarak gönderilebilir. Erken izleme kartı alım talimatı değildir. Yalnızca yeni uygun adaylar ve anlamlı puan artışları bildirilir; aynı aday her taramada tekrar tekrar gönderilmez.
+Tarama başına en fazla üç kart gönderilir. Teyitli kırılım kartları önceliklidir; ayrıca sıkışma + yükselen dipler + OBV benzeri akış işaretlerinden en az ikisini taşıyan erken hazırlık veya tetik-yakın adaylar “ERKEN İZLEME” olarak gönderilebilir. Puan eşiği kullanılmaz; yapı, hacim, direnç, likidite ve stop riski kontrolleri kullanılır. Erken izleme kartı alım talimatı değildir. Aynı aşamadaki adaylar tekrar tekrar gönderilmez; yeni aşamaya geçiş yeni bildirim üretebilir.
 
 ## Büyük yükseliş hedefi için kanıt durumu
 
