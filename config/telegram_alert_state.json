@@ -1,7 +1,61 @@
 {
-  "updated_at_utc": "2026-11-02T15:41:34.995591+00:00",
-  "last_scan_at_utc": "2026-11-02T15:41:13.278141+00:00",
+  "updated_at_utc": "2026-11-02T20:10:26.283318+00:00",
+  "last_scan_at_utc": "2026-11-02T20:10:25.908500+00:00",
   "symbols": {
+    "XMR/USDT": {
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
+      "last_alert_utc": "2026-11-02T20:10:26.283318+00:00"
+    },
+    "VR/USDT": {
+      "active": false,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
+      "last_alert_utc": "2026-10-13T18:30:15.514876+00:00"
+    },
+    "KII/USDT": {
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
+      "last_alert_utc": "2026-11-02T20:10:26.283318+00:00"
+    },
+    "XRP/USDT": {
+      "active": false,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
+      "last_alert_utc": "2026-10-21T10:39:27.954043+00:00"
+    },
+    "TRX/USDT": {
+      "active": false,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
+      "last_alert_utc": null
+    },
+    "ASTER/USDT": {
+      "active": false,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
+      "last_alert_utc": null
+    },
+    "EUR/USDT": {
+      "active": false,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
+      "last_alert_utc": null
+    },
+    "BRL/USDT": {
+      "active": true,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
+      "last_alert_utc": "2026-11-02T20:10:26.283318+00:00"
+    },
+    "CTM/USDT": {
+      "active": false,
+      "alert_kind": "EARLY_WATCH",
+      "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
+      "last_alert_utc": "2026-10-21T15:40:10.850497+00:00"
+    },
     "ICP/USDT": {
       "score": 60,
       "active": false,
@@ -310,13 +364,6 @@
       "last_seen_utc": "2026-10-21T16:37:05.409082+00:00",
       "last_alert_utc": "2026-10-21T12:42:34.606427+00:00"
     },
-    "CTM/USDT": {
-      "score": 31,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-21T15:40:10.850497+00:00",
-      "last_alert_utc": "2026-10-21T15:40:10.850497+00:00"
-    },
     "C98/USDT": {
       "score": 31,
       "active": false,
@@ -365,13 +412,6 @@
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-21T11:37:44.435524+00:00",
       "last_alert_utc": "2026-10-21T08:40:58.126882+00:00"
-    },
-    "XRP/USDT": {
-      "score": 69,
-      "active": false,
-      "alert_kind": "CONFIRMED_ENTRY_SETUP",
-      "last_seen_utc": "2026-10-21T10:39:27.954043+00:00",
-      "last_alert_utc": "2026-10-21T10:39:27.954043+00:00"
     },
     "BERA/USDT": {
       "score": 61,
@@ -632,13 +672,6 @@
       "last_seen_utc": "2026-10-13T19:36:41.857065+00:00",
       "last_alert_utc": "2026-10-13T17:24:06.031403+00:00"
     },
-    "VR/USDT": {
-      "score": 31,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-13T19:36:41.857065+00:00",
-      "last_alert_utc": "2026-10-13T18:30:15.514876+00:00"
-    },
     "SUSHI/USDT": {
       "score": 34,
       "active": false,
@@ -734,22 +767,12 @@
       "active": false,
       "last_seen_utc": "2026-10-12T05:26:12.263703+00:00"
     },
-    "TRX/USDT": {
-      "score": 0,
-      "active": false,
-      "last_seen_utc": "2026-10-12T04:27:19.861826+00:00"
-    },
     "BNB/USDT": {
       "score": 0,
       "active": false,
       "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
     },
     "PUMP/USDT": {
-      "score": 0,
-      "active": false,
-      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
-    },
-    "XMR/USDT": {
       "score": 0,
       "active": false,
       "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
