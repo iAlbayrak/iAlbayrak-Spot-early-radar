@@ -134,7 +134,8 @@ def main():
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    print(f"OUTCOME_HORIZONS_DUE={sum(len(v) for v in pending_by_symbol.values())}")
+    due_count = sum(len(due) for items in pending_by_symbol.values() for _, _, due in items)
+    print(f"OUTCOME_HORIZONS_DUE={due_count}")
     print(f"OUTCOME_HORIZON_MEASUREMENTS_UPDATED={changed}")
     print(f"OUTCOME_SYMBOL_FETCHES={len(pending_by_symbol)}")
     print(f"OUTCOME_FETCH_ERRORS={fetch_errors}")
