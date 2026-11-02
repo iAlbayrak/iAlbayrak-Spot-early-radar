@@ -11,6 +11,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from early_radar_shared import early_setup_points as shared_early_setup_points, obv_flow_metrics
 from market_universe import is_non_crypto_wrapped_symbol, select_rotating_scan_universe
 
+
+def is_equity_linked_symbol(symbol):
+    """Compatibility alias for tests/reports; includes MEXC's ON share wrappers."""
+    return is_non_crypto_wrapped_symbol(symbol)
+
+
+def is_commodity_linked_symbol(symbol):
+    base = str(symbol or "").split("/")[0].upper()
+    return any(token in base for token in ("XAUT", "PAXG", "GOLD"))
+
+
 ROOT=Path(__file__).resolve().parents[1]
 SETTINGS=json.loads((ROOT/"config/settings.json").read_text(encoding="utf-8"))
 RULES=json.loads((ROOT/"config/early_radar_rules.json").read_text(encoding="utf-8"))
