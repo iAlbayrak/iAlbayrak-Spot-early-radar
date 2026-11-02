@@ -159,7 +159,8 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
     text(55, 488, f"{breakout_label} · 1S hacim: {fmt(row.get('relative_volume_20h'), 3)}x", 19, GREEN if row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
     signal_kind = {"CONFIRMED_ENTRY_SETUP": "TEYİTLİ KIRILIM", "EARLY_WATCH": "ERKEN HAZIRLIK"}.get(row.get("_alert_kind"), "YAPI İZLEMESİ")
-    text(55, 516, f"SİNYAL TÜRÜ: {signal_kind} · LİKİDİTE: {row.get('tradability_label', 'BELİRSİZ')}", 19, WHITE, True)
+    rr_label = fmt(row.get("_reward_risk_reference"), 2)
+    text(55, 516, f"SİNYAL: {signal_kind} · R/R: {rr_label}R", 18, WHITE, True)
     text(55, 542, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 18, MUTED)
     text(55, 565, "TEYİT: 1S kapanış direnç üstü · hacim ≥1,5x · BTC'ye göre 4S güç pozitif", 16, GREEN, True)
 
