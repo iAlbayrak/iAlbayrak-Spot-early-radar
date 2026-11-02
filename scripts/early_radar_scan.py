@@ -360,9 +360,9 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
 def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags, breakout_state="not_ready", support_1h=None):
     """Build targets from observed resistance and a confirmed breakout measured move.
 
-    TP1 must have a structural target at least 20% above price. The 20% level is
-    an eligibility floor, never the target price itself. TP2/TP3 are subsequent
-    observed structural levels; they are omitted when the chart does not support them.
+    TP1 is the nearest supported overhead structural target, even below +20%.
+    A +20% move is reported separately as a research scenario, not an alert gate.
+    TP2/TP3 are subsequent observed structural levels and remain optional.
     """
     if not ok(price) or float(price) <= 0:
         return {
