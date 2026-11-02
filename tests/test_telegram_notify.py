@@ -134,3 +134,26 @@ def test_confirmed_setup_no_longer_requires_arbitrary_twenty_percent_target():
     selected = NOTIFIER.build_alert_rows({"candidates": [row], "all_results": []},
         {"confirmed_min_tp1_upside_pct": 8, "confirmed_min_reward_risk": 2})
     assert selected["REALISTIC_TP/USDT"]["_alert_kind"] == "CONFIRMED_ENTRY_SETUP"
+
+
+
+def test_confirmed_breakout_stage_can_bypass_early_watch_cooldown():
+    assert NOTIFIER.should_send_alert(
+        is_new=True, cooldown_active=True,
+        current_kind="CONFIRMED_ENTRY_SETUP", previous_kind="EARLY_WATCH",
+    ) is True
+
+
+def test_same_or_lower_alert_stage_respects_cooldown():
+    assert NOTIFIER.should_send_alert(
+        is_new=True, cooldown_active=True,
+        current_kind="EARLY_WATCH", previous_kind="EARLY_WATCH",
+    ) is False
+    assert NOTIFIER.should_send_alert(
+        is_new=True, cooldown_active=True,
+        current_kind="EARLY_WATCH", previous_kind="CONFIRMED_ENTRY_SETUP",
+    ) is False
+    assert NOTIFIER.should_send_alert(
+        is_new=False, cooldown_active=False,
+        current_kind="CONFIRMED_ENTRY_SETUP", previous_kind="EARLY_WATCH",
+    ) is False
