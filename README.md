@@ -43,7 +43,7 @@ MEXC spot piyasası için, yükseliş başlamadan önce oluşan birikim/sıkış
 
 Otomatik zamanlanmış işler:
 - Canlı tarama: her 3 saatte bir.
-- Performans/ileri sonuç ölçümü: haftada iki kez (`03:17 UTC, Pazartesi ve Perşembe`).
+- Performans/ileri sonuç ölçümü: haftada iki kez (`01:17 UTC, Pazartesi ve Perşembe`).
 - Regresyon testleri: kod/config/test dosyaları değiştiğinde.
 
 Veri kontrolü, tam tarihsel kalite örneklemesi, manuel teknik tarama/backtest ve evren keşfi workflow'ları yalnızca elle başlatılır. Canlı tarama her seferinde test paketi, ileri sonuç ölçümü veya tarihsel backtest çalıştırmaz.
