@@ -48,7 +48,7 @@ Otomatik zamanlanmış işler:
 
 Veri kontrolü, tam tarihsel kalite örneklemesi, manuel teknik tarama/backtest ve evren keşfi workflow'ları yalnızca elle başlatılır. Canlı tarama her seferinde test paketi, ileri sonuç ölçümü veya tarihsel backtest çalıştırmaz.
 
-Actions dakikalarının kesin hesabı GitHub faturalandırma ekranından kontrol edilmelidir. Son 30 günlük eski canlı workflow kayıtlarında başarılı koşuların ortanca süresi yaklaşık 6.27 dakikaydı. 3 saatlik düzende ayda yaklaşık 240 canlı çalışma olur; önceki süreleri kullanarak yapılan muhafazakâr tahmin yaklaşık 1.500 dakika civarındadır. Yeni akışta 15m OHLCV, canlı test adımı ve her taramada outcome fetch'i kaldırıldığı için gerçek süre daha kısa olmalıdır. Bu bir tahmindir, kota garantisi değildir.
+Actions dakikalarının kesin hesabı GitHub faturalandırma ekranından kontrol edilmelidir. Son 30 günlük eski canlı workflow kayıtlarında başarılı koşuların ortanca süresi yaklaşık 6.27 dakika, p90 süresi 7.37 dakikaydı. 3 saatlik düzende ayda yaklaşık 240 canlı çalışma olur; eski p90 süresiyle yapılan kaba projeksiyon yaklaşık 1.768 dakikadır (iki haftalık performans işi buna eklenir). Yeni akışta 15m OHLCV, canlı test adımı, 60 sembollük opsiyonel geçmiş örneklemesi ve her taramadaki outcome fetch'i kaldırıldığı için gerçek süre daha kısa olmalıdır. Bu bir tahmindir, kota garantisi değildir.
 
 ## Performans ve sınırlamalar
 
