@@ -355,8 +355,8 @@ def main() -> int:
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     test_mode = "--test" in sys.argv
     if not token or not chat_id:
-        print("TELEGRAM_SKIPPED: add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID repository secrets.")
-        return 0
+        print("TELEGRAM_ERROR: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID repository secret is missing.", file=sys.stderr)
+        return 2
     if test_mode:
         demo = {
             "symbol": "TEST/USDT", "_alert_kind": "EARLY_WATCH", "early_watch_score": 35,
@@ -412,7 +412,7 @@ def main() -> int:
             if row.get("_alert_kind") == "EARLY_WATCH":
                 reason = "YENİ ERKEN İZLEME"
             else:
-                reason = ("YENİ TEYİTLİ GİRİŞ" if is_new else "AŞAMA GELİŞTİ")
+                reason = "YENİ TEYİTLİ KIRILIM"
             alerts.append((row, reason))
         current[symbol] = {
             "active": True, "alert_kind": row.get("_alert_kind"),
