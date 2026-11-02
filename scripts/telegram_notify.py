@@ -82,7 +82,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
     alert_rows = {}
     for row in report.get("candidates", []):
         symbol = str(row.get("symbol", ""))
-        if not symbol or is_equity_linked_symbol(symbol) or is_commodity_linked_symbol(symbol):
+        if not symbol or is_non_crypto_wrapped_symbol(symbol):
             continue
         if row.get("breakout_state") != "confirmed" or not row.get("breakout_stage_confirmed"):
             continue
