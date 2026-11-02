@@ -6,7 +6,6 @@
     "4h": 50,
     "1d": 20
   },
-  "candidate_min_score": 70,
   "severe_quality_veto_classes": [
     "high_execution_risk",
     "needs_data_review"
@@ -73,7 +72,6 @@
     "TP1 is the nearest supported overhead structural resistance target, even when its upside is below +20%. TP2/TP3 are later structural levels. The existence of a +20% structural target is reported separately for research and never gates an alert."
   ],
   "research_watchlist_size": 20,
-  "early_watchlist_size": 500,
   "backtest_max_symbols": 15,
   "backtest_ohlcv_limit": 1000,
   "backtest_fee_pct_per_side": 0.1,
