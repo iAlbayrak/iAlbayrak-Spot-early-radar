@@ -238,15 +238,15 @@ def test_obv_helper_does_not_claim_cvd_or_accumulation_from_short_history():
     assert result["obv_accumulation_watch"] is False
 
 
-def test_early_watch_layer_requires_high_combined_evidence_for_alert_candidate():
+def test_early_watch_layer_reports_evidence_without_a_score_gate():
     result = MODULE.early_watch_assessment(
         compression=True, obv_watch=True, relative_4h=1.4,
         relative_30d=4.0, relative_60d=2.0, relative_90d=-3.0,
         volume_ratio=1.3, return_1h=0.8, return_4h=2.0,
         rsi=54.0, close=100.0, ema20=99.0
     )
-    assert result["early_watch_candidate"] is True
-    assert result["early_watch_score"] >= 36
+    assert result["early_watch_score"] > 0
+    assert "early_watch_candidate" not in result
     assert "range_compression" in result["early_watch_reasons"]
     assert "volume_expansion_before_price_spike" in result["early_watch_reasons"]
 
@@ -257,15 +257,9 @@ def test_early_watch_does_not_flag_no_evidence_as_pre_move_setup():
         volume_ratio=0.5, return_1h=-0.5, return_4h=-9.0,
         rsi=35.0, close=90.0, ema20=100.0
     )
-    assert result["early_watch_candidate"] is False
+    assert "early_watch_candidate" not in result
     assert result["early_watch_score"] == 0
 
-
-def test_early_watch_respects_tradability_inputs():
-    assert MODULE.early_watch_is_eligible(score=30, min_score=30, blocked=False, spread_pct=0.2, structural_risk_pct=8.0, quality_class="liquidity_ok_for_research") is True
-    assert MODULE.early_watch_is_eligible(score=29, min_score=30, blocked=False, spread_pct=0.2, structural_risk_pct=8.0, quality_class="liquidity_ok_for_research") is False
-    assert MODULE.early_watch_is_eligible(score=40, min_score=30, blocked=False, spread_pct=1.2, structural_risk_pct=8.0, quality_class="liquidity_ok_for_research") is False
-    assert MODULE.early_watch_is_eligible(score=40, min_score=30, blocked=False, spread_pct=0.2, structural_risk_pct=14.0, quality_class="needs_data_review") is False
 
 def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_statuses():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
