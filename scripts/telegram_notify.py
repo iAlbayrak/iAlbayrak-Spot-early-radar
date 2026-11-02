@@ -14,6 +14,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from market_universe import is_non_crypto_wrapped_symbol
+
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports" / "early_radar_report.json"
 STATE_PATH = ROOT / "config" / "telegram_alert_state.json"
@@ -60,46 +62,18 @@ def trend_label(regimes, symbol, tf):
     return {"bullish": "YUKARI", "bearish": "AŞAĞI", "mixed": "KARMA", "unknown": "BELİRSİZ"}.get(state, "BELİRSİZ")
 
 
-# MEXC lists tokenized equities alongside crypto spot pairs. They are not part
-# of this altcoin early-move radar and can otherwise dominate the top-ten ranking.
-EQUITY_LINKED_BASES = {
-    "GOOGLON", "MSFTON", "PLTRON", "AAPLON", "METAON", "CRMON",
-    "AMZNON", "DISON", "CVXON", "GMEON", "ABNBON", "METAX",
-    "TSLAON", "NVDAON", "NFLXON", "MSTRON", "COINON", "HOODON",
-    "ORCLON", "AVGOON", "INTCON", "JPMON", "VON", "MAON",
-    "SHARE", "PBRON", "COSTON", "WMTON", "XOMON",
-    # Commodity-backed tokens are not directional altcoin momentum candidates.
-    "PAXG", "XAUT", "GOLD(PAXG)",
-}
-
-
-def is_equity_linked_symbol(symbol: str) -> bool:
-    base = str(symbol or "").split("/")[0].upper()
-    return base in EQUITY_LINKED_BASES
-
-
-def is_commodity_linked_symbol(symbol: str) -> bool:
-    # Catch wrapped exchange symbols like GOLD(XAUT)/USDT as well as XAUT/USDT.
-    base = str(symbol or "").split("/")[0].upper()
-    return any(token in base for token in ("XAUT", "PAXG", "GOLD"))
-
-
 def _positive_number(value) -> bool:
     return isinstance(value, (int, float)) and value > 0
 
 
 def alert_tracking_score(row: dict) -> int:
     """Track the relevant raw score for deduplication; scores are not probabilities."""
-    if row.get("_alert_kind") == "EARLY_WATCH":
-        value = row.get("early_watch_score")
-    elif row.get("_alert_kind") == "MOMENTUM_IGNITION":
-        value = row.get("momentum_ignition_score")
-    else:
-        value = row.get("research_rank_percentile")
-    try:
-        return int(round(float(value or 0)))
-    except (TypeError, ValueError):
-        return 0
+    # Stage ordinal is used only for alert-state deduplication, never as a signal score.
+    return {
+        "EARLY_WATCH": 1,
+        "MOMENTUM_IGNITION": 2,
+        "CONFIRMED_ENTRY_SETUP": 3,
+    }.get(row.get("_alert_kind"), 0)
 
 
 def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
@@ -110,87 +84,58 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         symbol = str(row.get("symbol", ""))
         if not symbol or is_equity_linked_symbol(symbol) or is_commodity_linked_symbol(symbol):
             continue
-        if row.get("breakout_state") != "confirmed":
-            continue
-        if row.get("setup_tier") in {"C_HIGH_RISK_OR_UNCONFIRMED", "REJECT_OR_LOW_SETUP_QUALITY"}:
+        if row.get("breakout_state") != "confirmed" or not row.get("breakout_stage_confirmed"):
             continue
         if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
             continue
         spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
         if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
             continue
-        if not isinstance(stop_risk, (int, float)) or stop_risk > 12:
+        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > 12:
             continue
         price = row.get("price_last_closed_1h")
-        entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
         invalidation = row.get("structural_invalidation_reference")
-        tp1 = (row.get("take_profit_plan") or {}).get("tp1_reference")
-        if not all(_positive_number(v) for v in (price, entry_low, entry_high, invalidation, tp1)):
+        if not _positive_number(price) or not _positive_number(invalidation) or invalidation >= price:
             continue
-        min_tp1_pct = float(rules.get("confirmed_min_tp1_upside_pct", 8.0))
-        min_reward_risk = float(rules.get("confirmed_min_reward_risk", 2.0))
-        target_upside_pct = (tp1 / price - 1.0) * 100.0
-        stop_risk_pct = (price - invalidation) / price * 100.0
-        reward_risk = target_upside_pct / stop_risk_pct if stop_risk_pct > 0 else 0.0
-        if not (entry_low <= price <= entry_high and invalidation < price
-                and target_upside_pct >= min_tp1_pct and reward_risk >= min_reward_risk):
-            continue
+        # A confirmed breakout is reported on its own evidence. TP1 remains
+        # optional: no +20% target is fabricated or used as a signal veto.
         alert_rows[symbol] = {**row, "_alert_kind": "CONFIRMED_ENTRY_SETUP"}
 
-    min_early_score = int(rules.get("early_watch_min_score", 30))
     for row in report.get("all_results", []):
         symbol = str(row.get("symbol", ""))
-        if not symbol or symbol in alert_rows or is_equity_linked_symbol(symbol) or is_commodity_linked_symbol(symbol):
+        if not symbol or symbol in alert_rows or is_non_crypto_wrapped_symbol(symbol):
             continue
         momentum_candidate = bool(row.get("momentum_ignition_candidate")) and row.get("alert_phase") == "MOMENTUM_IGNITION"
         early_candidate = bool(row.get("early_watch_candidate")) and row.get("alert_phase") in {
             "ACCUMULATION_COMPRESSION_WATCH", "TRIGGER_NEAR"
         }
-        # Keep preparation-only candidates in reports; Telegram is for meaningful triggers.
-        if not momentum_candidate:
+        if not momentum_candidate and not early_candidate:
             continue
-        if row.get("breakout_state") not in {"approaching", "confirmed"}:
-            continue
-        min_momentum_score = int(rules.get("momentum_ignition_min_score", 8))
-        try:
-            early_score = int(row.get("early_watch_score") or 0)
-            momentum_score = int(row.get("momentum_ignition_score") or 0)
-        except (TypeError, ValueError):
-            continue
-        if momentum_score < min_momentum_score:
-            continue
-        if early_candidate and not momentum_candidate and early_score < min_early_score:
+        if momentum_candidate and row.get("breakout_state") not in {"approaching", "confirmed"}:
             continue
         if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
             continue
-        # Do not push an unconfirmed discovery alert when the first 48h resistance
-        # leaves only a tiny immediate upside. Keep it in the scan report for review.
-        room = row.get("nearest_overhead_resistance_room_pct")
-        if room is None:
-            room = row.get("resistance_room_pct")
-        min_room = float(rules.get("early_alert_min_resistance_room_pct", 5.0))
-        if (row.get("breakout_state") != "confirmed" and isinstance(room, (int, float))
-                and 0 < room < min_room):
-            continue
-        # Early discovery is not an execution approval. Do not suppress it solely
-        # because a distant +20% structural target is absent.
+        # The pre-breakout stage is a watch notice, not an entry instruction.
+        # Do not require a 15m score, entry-band location, or a +20% target.
+        if momentum_candidate:
+            room = row.get("nearest_overhead_resistance_room_pct")
+            if room is None:
+                room = row.get("resistance_room_pct")
+            min_room = float(rules.get("early_alert_min_resistance_room_pct", 5.0))
+            if (row.get("breakout_state") != "confirmed" and isinstance(room, (int, float))
+                    and 0 < room < min_room):
+                continue
         price = row.get("price_last_closed_15m") if momentum_candidate else row.get("price_last_closed_1h")
         if not _positive_number(price):
             continue
         spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
         if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
             continue
-        if not isinstance(stop_risk, (int, float)) or stop_risk > 12:
+        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > 12:
             continue
-        entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
         invalidation = row.get("structural_invalidation_reference")
         if not _positive_number(invalidation) or invalidation >= price:
             continue
-        if not momentum_candidate:
-            if not all(_positive_number(v) for v in (entry_low, entry_high)):
-                continue
-            if not (entry_low <= price <= entry_high):
-                continue
         alert_row = {**row, "_alert_kind": "MOMENTUM_IGNITION" if momentum_candidate else "EARLY_WATCH"}
         if momentum_candidate:
             alert_row["price_last_closed_1h"] = price
@@ -238,16 +183,17 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     text(580, 282, "1S", 20, MUTED); text(658, 277, trend_label(regimes, "ETH/USDT", "1h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "1h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "1h") == "AŞAĞI" else WHITE, True)
     text(580, 312, "4S", 20, MUTED); text(658, 307, trend_label(regimes, "ETH/USDT", "4h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "4h") == "AŞAĞI" else WHITE, True)
 
-    section(365, "ERKEN İZLEME / SİNYAL GÜCÜ")
+    section(365, "SİNYAL AŞAMASI / TEYİT")
     rounded((28, 408, W-28, 550))
-    if row.get("_alert_kind") == "MOMENTUM_IGNITION":
-        text(55, 416, f"15D ERKEN İVME: {int(row.get('momentum_ignition_score') or 0)} PUAN", 36, GREEN, True)
-    elif row.get("_alert_kind") == "EARLY_WATCH":
-        text(55, 416, f"ERKEN İZLEME: {int(row.get('early_watch_score') or 0)}/44", 36, AMBER, True)
-    else:
-        text(55, 416, f"ARAŞTIRMA SIRASI: %{float(row.get('research_rank_percentile') or 0):.1f}", 36, GREEN, True)
-    text(480, 430, reason.upper(), 23, AMBER, True)
-    text(55, 458, "Puan olasılık değildir · izleme sinyali, alım emri değil", 20, AMBER, True)
+    phase_label = {
+        "ACCUMULATION_COMPRESSION_WATCH": "BİRİKİM / SIKIŞMA",
+        "TRIGGER_NEAR": "KIRILIM TETİĞİ YAKIN",
+        "MOMENTUM_IGNITION": "HACİM VE MOMENTUM KIRILIMI",
+        "CONFIRMED_BREAKOUT": "TEYİTLİ KIRILIM",
+    }.get(str(row.get("alert_phase")), "YAPI İZLEMESİ")
+    text(55, 416, phase_label, 34, GREEN if row.get("_alert_kind") != "EARLY_WATCH" else AMBER, True)
+    text(55, 458, reason.upper(), 23, AMBER, True)
+    text(55, 490, "Puan eşiği kullanılmaz · yapısal teyit ve risk kontrolleri kullanılır", 19, MUTED, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
     text(55, 484, f"{breakout_label} · 15D: {pct(row.get('return_15m_pct'))} · hacim: {fmt(row.get('relative_volume_15m'), 3)}x", 19, GREEN if row.get("_alert_kind") == "MOMENTUM_IGNITION" or row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
     main_score = row.get("score")
@@ -511,10 +457,9 @@ def main() -> int:
     def alert_priority(item):
         row = item[0]
         kind_priority = 2 if row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" else 1 if row.get("_alert_kind") == "MOMENTUM_IGNITION" else 0
-        score_value = (float(row.get("research_rank_percentile") or 0) if kind_priority == 2
-                       else float(row.get("momentum_ignition_score") or 0) if kind_priority == 1
-                       else float(row.get("early_watch_score") or 0))
-        return kind_priority, score_value
+        evidence_count = int(row.get("preparation_evidence_count") or 0)
+        volume_ratio = float(row.get("relative_volume_20h") or 0)
+        return kind_priority, evidence_count, volume_ratio
     ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:3]
     persisted_symbols = dict(previous)
     delivered_symbols = set()
