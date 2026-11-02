@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-11-02T05:54:46.032746+00:00",
-  "last_scan_at_utc": "2026-11-02T05:54:25.438859+00:00",
+  "updated_at_utc": "2026-11-02T15:41:34.995591+00:00",
+  "last_scan_at_utc": "2026-11-02T15:41:13.278141+00:00",
   "symbols": {
     "ICP/USDT": {
       "score": 60,
-      "active": true,
+      "active": false,
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-11-02T05:54:46.032746+00:00",
       "last_alert_utc": "2026-11-02T05:54:46.032746+00:00"
