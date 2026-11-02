@@ -269,9 +269,9 @@ def test_early_watch_respects_tradability_inputs():
 
 def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_statuses():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert "ARAŞTIRMA SIRASI" in source
+    assert "SİNYAL AŞAMASI / TEYİT" in source
     assert "ERKEN İZLEME" in source
-    assert "Puan olasılık değildir" in source
+    assert "Puan eşiği kullanılmaz" in source
     assert "SCENARIO_PLUS_20_ROOM_SUPPORTED" in source
     assert "SCENARIO_PLUS_20_ROOM_TO_REVIEW_AGAINST_RESISTANCE" in source
     assert "KIRILIM YAKIN" in source
@@ -526,7 +526,8 @@ def test_live_scan_includes_closed_15m_momentum_timeframe():
     assert 'TFS=["15m","1h","4h","1d"]' in source
     assert rules["minimum_closed_candles"]["15m"] >= 40
     assert "15m" in settings["timeframes"]
-    assert 'cron: "7 */2 * * *"' in workflow  # two-hour cadence to control Actions usage
+    assert 'cron: "7 */3 * * *"' in workflow  # three-hour cadence to protect Actions quota
+    assert 'SPOT_QUALITY_SKIP_HISTORY: "1"' in workflow
 
 
 
