@@ -38,7 +38,7 @@
     "Tier A is disabled while fundamental/tokenomics coverage is unknown.",
     "The scanner and current backtest do not yet share a point-in-time scoring function; backtest metrics must not be interpreted as validation of scanner tiers.",
     "A breakout above the prior 48h high with expanding volume is not blocked solely because the old resistance is no longer overhead.",
-    "The main score normalizes direct inputs against 41 maximum points; early-watch and seven-family research rank are separate models. candidate_min_score is not a hard live-alert gate.",
+    "Main and early-watch scores remain diagnostic report fields only. Telegram eligibility is stage-based and does not use score thresholds.",
     "Unknown tokenomics remain explicit and block Tier A, but do not add identical arbitrary risk points to every asset.",
     "Structural invalidation is the single stop reference; R-based targets use its exact distance. Structural risk above 12% is excluded from candidate eligibility.",
     "Compression compares non-overlapping 20-bar windows; the contribution is deliberately reduced pending validation.",
