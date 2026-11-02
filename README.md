@@ -1,67 +1,71 @@
 # Spot Early Radar
 
-Spot-only early-move research radar designed to find coins with a technically plausible +20% or greater upside scenario and produce a complete analysis card.
+MEXC spot piyasası için, yükseliş başlamadan önce oluşan birikim/sıkışma yapılarını ve kapanmış mumlarla teyit edilen kırılımları araştıran, salt-okunur bir kripto radar sistemi.
 
-## Scope
-- Spot markets only; no futures, leverage, or order execution.
-- Start with public market data. No API keys are required for the first data checks.
-- Keep this repository, its workflow, logs, Telegram bot, and alert channel separate from any futures project.
-- Scores are research rankings, not calibrated probabilities or instructions to buy.
-- Market-cap rank is not a direct score bonus or penalty; a lower-ranked coin can score highly if its setup and upside evidence are strong.
-- The scanner never places orders. Alerts are analysis candidates, not automatic buy commands.
+## Kapsam ve güvenlik
 
-## Current milestone
-1. Validate public spot-market data access.
-2. Save a compact market-data health report as a GitHub Actions artifact.
-3. Define reproducible technical features and backtests before enabling Telegram alerts.
+- Yalnızca spot kripto pariteleri; vadeli işlemler, kaldıraç ve emir gönderimi yok.
+- Tarama herkese açık MEXC piyasa verisini kullanır. Borsaya işlem API anahtarı gönderilmez.
+- Telegram bildirimleri araştırma/izleme amaçlıdır; otomatik alım-satım talimatı değildir.
+- Tokenize hisse/ETF ve emtia ürünleri kripto evreninden çıkarılır. MEXC'nin `ON` uzantılı hisse-wrapper ailesi varsayılan olarak engellenir; bilinen gerçek kripto sembolleri için açık istisnalar vardır.
+- Temel veri, haber, token kilit açılımı, holder yoğunluğu ve on-chain akış entegrasyonu henüz yoktur. Eksik veri pozitif kanıt sayılmaz.
 
+## Canlı tarama düzeni
 
-## Multi-timeframe structure
+- Workflow: `.github/workflows/spot-early-radar-live.yml`
+- Zamanlama: UTC saatine göre her 3 saatte bir, dakika 7'de (`00:07, 03:07, 06:07...`). Böylece her tarama, o saate ait kapanmış 1 saatlik mumdan 7 dakika sonra başlar. Türkiye saati UTC+3'tür.
+- Canlı tarama yalnızca kapanmış **1h, 4h ve 1d** mumlarını kullanır. 15m modülü kaldırıldı; 3 saatlik tarama aralığında geçici 15m olayları tutarlı izleyemiyordu.
+- Her çalışmada en yüksek likiditeli 150 kripto parite taranır; 100 parite de kalan evrenden dönüşümlü seçilir. 250 sembol sınırı ve 3 saatlik aralık korunur.
+- Yaklaşık 1.200 uygun sembollük evrende dönüşümlü bölümün tamamı yaklaşık 33 saatte dolaşır. Evren büyüklüğü değiştikçe süre de değişir.
+- Canlı kalite yenilemesi ticker/spread/likidite verisini günceller; isteğe bağlı 60 sembollük tarihsel kalite örneklemesini atlar. Bu örnekleme manuel kalite workflow'unda bulunur.
 
-The scanner now derives weekly and monthly context from closed daily candles, reports weekly/monthly trend state and distance to the 365-day high/low, and uses up to 400 daily candles where the exchange provides them. These are context labels, not forecasts. A short listing can legitimately remain `unknown`; the scanner does not fabricate missing history. This is not yet a full multi-year chart model, nor does it include verified fundamentals, token unlocks, holder concentration, or news.
+## Sinyal mantığı
 
-## Spot +20% analysis objective
+**Puan eşiği yoktur.** Araştırma raporlarında kalan skorlar yalnızca teşhis/sıralama amaçlıdır; Telegram sinyalini açıp kapatmaz.
 
-The live radar uses closed 15m candles for early momentum ignition, with 1h/4h/daily and derived weekly/monthly/quarterly/yearly context for confirmation. A 15m trigger combines unusual volume, positive but not already-extended price progress, prior-range breakout/proximity, relative strength vs BTC, and 1h context. Confirmed-entry setups retain the structural +20% scenario gate; early-watch and momentum-ignition notices do not get silently suppressed just because a distant +20% structural target is not yet visible. These are monitoring signals, not buy commands. Candidate ordering remains a relative within-scan rank, not a calibrated success probability.
+1. **Erken hazırlık:** Son kapanmış 1h mumlarda sıkışma, yükselen dipler, yükselen tepeler ve OBV-benzeri hacim akışı işaretlerinden en az ikisi aranır. Yakın direnç alanı, fiyatın uzamamış olması, spread ve yapısal stop riski kontrol edilir.
+2. **Tetik yakını / retest:** 1h direnç bölgesine yaklaşan veya kırılım sonrası retest izleyen yapı, likidite ve stop koşullarıyla birlikte değerlendirilir.
+3. **Teyitli kırılım:** Kapanmış 1h mumda önceki direnç kırılımı, en az 1.5x göreceli hacim, pozitif 1h getiri ve BTC'ye karşı pozitif 4h göreceli güç aranır. Ayrıca spread, kalite ve yapısal geçersizlik seviyesi kontrol edilir.
 
-- TP1 is the first structural resistance target at or above +20%, placed slightly before the observed level. It is not hardcoded to exactly +20%; if no structural target supports that minimum, TP1 is omitted and the candidate does not qualify for a confirmed-entry alert.
-- TP2/TP3 use later distinct resistance levels and are omitted when the chart has no supporting levels. A confirmed breakout may use a measured-move projection from the prior 48h range. Target distances vary with the market structure; none is a calibrated probability or guaranteed forecast. The forward-outcome tracker also records whether each saved structural TP1/TP2/TP3 level was touched within the 1d/3d/7d/14d/30d observation windows, alongside MFE/MAE.
-- Legacy raw score fields are retained for diagnostics only and do not gate confirmed alerts or appear as probability-like Telegram scores. The equal-weight percentile rank is for within-scan ordering only, not a probability.
-- Confirmed-entry Telegram cards still require a structurally supported +20% target plus entry, breakout, spread and structural-stop checks. Separate early-watch and 15m momentum-ignition cards can be sent without a +20% target; missing targets are shown as unavailable rather than fabricated. These alerts are discovery/watch notices, not instructions to buy.
-- Tokenized equity symbols are excluded from the crypto ranking/alert universe so stock-linked tickers do not crowd out altcoin candidates.
-- Short-history listings are reported as skipped data coverage, not runtime errors. Actual exceptions are tracked separately.
-- No market-cap rank bonus/penalty is applied.
+- Telegram tarama başına en fazla 3 yeni kart gönderir; teyitli kırılımlar önceliklidir.
+- Aynı aşama tekrar tekrar gönderilmez. Erken izleme sonrasında teyitli kırılıma geçiş, 24 saatlik tekrar süresini aşabilir; böylece önemli teyit bildirimi kaybolmaz.
+- Erken izleme kartı alım emri değildir. Fiyat referans bölgesinin dışındaysa birikim kartı gönderilmez.
 
-## Technical analysis coverage
+## TP ve risk referansları
 
-The scanner currently calculates multi-timeframe trend/EMA/RSI, ATR, relative volume, relative strength vs BTC, OBV-style signed-volume flow (an OHLCV proxy, not true CVD), range compression, support/resistance, breakout/retest readiness, Fibonacci retracement proximity, a Parabolic SAR estimate, basic bullish candlestick patterns, and heuristic head-and-shoulders / inverse head-and-shoulders states. These pattern detectors are deliberately conservative heuristics and need validation against chart-labelled data.
+- **TP1:** Fiyatın önündeki en yakın desteklenen yapısal direnç hedefidir; %5, %10 veya başka bir mesafede olabilir. Sabit %20 tabanı yoktur.
+- **TP2/TP3:** Sonraki ayrı yapısal seviyelerdir. Yeterli direnç verisi yoksa hedef uydurulmaz.
+- %20 ve üzeri yapısal alan bulunup bulunmadığı ayrıca raporlanır; sinyal şartı değildir.
+- Stop/geçersizlik seviyesi yapısal destek ve ATR tamponuyla hesaplanır. Spread ve yapısal stop riski Telegram uygunluğunda kontrol edilir.
+- Hedefler senaryodur; başarı olasılığı veya garanti edilmiş getiri değildir.
 
-## Explicitly incomplete analysis layers
+## GitHub Actions ve kota
 
-Verified news, tokenomics, supply/unlocks, holder concentration and on-chain flows are **not yet integrated** and must remain unknown rather than silently adding positive points. A first heuristic Libra-pattern module is now implemented: it detects a potential inverse head-and-shoulders bullish setup or head-and-shoulders bearish setup; breakout confirmation requires a closed candle close crossing the neckline, not a wick touch. It reports TP1 as the breakout candle close, TP2/TP3 as 1.272/1.618 extensions of the head-to-neckline impulse, an entry reference at the 78.6% retracement plus the first shoulder level, and a stop beyond the head with an ATR buffer. This is an explicit approximation of the user-provided Libra rules, not a universally standardized pattern definition; it requires chart-labelled validation before treating it as reliable. Fundamental/news integration and a point-in-time backtest of the actual combined radar score remain required milestones before interpreting 80/90+ as stronger empirical odds.
+Otomatik zamanlanmış işler:
+- Canlı tarama: her 3 saatte bir.
+- Performans/ileri sonuç ölçümü: haftada iki kez (`03:17 UTC, Pazartesi ve Perşembe`).
+- Regresyon testleri: kod/config/test dosyaları değiştiğinde.
 
-## Initial data policy
-- MEXC public spot OHLCV is the first validation source because the GitHub-hosted runner received HTTP 451 from Binance. Binance can be reconsidered as a market source later if accessible from the runner.
-- BTC/USDT and ETH/USDT are market-regime references.
-- 15m candles detect early volume/price ignition; 1h, 4h, and 1d candles provide entry context and broader structure.
-- Only closed candles are used for analysis.
-- Additional exchanges (including Binance or Gate.io where accessible) and broader coin-universe sources are added only after coverage, regional access, and reliability are tested.
+Veri kontrolü, tam tarihsel kalite örneklemesi, manuel teknik tarama/backtest ve evren keşfi workflow'ları yalnızca elle başlatılır. Canlı tarama her seferinde test paketi, ileri sonuç ölçümü veya tarihsel backtest çalıştırmaz.
 
-## Safety and research rules
-- No exchange trading credentials; no order placement.
-- Never commit tokens, API keys, account data, or private configuration.
-- Historical tests must avoid look-ahead bias and include delisted/failed candidates where data is available.
-- Report 6h, 24h, 3d, and 7d forward outcomes, including maximum adverse/favourable excursion and realistic costs.
-- Do not describe a score such as 90/100 as a 90% chance of success unless probability calibration has been independently validated.
+Actions dakikalarının kesin hesabı GitHub faturalandırma ekranından kontrol edilmelidir. Son 30 günlük eski canlı workflow kayıtlarında başarılı koşuların ortanca süresi yaklaşık 6.27 dakikaydı. 3 saatlik düzende ayda yaklaşık 240 canlı çalışma olur; önceki süreleri kullanarak yapılan muhafazakâr tahmin yaklaşık 1.500 dakika civarındadır. Yeni akışta 15m OHLCV, canlı test adımı ve her taramada outcome fetch'i kaldırıldığı için gerçek süre daha kısa olmalıdır. Bu bir tahmindir, kota garantisi değildir.
 
-## Quality-screen milestone
-- `scripts/quality_screen.py` classifies every eligible MEXC spot USDT pair by 24h quote-volume and observed bid/ask spread.
-- It retains low-liquidity pairs in the discovery universe but flags execution risk instead of treating volume as a bullish signal.
-- It tests closed-candle history on a deterministic, stratified sample of up to 60 pairs across 1h, 4h, and 1d. This is a sample, not proof that all pairs have sufficient history.
-- Thresholds live in `config/quality_rules.json` and are initial research settings, not proven optimal values.
-- Run manually through the **Spot Liquidity and History Quality Screen** workflow. It uploads JSON and CSV reports as artifacts and does not send Telegram messages or place orders.
+## Performans ve sınırlamalar
 
+- İleri sonuç ölçümü yalnızca 1d/3d/7d/14d/30d ufukları olgunlaştığında veri ister; aynı sembol için tek OHLCV isteğini paylaşır ve tamamlanmış ufukları tekrar çekmez.
+- Canlı algoritmanın tamamını geçmişte aynı evren ve aynı zaman damgasıyla yeniden oynatan noktasal backtest henüz tamamlanmadı. Mevcut basit 1h backtest, canlı aşama mantığının doğrulaması değildir.
+- 3 saatlik tarama kısa ömürlü hareketleri kaçırabilir. Bu, kota sınırını korumak için kabul edilen bir değiş tokuştur.
+- Dönüşümlü evren düşük hacimli coinleri daha sık görünür kılar; ancak MEXC'de listeli olmayan veya yeterli likidite/veri kalitesi taşımayan pariteler sinyal alamaz.
+- Fibonacci, SAR, mum formasyonları ve Libra benzeri desenler raporda yardımcı/heuristik açıklamalardır; bağımsız sinyal kapısı değildir.
 
-## Live monitoring and Telegram
+## İlgili dosyalar
 
-The hourly, read-only monitoring workflow is documented in [Telegram setup and live monitoring](docs/telegram-live-monitor-setup.md). It remains research-only: no exchange trading credentials, no orders, and no automated trading. Add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as repository Actions secrets, then run the workflow manually once with `test_telegram` checked to verify the channel connection. Scheduled monitoring uses closed 1h candles and deduplicates unchanged early-watch alerts.
+- Canlı workflow: `.github/workflows/spot-early-radar-live.yml`
+- Performans workflow: `.github/workflows/spot-early-radar-performance.yml`
+- Test workflow: `.github/workflows/spot-early-radar-tests.yml`
+- Sinyal kuralları: `config/early_radar_rules.json`
+- Ortak sembol filtresi ve rotasyon: `scripts/market_universe.py`
+- Tarayıcı: `scripts/early_radar_scan.py`
+- Telegram: `scripts/telegram_notify.py`
+- İleri sonuç takibi: `scripts/alert_outcome_tracker.py`
+- Canlı kurulum ve Telegram: [docs/telegram-live-monitor-setup.md](docs/telegram-live-monitor-setup.md)
