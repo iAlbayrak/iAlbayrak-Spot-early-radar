@@ -1,0 +1,24 @@
+from market_universe import is_non_crypto_wrapped_symbol, select_rotating_scan_universe
+
+
+def test_tokenized_equity_suffix_is_excluded_but_crypto_tickers_are_kept():
+    for symbol in ("NVDAON/USDT", "CPNGON/USDT", "UNGON/USDT", "QQQON/USDT"):
+        assert is_non_crypto_wrapped_symbol(symbol)
+    for symbol in ("NEON/USDT", "ELON/USDT", "SOON/USDT", "MON/USDT", "AUCTION/USDT"):
+        assert not is_non_crypto_wrapped_symbol(symbol)
+
+
+def test_commodity_wrappers_are_excluded():
+    assert is_non_crypto_wrapped_symbol("PAXG/USDT")
+    assert is_non_crypto_wrapped_symbol("GOLD(XAUT)/USDT")
+    assert is_non_crypto_wrapped_symbol("METAX/USDT")
+
+
+def test_rotating_universe_keeps_core_and_cycles_remaining_symbols():
+    rows = [{"symbol": f"C{i}/USDT"} for i in range(650)]
+    first = select_rotating_scan_universe(rows, max_symbols=250, core_symbols=150, slot=0)
+    second = select_rotating_scan_universe(rows, max_symbols=250, core_symbols=150, slot=1)
+    assert len(first) == 250
+    assert len(second) == 250
+    assert [r["symbol"] for r in first[:150]] == [r["symbol"] for r in second[:150]]
+    assert set(r["symbol"] for r in first[150:]).isdisjoint(r["symbol"] for r in second[150:])
