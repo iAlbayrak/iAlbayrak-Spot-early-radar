@@ -16,7 +16,7 @@ No path places orders or uses exchange trading credentials.
 - The live scanner fetches only closed **1h, 4h and 1d** candles. The 15m module was removed because a 3h polling cadence cannot reliably monitor transient 15m events and the extra requests did not justify their cost.
 - BTC/USDT and ETH/USDT provide market-regime context.
 - Daily candles also provide derived weekly, monthly, quarterly and yearly context; these are context labels, not separate live API timeframes.
-- The live universe is capped at 250 symbols: the 150 highest-liquidity eligible crypto pairs plus 100 rotating symbols from the remaining eligible universe.
+- The live universe is capped at 250 symbols: the 100 highest-liquidity eligible crypto pairs plus 150 rotating symbols from the remaining eligible universe.
 - With roughly 1,200 eligible pairs, the rotating section takes about 33 hours to cycle. Actual time changes with the eligible universe size.
 - Tokenized stocks/ETFs and commodity wrappers are excluded before liquidity ranking. The common filter is shared by quality screening, live scanning and Telegram notification. Real crypto tickers that happen to end in `ON` are kept only through the explicit allowlist.
 
