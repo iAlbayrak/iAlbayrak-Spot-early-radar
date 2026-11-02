@@ -361,11 +361,13 @@ def momentum_ignition_assessment(*, return_15m, volume_ratio_15m, close_15m, pri
     )
     if not resistance_room_ok:
         reasons.append("nearby_48h_resistance_room_below_alert_floor")
+    # Explicit candle/volume/structure conditions; the diagnostic score is
+    # not a signal threshold.
     candidate = bool(
-        score >= int(RULES.get("momentum_ignition_min_score", 6))
-        and r15 >= 0.35 and r15 <= 3.5
+        0.35 <= r15 <= 3.5
         and v15 >= float(RULES.get("momentum_ignition_min_volume_ratio", 2.0))
         and broke_prior_high and resistance_room_ok
+        and ok(return_1h) and -0.75 <= float(return_1h) <= 4.0
     )
     return {"momentum_ignition_score": score,
             "momentum_ignition_candidate": candidate,
