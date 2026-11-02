@@ -465,66 +465,20 @@ def test_higher_timeframe_context_includes_quarterly_and_yearly():
 
 
 
-def test_momentum_ignition_detects_volume_breakout_before_large_hourly_move():
-    result = MODULE.momentum_ignition_assessment(
-        return_15m=1.2, volume_ratio_15m=2.4, close_15m=101.5,
-        prior_high_15m=100.8, relative_15m=1.1, return_1h=1.0,
-        volume_ratio_1h=1.4, compression=True
-    )
-    assert result["momentum_ignition_candidate"] is True
-    assert result["momentum_ignition_score"] >= 5
-    assert "15m_close_above_prior_20_bar_high" in result["momentum_ignition_reasons"]
-
-
-def test_momentum_ignition_rejects_small_progress_and_tiny_resistance_room():
-    weak = MODULE.momentum_ignition_assessment(
-        return_15m=0.2, volume_ratio_15m=1.6, close_15m=100.2,
-        prior_high_15m=100.1, relative_15m=1.0, return_1h=0.5,
-        volume_ratio_1h=1.3, compression=True
-    )
-    blocked_room = MODULE.momentum_ignition_assessment(
-        return_15m=1.0, volume_ratio_15m=2.5, close_15m=101.5,
-        prior_high_15m=100.8, relative_15m=1.1, return_1h=1.0,
-        volume_ratio_1h=1.4, compression=True,
-        resistance_room_pct=2.5, breakout_state="approaching"
-    )
-    adequate_room = MODULE.momentum_ignition_assessment(
-        return_15m=1.0, volume_ratio_15m=2.5, close_15m=101.5,
-        prior_high_15m=100.8, relative_15m=1.1, return_1h=1.0,
-        volume_ratio_1h=1.4, compression=True,
-        resistance_room_pct=12.0, breakout_state="not_ready"
-    )
-    assert weak["momentum_ignition_candidate"] is False
-    assert blocked_room["momentum_ignition_candidate"] is False
-    assert adequate_room["momentum_ignition_candidate"] is True
-
-
-def test_momentum_ignition_rejects_missing_volume_or_extended_candle():
-    no_volume = MODULE.momentum_ignition_assessment(
-        return_15m=1.2, volume_ratio_15m=0.8, close_15m=101.5,
-        prior_high_15m=100.8, relative_15m=1.1, return_1h=1.0,
-        volume_ratio_1h=1.4, compression=True
-    )
-    extended = MODULE.momentum_ignition_assessment(
-        return_15m=7.0, volume_ratio_15m=4.0, close_15m=108.0,
-        prior_high_15m=100.8, relative_15m=5.0, return_1h=9.0,
-        volume_ratio_1h=4.0, compression=False
-    )
-    assert no_volume["momentum_ignition_candidate"] is False
-    assert extended["momentum_ignition_candidate"] is False
-
-
-
-def test_live_scan_includes_closed_15m_momentum_timeframe():
+def test_live_scan_uses_closed_hourly_four_hour_and_daily_candles_only():
     rules = __import__("json").loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     settings = __import__("json").loads((ROOT / "config" / "settings.json").read_text(encoding="utf-8"))
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert 'TFS=["15m","1h","4h","1d"]' in source
-    assert rules["minimum_closed_candles"]["15m"] >= 40
-    assert "15m" in settings["timeframes"]
-    assert 'cron: "7 */3 * * *"' in workflow  # three-hour cadence to protect Actions quota
+    assert 'TFS=["1h","4h","1d"]' in source
+    assert "15m" not in rules["minimum_closed_candles"]
+    assert settings["timeframes"] == ["1h", "4h", "1d"]
+    assert "momentum_ignition_assessment" not in source
+    assert 'cron: "7 */3 * * *"' in workflow
     assert 'SPOT_QUALITY_SKIP_HISTORY: "1"' in workflow
+    assert "Run regression tests" not in workflow
+    assert "alert_outcome_tracker.py" not in workflow
+    assert "early_radar_performance.py" not in workflow
 
 
 
