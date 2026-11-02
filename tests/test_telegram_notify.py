@@ -157,3 +157,10 @@ def test_same_or_lower_alert_stage_respects_cooldown():
         is_new=False, cooldown_active=False,
         current_kind="CONFIRMED_ENTRY_SETUP", previous_kind="EARLY_WATCH",
     ) is False
+
+
+
+def test_missing_telegram_secrets_are_a_visible_failure(monkeypatch):
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
+    assert NOTIFIER.main() == 2
