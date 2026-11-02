@@ -275,9 +275,9 @@ def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_st
 def test_telegram_sends_stage_based_alerts_and_limits_batch():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
     assert 'row.get("breakout_state") != "confirmed" or not row.get("breakout_stage_confirmed")' in source
-    assert "if not momentum_candidate and not early_candidate:" in source
+    assert "if not early_candidate:" in source
+    assert "momentum_candidate" not in source
     assert 'row.get("_alert_kind") == "EARLY_WATCH"' in source
-    assert 'row.get("_alert_kind") == "MOMENTUM_IGNITION"' in source
     assert "TP1 remains optional" in source
     assert "ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:3]" in source
     assert 'current[symbol]["active"] = False' in source
