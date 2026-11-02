@@ -1,0 +1,61 @@
+"""Shared MEXC spot-universe guards for a crypto-only radar."""
+from __future__ import annotations
+
+# MEXC lists tokenized stocks, ETFs and commodities as spot pairs. Most share
+# wrappers use the *ON suffix. Block that product family by default, while
+# explicitly preserving known crypto tickers that happen to end in ON.
+CRYPTO_ON_SUFFIX_ALLOWLIST = {
+    "NEON", "ELON", "SOON", "MON", "AEON", "ANON", "RON",
+    "ION", "IRON", "AUCTION", "HOLDSTATION", "WOLFTON", "BATON",
+}
+
+NON_CRYPTO_WRAPPED_BASES = {
+    "METAX", "SHARE", "PAXG", "XAUT", "GOLD(PAXG)", "GOLD(XAUT)",
+}
+
+
+def is_non_crypto_wrapped_symbol(symbol: str, market: dict | None = None) -> bool:
+    """Return True for known tokenized securities/commodity wrappers.
+
+    Do not infer a security solely from an arbitrary ticker substring. MEXC's
+    ON wrapper convention is excluded by default, with a small explicit
+    allowlist for genuine crypto assets whose tickers also end in ON.
+    """
+    base = str(symbol or "").split("/")[0].upper().strip()
+    if not base:
+        return True
+    if base in NON_CRYPTO_WRAPPED_BASES or "PAXG" in base or "XAUT" in base or base.startswith("GOLD("):
+        return True
+    if base.endswith("ON") and base not in CRYPTO_ON_SUFFIX_ALLOWLIST:
+        return True
+
+    # Use explicit exchange metadata when present; absent metadata is not
+    # treated as proof that a product is a security.
+    info = (market or {}).get("info") or {}
+    if isinstance(info, dict):
+        for key in ("assetType", "instrumentType", "productType", "securityType", "category"):
+            value = str(info.get(key) or "").lower()
+            if any(word in value for word in ("equity", "stock", "etf", "commodity", "tokenized share")):
+                return True
+    return False
+
+
+def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slot: int):
+    """Keep the most liquid core on every run and rotate the rest through the universe."""
+    ordered = list(rows)
+    if max_symbols <= 0 or len(ordered) <= max_symbols:
+        return ordered[:max_symbols]
+    core_count = min(max(1, core_symbols), max_symbols, len(ordered))
+    rotating_count = max_symbols - core_count
+    core = ordered[:core_count]
+    if rotating_count <= 0:
+        return core
+    pool = ordered[core_count:]
+    if not pool:
+        return core
+    slots = max(1, (len(pool) + rotating_count - 1) // rotating_count)
+    start = (int(slot) % slots) * rotating_count
+    rotating = pool[start:start + rotating_count]
+    if len(rotating) < rotating_count and len(pool) > rotating_count:
+        rotating.extend(pool[:rotating_count - len(rotating)])
+    return core + rotating
