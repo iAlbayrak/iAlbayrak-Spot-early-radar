@@ -496,10 +496,42 @@ def test_wrapped_gold_tokens_are_excluded_from_altcoin_universe():
     assert not MODULE.is_commodity_linked_symbol("ALT/USDT")
 
 
+def test_rising_highs_assessment_uses_contiguous_time_blocks():
+    values = [10, 15, 14, 13, 12, 11, 10.2, 15.1, 14.1, 13.1, 12.1, 11.1,
+              10.4, 15.2, 14.2, 13.2, 12.2, 11.2, 10.6, 15.3, 14.3, 13.3, 12.3, 11.3]
+    result = MODULE.rising_highs_assessment(values)
+    assert result["rising_highs"] is True
+    assert result["rising_highs_count"] == 3
+
+
+def test_rising_lows_assessment_uses_contiguous_time_blocks():
+    values = [10, 15, 14, 13, 12, 11, 10.2, 15.1, 14.1, 13.1, 12.1, 11.1,
+              10.4, 15.2, 14.2, 13.2, 12.2, 11.2, 10.6, 15.3, 14.3, 13.3, 12.3, 11.3]
+    result = MODULE.rising_lows_assessment(values)
+    assert result["rising_lows"] is True
+    assert result["rising_lows_count"] == 3
+
+
 def test_rising_highs_assessment_detects_orderly_higher_highs_and_rejects_flat_series():
     assert MODULE.rising_highs_assessment([10, 10.1, 10.2, 10.3, 10.5, 10.6, 10.8, 11.0])["rising_highs"] is True
     assert MODULE.rising_highs_assessment([10, 10, 10, 10, 10, 10, 10, 10])["rising_highs"] is False
     assert MODULE.rising_highs_assessment([10, 10.1])["rising_highs"] is False
+
+
+def test_rising_highs_assessment_uses_contiguous_time_blocks():
+    values = [10, 15, 14, 13, 12, 11, 10.2, 15.1, 14.1, 13.1, 12.1, 11.1,
+              10.4, 15.2, 14.2, 13.2, 12.2, 11.2, 10.6, 15.3, 14.3, 13.3, 12.3, 11.3]
+    result = MODULE.rising_highs_assessment(values)
+    assert result["rising_highs"] is True
+    assert result["rising_highs_count"] == 3
+
+
+def test_rising_lows_assessment_uses_contiguous_time_blocks():
+    values = [10, 15, 14, 13, 12, 11, 10.2, 15.1, 14.1, 13.1, 12.1, 11.1,
+              10.4, 15.2, 14.2, 13.2, 12.2, 11.2, 10.6, 15.3, 14.3, 13.3, 12.3, 11.3]
+    result = MODULE.rising_lows_assessment(values)
+    assert result["rising_lows"] is True
+    assert result["rising_lows_count"] == 3
 
 
 def test_rising_lows_assessment_detects_orderly_higher_lows_and_rejects_flat_series():
