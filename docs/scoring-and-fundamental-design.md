@@ -1,5 +1,7 @@
 # Scoring and Fundamental-Analysis Design (Research Specification)
 
+> This is a future research/design specification, not the current live alert policy. The live radar uses stage-based 1h/4h/1d structure and has no score threshold. Scores are diagnostic only. The 15m live module was removed to match the 3-hour schedule and reduce unnecessary API calls. Verified fundamentals/news remain unintegrated.
+
 ## Core objective
 Find a small number of spot-only candidates with an actionable entry area and asymmetric upside over roughly 6 hours to 7 days. The system must not promise certainty or equate a score with win probability.
 
@@ -11,7 +13,7 @@ Many indicators measure overlapping information. For example, SAR, SuperTrend, m
 - Upside room / asymmetry: 25 points. Distance to meaningful resistance, multi-timeframe structure, measured-move scenario, volatility-adjusted target room, and realistic reward relative to invalidation. Penalize overhead supply and already-extended moves.
 - Entry quality: 20 points. Is the current price actually inside a defensible entry zone? Include distance from support/retest, slippage/spread, invalidation distance, and avoid chasing a large candle.
 - Volume / flow evidence: 15 points. Volume must be interpreted with candle close/location, wick/body, price response, taker-flow data when reliably available, CMF or related flow proxies, and evidence of absorption/distribution. Volume alone is never bullish evidence.
-- Market regime / momentum confirmation: 15 points. BTC and ETH 1h/4h/1d regimes plus grouped confirmation from SAR, trend indicators, and closed-candle momentum. Avoid double-counting correlated indicators.
+- Market regime / momentum confirmation: 15 points. BTC and ETH 1h/4h/1d regimes plus grouped confirmation from trend indicators and closed-candle structure. Avoid double-counting correlated indicators.
 
 Weights must be evaluated by walk-forward tests and ablation tests. They are not claims of optimality. If tests show a different allocation generalizes better, change it.
 
@@ -57,4 +59,4 @@ A candidate can have a strong structure score and still be rejected:
 - Include delisted/failed tokens and historical universe membership where reliable data permits, to reduce survivorship bias.
 
 ## Alert policy
-No automatic orders. A Telegram alert is eligible only if the entry area is actionable at send time and invalidation/targets are defined. A high score alone is not enough. Start with silent logging/backtests; enable alerts after data and result validation.
+No automatic orders. Current Telegram eligibility is stage-based rather than score-based: early preparation requires at least two independent 1h structure clues plus liquidity and invalidation checks; confirmed breakout requires a closed 1h resistance break, relative-volume confirmation and positive 4h relative strength versus BTC. TP1 is the nearest supported structural resistance, not a fixed +20% floor. This policy is implemented separately from the future score dimensions above.
