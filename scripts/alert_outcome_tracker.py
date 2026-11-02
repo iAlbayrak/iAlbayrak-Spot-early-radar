@@ -68,6 +68,7 @@ def main():
     })
     changed = 0
     fetch_errors = 0
+    state_changed = False
     try:
         for symbol, items in pending_by_symbol.items():
             earliest = min(item[1] for item in items)
@@ -83,6 +84,7 @@ def main():
                 fetch_errors += 1
                 for alert, _, _ in items:
                     alert["outcome_fetch_error"] = type(exc).__name__
+                    state_changed = True
                 continue
 
             for alert, first_full_candle_ms, due in items:
@@ -122,18 +124,23 @@ def main():
                         "measured_at_utc": now.isoformat(),
                     }
                     changed += 1
-                alert.pop("outcome_fetch_error", None)
+                    state_changed = True
+                if alert.pop("outcome_fetch_error", None) is not None:
+                    state_changed = True
     finally:
         try:
             exchange.close()
         except Exception:
             pass
 
-    payload["updated_at_utc"] = now.isoformat()
-    PATH.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    if state_changed:
+        payload["updated_at_utc"] = now.isoformat()
+        PATH.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    else:
+        print("OUTCOME_LOG_UNCHANGED=true")
     due_count = sum(len(due) for items in pending_by_symbol.values() for _, _, due in items)
     print(f"OUTCOME_HORIZONS_DUE={due_count}")
     print(f"OUTCOME_HORIZON_MEASUREMENTS_UPDATED={changed}")
