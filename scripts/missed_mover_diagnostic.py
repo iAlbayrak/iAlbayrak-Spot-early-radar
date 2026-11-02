@@ -15,6 +15,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import early_radar_scan as S
 from market_universe import is_non_crypto_wrapped_symbol
+import telegram_notify as N
 
 TF_MS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 MAIN_BO = ("approaching", "confirmed", "retest_watch")
@@ -106,6 +107,7 @@ def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
             "breakout_state": r.get("breakout_state"), "target20_room": r.get("target_20_potential_eligible"),
             "stop_pct": r.get("structural_risk_pct"), "risk_flags": r.get("risk_flags"),
             "status": r.get("status"), "early_watch": r.get("early_watch_candidate"),
+            "telegram_candidate": bool(N.build_alert_rows({"candidates": [r] if r.get("status") == "watch_candidate" else []})),
             "alert_phase": r.get("alert_phase"),
         })
     if not records:
@@ -116,8 +118,8 @@ def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
         if subset.empty:
             continue
         print(f"{label}: points={len(subset)}, early-watch={subset.early_watch.fillna(False).mean():.0%}, TP20-room={subset.target20_room.fillna(False).mean():.0%}, main candidates={(subset.status == 'watch_candidate').mean():.0%}")
-    for col, label in (("early_watch", "first early watch"), ("status", "first main candidate")):
-        hits = df[df[col].fillna(False)] if col == "early_watch" else df[df[col] == "watch_candidate"]
+    for col, label in (("early_watch", "first internal early watch"), ("status", "first structural candidate"), ("telegram_candidate", "first Telegram-eligible setup")):
+        hits = df[df[col].fillna(False)] if col in {"early_watch", "telegram_candidate"} else df[df[col] == "watch_candidate"]
         if hits.empty:
             print(label + ": NEVER")
         else:
