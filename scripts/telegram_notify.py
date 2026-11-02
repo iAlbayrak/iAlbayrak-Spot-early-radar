@@ -335,7 +335,8 @@ def main() -> int:
         return 2
     if test_mode:
         demo = {
-            "symbol": "TEST/USDT", "_alert_kind": "EARLY_WATCH", "early_watch_score": 35,
+            "symbol": "TEST/USDT", "_alert_kind": "CONFIRMED_ENTRY_SETUP", "_reward_risk_reference": 2.4,
+            "alert_phase": "CONFIRMED_BREAKOUT", "breakout_state": "confirmed",
             "price_last_closed_1h": 1.2345, "relative_volume_20h": 1.6,
             "return_1h_pct": 0.8, "return_4h_pct": 2.1,
             "entry_reference_low": 1.21, "entry_reference_high": 1.25,
@@ -345,7 +346,7 @@ def main() -> int:
             "early_watch_reasons": "range_compression; positive_obv_style_flow_with_contained_price; short_term_relative_strength",
             "take_profit_plan": {"tp1_reference": 1.31, "tp2_reference": 1.38, "tp3_reference": 1.46},
         }
-        send_card(token, chat_id, demo, "KART TESTİ", {
+        send_card(token, chat_id, demo, "TEYİTLİ KIRILIM KART TESTİ", {
             "BTC/USDT": {"1h": {"state": "mixed"}, "4h": {"state": "bullish"}},
             "ETH/USDT": {"1h": {"state": "bullish"}, "4h": {"state": "mixed"}},
         }, caption="🧪 KART TASARIM TESTİ · ÖRNEK VERİ, GERÇEK SİNYAL DEĞİL")
