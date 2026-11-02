@@ -48,7 +48,6 @@
     "Large-move target scenarios (20%/30%+) must be assessed separately from setup score using resistance room, volatility, liquidity and forward outcome tracking; the score itself does not forecast a specific return.",
     "TP references must display both price and percentage distance from the last closed price. Missing TP2/TP3 is explicitly labelled with the reason; targets are not forced when structure/confirmation does not support them.",
     "Market-cap rank is not a direct score bonus or penalty. Score is based on point-in-time technical structure, breakout readiness, entry quality, volume, relative strength and risk.",
-    "candidate_min_score is retained for research/backtest configuration but is not a hard live-alert gate. The main score normalizes direct inputs against 41 maximum points and is diagnostic, not a calibrated probability. Live alerts use explicit structure, breakout, entry-location, configured TP1 upside/reward-risk and tradability checks; early-watch alerts use the separate 0-44 score plus risk gates.",
     "TP1 is the first structurally supported target at or above +20%, placed before observed resistance; it is never hardcoded to exactly +20%. TP2/TP3 use later observed structural levels and are omitted when evidence is insufficient. A confirmed breakout may use a range measured-move projection; all targets are scenarios, not forecasts.",
     "Forward alert outcome tracking stores the TP plan at alert time and measures whether TP1/TP2/TP3 prices were touched within each available observation horizon; this provides evidence for future validation but is not a calibrated probability model.",
     "Technical indicators such as candles, chart patterns, Fibonacci, Parabolic SAR and any named third-party indicator are not all currently implemented. Do not claim an engine is integrated until code and tests verify it.",
@@ -71,7 +70,7 @@
     "Telegram confirmed-breakout cards are emitted on structural close/volume/relative-strength confirmation with valid spread and invalidation data; structural TP1/TP2/TP3 are displayed when available but do not gate the alert.",
     "Breakout states use closed 1h candles. Confirmed Telegram signals require a closed resistance break, 1.5x volume, positive 1h return, positive 4h relative strength versus BTC, acceptable spread and valid structural invalidation; TP levels are optional when the chart does not support them.",
     "The 250-symbol live scan cap is split into a 150-symbol high-liquidity core plus a rotating 100-symbol slice from the remaining crypto universe.",
-    "The live scan uses only closed 1h, 4h and daily candles. A 15m momentum module was removed because a 3-hour schedule cannot reliably monitor transient 15m signals; the radar focuses on 1h preparation and confirmed 1h breakouts."
+    "Telegram sends at most three new cards per scan. Confirmed breakouts take priority; early-watch candidates are ordered by preparation evidence count and relative volume. A 24-hour cooldown prevents repeated stage notifications."
   ],
   "research_watchlist_size": 20,
   "early_watchlist_size": 500,
@@ -82,7 +81,6 @@
   "backtest_min_signal_gap_bars": 24,
   "fundamentals_integrated": false,
   "backtest_history_days": 1095,
-  "early_watch_score_max_raw": 44,
   "alert_budget_per_scan": 3,
   "alert_cooldown_hours": 24,
   "early_alert_min_resistance_room_pct": 5,
