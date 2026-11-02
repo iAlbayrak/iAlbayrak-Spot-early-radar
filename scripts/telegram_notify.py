@@ -97,8 +97,8 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         invalidation = row.get("structural_invalidation_reference")
         if not _positive_number(price) or not _positive_number(invalidation) or invalidation >= price:
             continue
-        # A confirmed breakout is reported on its own evidence. TP1 remains
-        # optional: no +20% target is fabricated or used as a signal veto.
+        # A confirmed breakout is reported on its own evidence. TP1 remains optional:
+        # no +20% target is fabricated or used as a signal veto.
         alert_rows[symbol] = {**row, "_alert_kind": "CONFIRMED_ENTRY_SETUP"}
 
     for row in report.get("all_results", []):
@@ -434,7 +434,7 @@ def main() -> int:
             if row.get("_alert_kind") == "EARLY_WATCH":
                 reason = ("YENİ ERKEN İZLEME" if is_new else f"ERKEN İZLEME PUANI +{score-last_score}")
             else:
-                reason = ("YENİ TEYİTLİ GİRİŞ" if is_new else f"ARAŞTIRMA SIRASI +{score-last_score}")
+                reason = ("YENİ TEYİTLİ GİRİŞ" if is_new else "AŞAMA GELİŞTİ")
             alerts.append((row, reason))
         current[symbol] = {
             "score": score, "active": True, "alert_kind": row.get("_alert_kind"),
