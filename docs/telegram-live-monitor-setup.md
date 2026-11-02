@@ -1,6 +1,6 @@
 # Telegram setup and live monitoring
 
-The **Spot Early Radar Live Monitor** is a read-only research workflow. It scans public MEXC spot market data every three hours using closed candles. The 150 highest-liquidity crypto pairs are checked each run; a rotating slice of another 100 pairs broadens discovery without increasing per-run scan size. It does not place orders, use exchange trading credentials, or share secrets with the exchange.
+The **Spot Early Radar Live Monitor** is a read-only research workflow. It scans public MEXC spot market data every three hours using closed candles. The 100 highest-liquidity crypto pairs are checked each run; a rotating slice of another 150 pairs broadens discovery without increasing per-run scan size. It does not place orders, use exchange trading credentials, or share secrets with the exchange.
 
 ## 1. Create a separate Telegram destination
 
@@ -27,13 +27,12 @@ If either secret is absent, the scan report is still uploaded, but the Telegram 
 - The live scanner fetches only closed 1h, 4h and daily candles. It does not fetch a separate 15m timeframe because a 3-hour schedule cannot reliably monitor transient 15m events.
 - The live workflow refreshes the crypto-only ticker universe but skips the optional 60-symbol multi-timeframe history sample; that deeper quality sample remains available in the manual quality-screen workflow.
 - Confirmed-breakout cards require a closed 1h resistance break, at least 1.5x relative volume, positive 1h return, positive 4h relative strength versus BTC, acceptable spread and a valid structural invalidation. TP1 is the nearest supported overhead resistance (even if below +20%); TP2/TP3 are later structural levels. No percentage target is fabricated when no valid resistance exists.
-- Early-watch cards require a valid 1h structural setup, at least two independent preparation clues or a nearby trigger/retest, plus spread, liquidity and stop-risk checks. Accumulation-only cards must also be inside their reference zone.
-- Early-watch cards are not buy instructions and do not claim a breakout is confirmed. Already-moving/chase-risk setups are not sent as early-watch alerts.
-- At most three new cards are sent per scan. Confirmed-breakout cards have priority; early-watch cards are ordered by independent evidence count and relative volume. Unchanged observations are deduplicated, and a transition from early watch to confirmed breakout can bypass the cooldown so the confirmation is not suppressed; same/lower stages remain subject to the 24-hour cooldown.
+- Early preparation and trigger-near observations remain in scan reports and research watchlists only. They do not generate Telegram notifications, preserving early discovery without presenting unconfirmed setups as trade signals.
+- At most three new confirmed-breakout cards are sent per scan. Unchanged observations are deduplicated. A confirmed breakout can bypass the cooldown after an earlier internal early-watch observation; unconfirmed observations never consume Telegram alert slots.
 - Scores remain in research reports for diagnostics only. No score threshold or score-based upgrade is used to send Telegram alerts.
 - Tokenized equities, ETFs and commodity wrappers are excluded before liquidity ranking. MEXC's `ON` wrapper suffix is blocked by default, with a small explicit allowlist for genuine crypto tickers such as NEON, ELON, SOON and AUCTION.
 - The 250-symbol scan budget is split into a 100-symbol high-liquidity core plus 150 rotating symbols from the rest of the crypto universe. With roughly 1,200 eligible pairs, the rotating section cycles in about 24 hours without increasing API calls per run.
-- Early accumulation requires at least two independent clues among compression, rising 1h lows, rising 1h highs and OBV-style accumulation, plus nearby resistance and risk checks. Confirmed breakout requires a closed 1h resistance break, >=1.5x volume, positive 1h return and positive 4h relative strength versus BTC.
+- Early preparation is recorded internally when at least two independent clues among compression, rising 1h lows, rising 1h highs and OBV-style accumulation appear near resistance, subject to risk checks. It is not sent to Telegram. Confirmed breakout requires a closed 1h resistance break, >=1.5x volume, positive 1h return and positive 4h relative strength versus BTC.
 - No orders, trading APIs, or automated buying/selling are present.
 
 GitHub Actions schedules can start late during busy periods. If the workflow is disabled by repository inactivity, enable it again from the Actions page.
@@ -45,7 +44,7 @@ Telegram kartlarında puan gösterilmez ve puan eşiği kullanılmaz. Araştırm
 
 Kartta hedef fiyatın yanında son kapanış fiyatına göre yüzde mesafesi gösterilir. TP1/TP2/TP3 referans seviyeleridir, garanti değildir. TP2/TP3 için yeterli alan veya üst zaman dilimi teyidi yoksa seviye zorla üretilmez; kart bunun nedenini yazar.
 
-Tarama başına en fazla üç kart gönderilir. Teyitli kırılım kartları önceliklidir; ayrıca sıkışma + yükselen dipler/tepeler + OBV benzeri akış işaretlerinden en az ikisini taşıyan erken hazırlık veya tetik-yakın adaylar “ERKEN İZLEME” olarak gönderilebilir. Puan eşiği kullanılmaz; yapı, hacim, direnç, likidite ve stop riski kontrolleri kullanılır. Erken izleme kartı alım talimatı değildir. Aynı aşamadaki adaylar tekrar tekrar gönderilmez; yeni aşamaya geçiş yeni bildirim üretebilir.
+Tarama başına en fazla üç teyitli kırılım kartı gönderilir. Erken hazırlık ve tetik-yakın adaylar raporda/watchlist'te tutulur, Telegram'a gönderilmez. Böylece erken hareketler araştırma tarafında izlenir ancak teyitsiz bildirimler işlem sinyali gibi görünmez. Teyitli bildirim için kapanmış 1 saatlik mumun direnç üzerinde olması, en az 1,5x hacim, pozitif 1 saatlik getiri, BTC'ye göre pozitif 4 saatlik göreceli güç, kabul edilebilir spread ve geçerli yapısal stop gerekir. Aynı sembolde tekrarlı bildirimler cooldown ile engellenir.
 
 ## Büyük yükseliş hedefi için kanıt durumu
 
