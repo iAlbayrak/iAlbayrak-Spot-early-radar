@@ -366,8 +366,7 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
     """
     if not ok(price) or float(price) <= 0:
         return {
-            "minimum_upside_target_pct": 20,
-            "tp1_reference": None, "tp1_upside_pct": None,
+                "tp1_reference": None, "tp1_upside_pct": None,
             "tp1_status": "NO_VALID_PRICE",
             "tp2_reference": None, "tp2_upside_pct": None,
             "tp2_status": "NO_STRUCTURAL_EXTENSION",
@@ -439,15 +438,16 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
         item for item in clustered
         if item["target"] > price + min_clearance
     ]
-    minimum_target = price * 1.20
-    qualified_targets = [item for item in structural_targets if item["target"] >= minimum_target]
+    minimum_target = price + min_clearance
+    qualified_targets = structural_targets
     extended_move = "extended_move" in flags
     trend_supportive = trend_4h in {"bullish", "mixed"}
     setup_ready = breakout_state in {"confirmed", "approaching", "retest_watch"}
-    target_eligible = bool(qualified_targets) and not extended_move and trend_supportive and setup_ready
+    target_eligible = bool(qualified_targets) and not extended_move and trend_supportive
+    plus_20_supported = any(item["target"] >= price * 1.20 for item in structural_targets)
 
-    # Never force a TP1 at exactly +20%. Use the first actual structural target
-    # at/above the minimum. If there is no such level, publish no TP1.
+    # TP1 is the nearest real resistance target, even when it is below +20%.
+    # +20% remains a separate upside scenario flag, never a target-selection floor.
     selected = qualified_targets if target_eligible else []
     tp1 = selected[0] if selected else None
     tp2 = selected[1] if len(selected) > 1 else None
@@ -471,11 +471,11 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
     if extended_move:
         tp1_status = "ENTRY_EXTENDED_REASSESS_BEFORE_ALERT"
     elif not trend_supportive:
-        tp1_status = "TREND_NOT_SUPPORTIVE_FOR_PLUS_20"
+        tp1_status = "TREND_NOT_SUPPORTIVE_FOR_TARGET"
+    elif not qualified_targets:
+        tp1_status = "NO_STRUCTURAL_TARGET"
     elif not setup_ready:
         tp1_status = "BREAKOUT_CONFIRMATION_REQUIRED"
-    elif not qualified_targets:
-        tp1_status = "NO_STRUCTURAL_TARGET_AT_OR_ABOVE_MINIMUM"
     elif intermediate:
         tp1_status = "STRUCTURE_TARGET_WITH_INTERMEDIATE_RESISTANCE"
     else:
@@ -488,7 +488,6 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
 
     evidence_source = " + ".join(tp1["timeframes"]) if tp1 else "no qualifying structural level"
     return {
-        "minimum_upside_target_pct": 20,
         "tp1_reference": round(tp1["target"], 12) if tp1 else None,
         "tp1_upside_pct": target_pct(tp1),
         "tp1_r_multiple_gross": target_r(tp1),
@@ -497,7 +496,7 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
         "tp1_evidence": (
             f"TP1 derives from {evidence_source}; targets are placed before resistance. "
             f"{len(intermediate)} intermediate resistance level(s) are shown separately."
-            if tp1 else "No structurally supported target at or above +20%; TP1 intentionally omitted."
+            if tp1 else "No valid overhead structural target; TP1 intentionally omitted."
         ),
         "tp2_reference": round(tp2["target"], 12) if tp2 else None,
         "tp2_upside_pct": target_pct(tp2),
@@ -511,11 +510,11 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
         "tp3_source": tp3["source"] if tp3 else None,
         "tp100_reference": None,
         "tp100_status": "NOT_ISSUED_NO_VALIDATED_100_PERCENT_TARGET",
-        "target_20_potential_eligible": bool(target_eligible),
+        "target_20_potential_eligible": bool(plus_20_supported and not extended_move and trend_supportive),
         "overhead_resistance_levels": overhead,
         "intermediate_resistance_levels": intermediate,
         "management_guidance": {
-            "tp1": "TP1 is the first supported structural target at or above +20%, not a fixed +20% price. No TP1 is issued if the market structure does not support that room.",
+            "tp1": "TP1 is the nearest supported structural resistance target; it may be below or above +20%. No percentage target is fabricated when no valid resistance exists.",
             "after_tp1": "TP2/TP3 are later structural levels, not fixed percentage extensions; retain them only while breakout/support structure holds.",
             "invalidation": "If price closes below structural invalidation/support, the original setup is invalidated; do not keep targets unchanged.",
         },
