@@ -118,10 +118,11 @@ def test_wrapped_gold_tokens_never_become_telegram_alerts():
 def test_confirmed_breakout_alert_does_not_require_a_forced_tp1_or_reward_ratio():
     weak_target = confirmed("WEAK_TP/USDT", take_profit_plan={"tp1_reference": None})
     weak_rr = confirmed("WEAK_RR/USDT", take_profit_plan={"tp1_reference": 11.0},
-                        structural_invalidation_reference=9.4)
+                        structural_risk_pct=6.0)
     good = confirmed("GOOD_RR/USDT", take_profit_plan={"tp1_reference": 11.0})
-    selected = NOTIFIER.build_alert_rows({"candidates": [weak_target, weak_rr, good], "all_results": []}, {})
-    assert set(selected) == {"WEAK_TP/USDT", "WEAK_RR/USDT", "GOOD_RR/USDT"}
+    poor_rr = confirmed("POOR_RR/USDT", take_profit_plan={"tp1_reference": 10.3})
+    selected = NOTIFIER.build_alert_rows({"candidates": [weak_target, weak_rr, good, poor_rr], "all_results": []}, {})
+    assert set(selected) == {"WEAK_RR/USDT", "GOOD_RR/USDT"}
 
 
 def test_confirmed_setup_no_longer_requires_arbitrary_twenty_percent_target():
