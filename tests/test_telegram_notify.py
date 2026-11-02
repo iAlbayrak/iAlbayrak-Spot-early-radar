@@ -115,7 +115,7 @@ def test_wrapped_gold_tokens_never_become_telegram_alerts():
     assert selected == {}
 
 
-def test_confirmed_breakout_alert_does_not_require_a_forced_tp1_or_reward_ratio():
+def test_confirmed_breakout_requires_supported_tp1_and_minimum_1_5r():
     weak_target = confirmed("WEAK_TP/USDT", take_profit_plan={"tp1_reference": None})
     weak_rr = confirmed("WEAK_RR/USDT", take_profit_plan={"tp1_reference": 11.0},
                         structural_risk_pct=6.0)
