@@ -1,9 +1,9 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # Scan every 2 hours to control Actions usage. Manual runs remain available.
+  # Scan every 3 hours to stay comfortably within the private-repository Actions budget.
   schedule:
-    - cron: "7 */2 * * *"
+    - cron: "7 */3 * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
@@ -38,7 +38,9 @@ jobs:
       - name: Run regression tests
         run: python -m pytest -q tests
 
-      - name: Refresh public spot universe and data-quality screen
+      - name: Refresh crypto-only spot universe (skip optional history sample)
+        env:
+          SPOT_QUALITY_SKIP_HISTORY: "1"
         run: python scripts/quality_screen.py
       - name: Run read-only early radar scan
         run: python scripts/early_radar_scan.py
