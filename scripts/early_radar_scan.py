@@ -299,7 +299,22 @@ def rising_lows_assessment(lows, min_rises=3, tolerance_pct=0.35):
             "rising_lows_strength_pct": round(strength, 3) if strength is not None else None}
 
 
-def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d, relative_60d, relative_90d, volume_ratio, return_1h, return_4h, rsi, close, ema20, rising_lows=False):
+def rising_highs_assessment(highs, min_rises=2, tolerance_pct=0.35):
+    """Detect progressively higher swing highs across recent closed 1h candles."""
+    values = [float(v) for v in (highs or []) if ok(v) and float(v) > 0]
+    if len(values) < min_rises + 2:
+        return {"rising_highs": False, "rising_highs_count": 0, "rising_highs_strength_pct": None}
+    blocks = [values[i::4] for i in range(4)]
+    block_highs = [max(block) for block in blocks if block]
+    rises = sum(block_highs[i] > block_highs[i-1] * (1 + tolerance_pct / 100)
+                for i in range(1, len(block_highs)))
+    strength = (block_highs[-1] / block_highs[0] - 1) * 100 if block_highs[0] else None
+    return {"rising_highs": bool(rises >= min_rises and strength is not None and strength > 0),
+            "rising_highs_count": rises,
+            "rising_highs_strength_pct": round(strength, 3) if strength is not None else None}
+
+
+def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d, relative_60d, relative_90d, volume_ratio, return_1h, return_4h, rsi, close, ema20, rising_lows=False, rising_highs=False):
     """Rank quiet pre-move clues separately from confirmed/eligible setups."""
     score = 0
     reasons = []
@@ -309,6 +324,9 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
     if rising_lows:
         score += int(RULES.get("rising_lows_score", 8))
         reasons.append("successive_higher_lows")
+    if rising_highs:
+        score += int(RULES.get("rising_highs_score", 6))
+        reasons.append("successive_higher_highs")
     if obv_watch:
         score += 10
         reasons.append("positive_obv_style_flow_with_contained_price")
@@ -807,13 +825,16 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     distance_high90 = (high90 / price - 1) * 100 if high90 is not None and high90 >= price else 0.0
     lows_1h = list(fs["1h"].low.tail(int(RULES.get("rising_lows_lookback_1h", 24))).astype(float))
     rising_lows = rising_lows_assessment(lows_1h)
+    highs_1h = list(fs["1h"].high.tail(int(RULES.get("rising_lows_lookback_1h", 24))).astype(float))
+    rising_highs = rising_highs_assessment(highs_1h)
     early_watch = early_watch_assessment(
         compression=compression, obv_watch=obv_accumulation_watch,
         rising_lows=rising_lows["rising_lows"],
         relative_4h=rel.get("4h"), relative_30d=rel.get("30d"),
         relative_60d=rel.get("60d"), relative_90d=rel.get("90d"),
         volume_ratio=vr, return_1h=ret1, return_4h=ret4, rsi=rsi,
-        close=price, ema20=float(x.ema20) if ok(x.ema20) else None
+        close=price, ema20=float(x.ema20) if ok(x.ema20) else None,
+        rising_highs=rising_highs["rising_highs"]
     )
     overhead_rooms = [
         float(level["distance_pct"])
@@ -832,6 +853,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     preparation_evidence_count = sum((
         bool(compression),
         bool(rising_lows["rising_lows"]),
+        bool(rising_highs["rising_highs"]),
         bool(obv_accumulation_watch),
     ))
     preparation_ready = bool(
@@ -877,7 +899,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     return {"symbol":symbol,"price_last_closed_1h":price,"price_last_closed_15m":price15,"return_15m_pct":round(ret15,2) if ok(ret15) else None,"relative_volume_15m":round(vr15,2) if ok(vr15) else None,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,
-      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,
+      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
