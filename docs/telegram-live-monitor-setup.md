@@ -23,15 +23,17 @@ If the secrets are absent, ordinary scanning still runs but Telegram sends are s
 
 ## 4. Live behavior
 
-- Scheduled scan: every three hours at minute 7 UTC. The cadence is deliberately slower than 15-minute/hourly polling to protect the private-repository GitHub Actions minute budget.
+- Scheduled scan: every three hours at minute 7 UTC (00:07, 03:07, 06:07 UTC, etc.). This is seven minutes after each matching 1h candle close. In Türkiye time the schedule is 03:07, 06:07, 09:07, etc.
+- The live scanner fetches only closed 1h, 4h and daily candles. It does not fetch a separate 15m timeframe because a 3-hour schedule cannot reliably monitor transient 15m events.
 - The live workflow refreshes the crypto-only ticker universe but skips the optional 60-symbol multi-timeframe history sample; that deeper quality sample remains available in the manual quality-screen workflow.
-- Both confirmed-entry and early-watch cards require an actual structural TP1 at least +20% above the last closed price, in addition to their setup-specific checks. If TP1 is missing, the 4h trend does not support the target, or resistance room is insufficient, the symbol is not sent to Telegram.
+- Confirmed-breakout cards require a closed 1h resistance break, at least 1.5x relative volume, positive 1h return, positive 4h relative strength versus BTC, acceptable spread and a valid structural invalidation. TP1/TP2/TP3 are displayed only when the chart supports them; missing +20% TP1 does not suppress a confirmed signal.
+- Early-watch cards require a valid 1h structural setup, at least two independent preparation clues or a nearby trigger/retest, plus spread, liquidity and stop-risk checks. Accumulation-only cards must also be inside their reference zone.
 - Early-watch cards are not buy instructions and do not claim a breakout is confirmed. Already-moving/chase-risk setups are not sent as early-watch alerts.
-- At most three new/meaningfully upgraded cards are sent per scan. Confirmed-entry cards have priority; early-watch cards follow by raw early-watch score. Unchanged observations are deduplicated.
-- Alert state tracks the actual research-rank percentile for confirmed entries and the 0–44 early-watch score for early-watch cards; neither is a calibrated probability.
+- At most three new cards are sent per scan. Confirmed-breakout cards have priority; early-watch cards are ordered by independent evidence count and relative volume. Unchanged observations are deduplicated, and a transition to a different signal stage can create a new card subject to the 24-hour cooldown.
+- Scores remain in research reports for diagnostics only. No score threshold or score-based upgrade is used to send Telegram alerts.
 - Tokenized equities, ETFs and commodity wrappers are excluded before liquidity ranking. MEXC's `ON` wrapper suffix is blocked by default, with a small explicit allowlist for genuine crypto tickers such as NEON, ELON, SOON and AUCTION.
 - The 250-symbol scan budget is split into a 150-symbol high-liquidity core plus 100 rotating symbols from the rest of the crypto universe. This improves coverage of lower-ranked pre-breakout coins without increasing API calls per run.
-- Alert scores are diagnostic only and do not gate notifications. Early accumulation requires at least two independent clues among compression, rising 1h lows, rising 1h highs and OBV-style accumulation, plus nearby resistance and risk checks. Confirmed breakout requires a closed 1h resistance break, >=1.5x volume, positive 1h return and positive 4h relative strength versus BTC.
+- Early accumulation requires at least two independent clues among compression, rising 1h lows, rising 1h highs and OBV-style accumulation, plus nearby resistance and risk checks. Confirmed breakout requires a closed 1h resistance break, >=1.5x volume, positive 1h return and positive 4h relative strength versus BTC.
 - No orders, trading APIs, or automated buying/selling are present.
 
 GitHub Actions schedules can start late during busy periods. If the workflow is disabled by repository inactivity, enable it again from the Actions page.
@@ -39,7 +41,7 @@ GitHub Actions schedules can start late during busy periods. If the workflow is 
 
 ## Puanları ve hedefleri doğru okuma
 
-Telegram kartındaki erken izleme puanı `0–44 ham puan` ölçeğindedir. Örneğin `36/44`, erken hareket ipuçlarının mevcut eşik seviyesini geçtiğini söyler; `%36` başarı olasılığı, `%36` yükseliş beklentisi veya `%30` hedef tahmini değildir. Ana tarayıcının `0–100` puanı farklı bir modeldir ve doğrudan bu ham puanla karşılaştırılamaz. İki puan ölçeği, tarihsel testlerle doğrulanana kadar olasılık olarak yorumlanmamalıdır.
+Telegram kartlarında puan gösterilmez ve puan eşiği kullanılmaz. Araştırma raporlarında kalan skorlar yalnızca sıralama/teşhis amaçlıdır; başarı olasılığı veya beklenen getiri değildir.
 
 Kartta hedef fiyatın yanında son kapanış fiyatına göre yüzde mesafesi gösterilir. TP1/TP2/TP3 referans seviyeleridir, garanti değildir. TP2/TP3 için yeterli alan veya üst zaman dilimi teyidi yoksa seviye zorla üretilmez; kart bunun nedenini yazar.
 
@@ -47,7 +49,7 @@ Tarama başına en fazla üç kart gönderilir. Teyitli kırılım kartları ön
 
 ## Büyük yükseliş hedefi için kanıt durumu
 
-Bu radarın ana hedefi, hareket başlamadan önce veya erken safhada %20–30 ve daha büyük yükseliş potansiyeli taşıyan spot coinleri bulmaktır. Mevcut puanlar bu sonucu henüz tahmin olasılığına dönüştürmez. Bunu iddia edebilmek için gerçek radar puanlamasını geçmiş mumlarda aynı kurallarla yeniden hesaplayan, geleceği görmeyen ve sonraki 14 gündeki +20%/+30% temasını, önceki olumsuz hareketi, karşılaştırma taban oranını ve örneklem büyüklüğünü raporlayan bir test gerekir. Mevcut basit momentum backtest'i gerçek radar puanının doğrulaması değildir.
+Bu radarın ana hedefi, hareket başlamadan önce veya erken safhada %20–30 ve daha büyük yükseliş potansiyeli taşıyan spot coinleri bulmaktır. Mevcut aşama kuralları henüz geçmişte aynı canlı algoritmayla noktasal olarak yeniden oynatılıp doğrulanmadı. Bu nedenle sinyaller araştırma/izleme amaçlıdır; performans iddiası değildir.
 
 
 ## Missed-mover diagnosis
@@ -57,4 +59,4 @@ The scan exports `reports/early_radar_top10_potential.csv` each run, including a
 
 ## Score transparency and evidence grouping
 
-The scan report now exposes `score_model_audit` and `analysis_evidence_groups` per symbol. This is a reporting-only update: it does not change existing candidate gates, rank weights, Telegram filters, or the current score formula. The audit explicitly shows the four direct inputs to the main score (structure, volume/price, entry-room adjustment and BTC/ETH regime) and labels pattern outputs (Fibonacci, SAR, candles, head-and-shoulders and Libra) as reported evidence rather than direct score contributions. It also groups price/volume/early-flow evidence, benchmark context, and risk/data-quality information separately. This helps identify duplicated evidence before changing weights; it does not prove which indicator predicts better outcomes. That requires point-in-time replay and forward-outcome comparison.
+The scan report exposes score audits and grouped technical evidence for diagnosis only. These fields do not gate Telegram alerts. The live alert path is based on closed-candle structure, volume, relative strength, liquidity and invalidation checks; pattern outputs remain descriptive heuristics, not independent signal triggers.
