@@ -434,7 +434,8 @@ def main() -> int:
         evidence_count = int(row.get("preparation_evidence_count") or 0)
         volume_ratio = float(row.get("relative_volume_20h") or 0)
         return kind_priority, evidence_count, volume_ratio
-    ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:3]
+    alert_budget = max(0, int(rules.get("alert_budget_per_scan", 3)))
+    ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:alert_budget]
     persisted_symbols = dict(previous)
     delivered_symbols = set()
     for row, reason in ranked_alerts:
