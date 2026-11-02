@@ -137,7 +137,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     text(580, 312, "4S", 20, MUTED); text(658, 307, trend_label(regimes, "ETH/USDT", "4h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "4h") == "AŞAĞI" else WHITE, True)
 
     section(365, "SİNYAL AŞAMASI / TEYİT")
-    rounded((28, 408, W-28, 550))
+    rounded((28, 408, W-28, 580))
     phase_label = {
         "ACCUMULATION_COMPRESSION_WATCH": "BİRİKİM / SIKIŞMA",
         "TRIGGER_NEAR": "KIRILIM TETİĞİ YAKIN",
@@ -145,15 +145,16 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     }.get(str(row.get("alert_phase")), "YAPI İZLEMESİ")
     text(55, 416, phase_label, 34, GREEN if row.get("_alert_kind") != "EARLY_WATCH" else AMBER, True)
     text(55, 458, reason.upper(), 23, AMBER, True)
-    text(55, 490, "Puan eşiği kullanılmaz · yapısal teyit ve risk kontrolleri kullanılır", 19, MUTED, True)
+    # Removed overlapping legacy score disclaimer.
+    # "Puan eşiği kullanılmaz · yapısal teyit ve risk kontrolleri kullanılır", 19, MUTED, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
-    text(55, 484, f"{breakout_label} · 1S hacim: {fmt(row.get('relative_volume_20h'), 3)}x", 19, GREEN if row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
+    text(55, 488, f"{breakout_label} · 1S hacim: {fmt(row.get('relative_volume_20h'), 3)}x", 19, GREEN if row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
     signal_kind = {"CONFIRMED_ENTRY_SETUP": "TEYİTLİ KIRILIM", "EARLY_WATCH": "ERKEN HAZIRLIK"}.get(row.get("_alert_kind"), "YAPI İZLEMESİ")
-    text(55, 507, f"SİNYAL TÜRÜ: {signal_kind} · LİKİDİTE: {row.get('tradability_label', 'BELİRSİZ')}", 19, WHITE, True)
-    text(55, 533, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 18, MUTED)
+    text(55, 516, f"SİNYAL TÜRÜ: {signal_kind} · LİKİDİTE: {row.get('tradability_label', 'BELİRSİZ')}", 19, WHITE, True)
+    text(55, 542, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 18, MUTED)
 
-    section(560, "SPOT TAKİP PLANI")
-    rounded((28, 604, W-28, 880))
+    section(590, "SPOT TAKİP PLANI")
+    rounded((28, 632, W-28, 890))
     rows = [
         ("TAKİP ARALIĞI", f"{fmt(entry_low)}  –  {fmt(entry_high)}", WHITE),
         ("DESTEK", fmt(support), WHITE),
@@ -161,7 +162,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         ("ATR STOP BÖLGESİ", f"{fmt(stop_low)}  –  {fmt(stop_high)}", RED),
         ("YAPI BOZULMA SEVİYESİ", fmt(invalidation), RED),
     ]
-    y = 622
+    y = 646
     for i, (label, value, color) in enumerate(rows):
         text(52, y, label, 21, MUTED, True)
         text(500, y-2, value, 25, color, True)
@@ -169,8 +170,8 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
             d.line((52, y+43, W-52, y+43), fill=BORDER, width=2)
         y += 51
 
-    section(905, "REFERANS KÂR HEDEFLERİ")
-    rounded((28, 949, W-28, 1155))
+    section(910, "REFERANS KÂR HEDEFLERİ")
+    rounded((28, 950, W-28, 1155))
     targets = [
         ("TP1", tp.get("tp1_reference")),
         ("TP2", tp.get("tp2_reference")),
@@ -227,7 +228,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     libra_tp3 = row.get("libra_tp3_extension_1618")
     if libra_state not in {"UNKNOWN", "NOT_DETECTED"}:
         text(48, 1165, f"LIBRA: {libra_state} · {libra_direction} · giriş {fmt(libra_entry)} · stop {fmt(libra_stop)} · hedefler {fmt(libra_tp2)}/{fmt(libra_tp3)}", 14, MUTED)
-    section(1180, "BU SİNYALİ DESTEKLEYEN İŞARETLER")
+    section(1170, "BU SİNYALİ DESTEKLEYEN İŞARETLER")
     reasons = str(row.get("early_watch_reasons") or "")
     mapping = {
         "range_compression": "Fiyat sıkışması",
@@ -257,7 +258,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
             current = candidate
     if current: lines.append(current)
     for i, line in enumerate(lines[:2]):
-        text(48, 1195+i*24, line, 18, MUTED)
+        text(48, 1190+i*22, line, 16, MUTED)
     # Compact footer: hide low-value raw pattern diagnostics.
     
     out = io.BytesIO()
