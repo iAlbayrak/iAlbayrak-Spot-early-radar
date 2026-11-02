@@ -9,37 +9,13 @@ import pandas as pd
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from early_radar_shared import early_setup_points as shared_early_setup_points, obv_flow_metrics
+from market_universe import is_non_crypto_wrapped_symbol, select_rotating_scan_universe
 
 ROOT=Path(__file__).resolve().parents[1]
 SETTINGS=json.loads((ROOT/"config/settings.json").read_text(encoding="utf-8"))
 RULES=json.loads((ROOT/"config/early_radar_rules.json").read_text(encoding="utf-8"))
 REPORTS=ROOT/"reports"
 TFS=["15m","1h","4h","1d"]
-
-# Tokenized equities can dominate MEXC's spot USDT universe but are outside
-# this crypto altcoin radar's scope.
-EQUITY_LINKED_BASES = {
-    "GOOGLON", "MSFTON", "PLTRON", "AAPLON", "METAON", "CRMON",
-    "AMZNON", "DISON", "CVXON", "GMEON", "ABNBON", "METAX",
-    "TSLAON", "NVDAON", "NFLXON", "MSTRON", "COINON", "HOODON",
-    "ORCLON", "AVGOON", "INTCON", "JPMON", "VON", "MAON",
-    # Additional tokenized-share wrappers observed in the live universe.
-    "SHARE", "PBRON", "COSTON", "WMTON", "XOMON",
-    # Commodity-backed tokens are outside the directional altcoin radar.
-    "PAXG", "XAUT", "GOLD(PAXG)",
-}
-
-def is_equity_linked_symbol(symbol):
-    # Use an explicit denylist rather than a broad suffix rule: legitimate
-    # crypto tickers such as NEON must not be excluded by name alone.
-    return str(symbol or "").split("/")[0].upper() in EQUITY_LINKED_BASES
-
-
-def is_commodity_linked_symbol(symbol):
-    # Normalize wrapper names such as GOLD(XAUT) and GOLD(PAXG).
-    base = str(symbol or "").split("/")[0].upper()
-    return any(token in base for token in ("XAUT", "PAXG", "GOLD"))
-
 
 def ok(x):
     try: return x is not None and math.isfinite(float(x))
@@ -794,9 +770,15 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if is_price_extended(ret1, ret4, breakout_state):
         if "extended_move" not in tp_flags: tp_flags.append("extended_move")
     tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],tp_flags,breakout_state,support_1h=support)
-    eligible=(not blocked
-              and tp_plan.get("target_20_potential_eligible", False)
-              and breakout_state in {"approaching","confirmed","retest_watch"})
+    # A confirmed structural breakout is not vetoed merely because a +20%
+    # target is absent. Targets remain optional evidence on the Telegram card.
+    confirmed_structure = bool(
+        breakout_state == "confirmed"
+        and ok(vr) and float(vr) >= float(RULES.get("breakout_min_volume_ratio_1h", 1.5))
+        and ok(ret1) and float(ret1) > 0
+        and ok(rel.get("4h")) and float(rel.get("4h")) > 0
+    )
+    eligible = bool(not blocked and confirmed_structure and not is_price_extended(ret1, ret4, breakout_state))
     tier_rules=RULES.get("tier_rules",{})
     if eligible and "fundamentals_unknown" not in flags and potential_score>=tier_rules.get("tier_a_min_potential_score",80) and risk_score<=tier_rules.get("tier_a_max_risk_score",20):
         tier="A"
@@ -834,10 +816,16 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     )
     # Three explicit stages: preparation, breakout confirmation, and trade evaluation.
     # A setup is never promoted to trade-candidate solely by an early-watch score.
+    preparation_evidence_count = sum((
+        bool(compression),
+        bool(rising_lows["rising_lows"]),
+        bool(obv_accumulation_watch),
+    ))
     preparation_ready = bool(
-        compression and rising_lows["rising_lows"]
+        preparation_evidence_count >= 2
         and ok(nearest_overhead_room)
-        and 0 < nearest_overhead_room <= float(RULES.get("preparation_max_resistance_distance_pct", 5.0))
+        and 0 < nearest_overhead_room <= float(RULES.get("preparation_max_resistance_distance_pct", 8.0))
+        and (not ok(ret4) or float(ret4) > -8.0)
     )
     breakout_confirmed = bool(
         breakout_state == "confirmed"
@@ -845,16 +833,19 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and ok(ret1) and float(ret1) > 0
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
     )
-    # Accumulation alerts are allowed before price reaches the breakout band.
-    # Quality/risk concerns are labels for research, not universal silent vetoes.
-    early_watch["early_watch_candidate"] = early_watch_is_eligible(
-        score=early_watch["early_watch_score"],
-        min_score=int(RULES.get("early_watch_min_score", 30)),
-        blocked=False,
-        spread_pct=spread,
-        structural_risk_pct=risk_pct,
-        quality_class=qclass,
-    ) and not ("volume_without_price_progress" in flags and not obv_accumulation_watch)
+    # Stage-based eligibility replaces the old raw-score threshold. A setup
+    # needs at least two independent accumulation clues, or a nearby trigger /
+    # confirmed breakout. Execution quality and structural invalidation remain.
+    early_watch["preparation_evidence_count"] = preparation_evidence_count
+    early_watch["early_watch_candidate"] = bool(
+        (preparation_ready or breakout_state in {"approaching", "retest_watch"} or breakout_confirmed)
+        and not is_price_extended(ret1, ret4, breakout_state)
+        and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
+        and ok(spread) and float(spread) <= 0.75
+        and ok(risk_pct) and 0 < float(risk_pct) <= 12.0
+        and risk > 0
+        and not ("volume_without_price_progress" in flags and not obv_accumulation_watch)
+    )
     extended_move = ("extended_move" in flags or is_price_extended(ret1, ret4, breakout_state))
     if extended_move:
         alert_phase = "ALREADY_MOVING_WAIT_FOR_RETEST"
@@ -981,10 +972,20 @@ def main():
                             if len(frame)>bars:
                                 regimes[s][tf][f"return_{label}_pct"]=round((float(frame.iloc[-1].close)/float(frame.iloc[-1-bars].close)-1)*100,4)
                 except Exception as e: regimes[s][tf]={"state":"unknown","error":str(e)}; errors.append({"symbol":s,"timeframe":tf,"error":str(e)})
-        selected=[r for r in rows if r.get("symbol") in markets and r.get("symbol") in tickers
-                  and r.get("symbol") not in ("BTC/USDT","ETH/USDT")
-                  and not is_equity_linked_symbol(r.get("symbol"))
-                   and not is_commodity_linked_symbol(r.get("symbol"))][:int(RULES["max_symbols"])]
+        eligible_rows = [r for r in rows if r.get("symbol") in markets and r.get("symbol") in tickers
+                        and r.get("symbol") not in ("BTC/USDT", "ETH/USDT")
+                        and not is_non_crypto_wrapped_symbol(r.get("symbol"), markets.get(r.get("symbol")))]
+        scan_rotation_slot = int(datetime.now(timezone.utc).timestamp() // (3 * 3600))
+        selected = select_rotating_scan_universe(
+            eligible_rows,
+            max_symbols=int(RULES["max_symbols"]),
+            core_symbols=int(RULES.get("scan_core_symbols", 150)),
+            slot=scan_rotation_slot,
+        )
+        print(f"CRYPTO_ELIGIBLE_UNIVERSE={len(eligible_rows)}")
+        print(f"SCAN_ROTATION_SLOT={scan_rotation_slot}")
+        print(f"SCAN_CORE_SYMBOLS={min(int(RULES.get('scan_core_symbols', 150)), len(selected))}")
+        print(f"SCAN_ROTATING_SYMBOLS={max(0, len(selected)-int(RULES.get('scan_core_symbols', 150)))}")
         for i,row in enumerate(selected,1):
             s=row["symbol"]
             try:
