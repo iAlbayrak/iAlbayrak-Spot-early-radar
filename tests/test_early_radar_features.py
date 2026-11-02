@@ -310,7 +310,7 @@ def test_telegram_card_uses_stage_labels_instead_of_score_tiers():
 def test_confirmed_breakout_uses_structure_not_score_or_twenty_percent_target():
     rules = __import__("json").loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     assert rules["max_symbols"] == 250
-    assert rules["scan_core_symbols"] == 150
+    assert rules["scan_core_symbols"] == 100
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     assert "confirmed_structure = bool(" in source
     assert "eligible = bool(not blocked and confirmed_structure" in source
