@@ -3,7 +3,7 @@ name: Spot Early Radar Performance Audit
 on:
   schedule:
     # Twice weekly: enough to refresh forward outcomes without material Actions cost.
-    - cron: "17 3 * * 1,4"
+    - cron: "17 1 * * 1,4"
   workflow_dispatch:
 
 permissions:
