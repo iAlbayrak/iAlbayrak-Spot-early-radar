@@ -32,7 +32,7 @@ If either secret is absent, the scan report is still uploaded, but the Telegram 
 - At most three new cards are sent per scan. Confirmed-breakout cards have priority; early-watch cards are ordered by independent evidence count and relative volume. Unchanged observations are deduplicated, and a transition from early watch to confirmed breakout can bypass the cooldown so the confirmation is not suppressed; same/lower stages remain subject to the 24-hour cooldown.
 - Scores remain in research reports for diagnostics only. No score threshold or score-based upgrade is used to send Telegram alerts.
 - Tokenized equities, ETFs and commodity wrappers are excluded before liquidity ranking. MEXC's `ON` wrapper suffix is blocked by default, with a small explicit allowlist for genuine crypto tickers such as NEON, ELON, SOON and AUCTION.
-- The 250-symbol scan budget is split into a 150-symbol high-liquidity core plus 100 rotating symbols from the rest of the crypto universe. This improves coverage of lower-ranked pre-breakout coins without increasing API calls per run.
+- The 250-symbol scan budget is split into a 100-symbol high-liquidity core plus 150 rotating symbols from the rest of the crypto universe. With roughly 1,200 eligible pairs, the rotating section cycles in about 24 hours without increasing API calls per run.
 - Early accumulation requires at least two independent clues among compression, rising 1h lows, rising 1h highs and OBV-style accumulation, plus nearby resistance and risk checks. Confirmed breakout requires a closed 1h resistance break, >=1.5x volume, positive 1h return and positive 4h relative strength versus BTC.
 - No orders, trading APIs, or automated buying/selling are present.
 
