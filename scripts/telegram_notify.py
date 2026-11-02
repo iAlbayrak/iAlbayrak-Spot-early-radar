@@ -364,7 +364,7 @@ def main() -> int:
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     alert_rows = build_alert_rows(report, rules)
     confirmed_count = sum(row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" for row in alert_rows.values())
-    early_watch_count = sum(row.get("_alert_kind") == "EARLY_WATCH" for row in alert_rows.values())
+    early_watch_count = sum(bool(row.get("early_watch_candidate")) for row in report.get("all_results", []))
     for symbol, row in alert_rows.items():
         old = previous.get(symbol, {})
         active_before = bool(old.get("active", False)) and old.get("alert_kind") == row.get("_alert_kind")
@@ -402,13 +402,12 @@ def main() -> int:
 
     sent = 0
     delivery_failed = False
-    # Prefer confirmed-entry cards, then the strongest early-watch candidates.
+    # All Telegram cards are confirmed; rank by structural reward/risk then volume.
     def alert_priority(item):
         row = item[0]
-        kind_priority = 2 if row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" else 1
-        evidence_count = int(row.get("preparation_evidence_count") or 0)
+        reward_risk = float(row.get("_reward_risk_reference") or 0)
         volume_ratio = float(row.get("relative_volume_20h") or 0)
-        return kind_priority, evidence_count, volume_ratio
+        return reward_risk, volume_ratio
     alert_budget = max(0, int(rules.get("alert_budget_per_scan", 3)))
     ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:alert_budget]
     persisted_symbols = dict(previous)
@@ -447,7 +446,7 @@ def main() -> int:
     print(f"TELEGRAM_ALERTS_SENT={sent}")
     print(f"TELEGRAM_ACTIONABLE_CANDIDATES={len(alert_rows)}")
     print(f"TELEGRAM_CONFIRMED_CANDIDATES={confirmed_count}")
-    print(f"TELEGRAM_EARLY_WATCH_CANDIDATES={early_watch_count}")
+    print(f"RESEARCH_EARLY_WATCH_CANDIDATES_NOT_SENT={early_watch_count}")
 
     if delivery_failed:
         return 1
