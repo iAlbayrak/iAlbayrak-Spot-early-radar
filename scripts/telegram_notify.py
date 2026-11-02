@@ -161,6 +161,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     signal_kind = {"CONFIRMED_ENTRY_SETUP": "TEYİTLİ KIRILIM", "EARLY_WATCH": "ERKEN HAZIRLIK"}.get(row.get("_alert_kind"), "YAPI İZLEMESİ")
     text(55, 516, f"SİNYAL TÜRÜ: {signal_kind} · LİKİDİTE: {row.get('tradability_label', 'BELİRSİZ')}", 19, WHITE, True)
     text(55, 542, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 18, MUTED)
+    text(55, 565, "TEYİT: 1S kapanış direnç üstü · hacim ≥1,5x · BTC'ye göre 4S güç pozitif", 16, GREEN, True)
 
     section(590, "SPOT TAKİP PLANI")
     rounded((28, 632, W-28, 890))
