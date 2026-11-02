@@ -23,3 +23,12 @@ def test_performance_summary_tracks_meaningful_moves_and_tp_hits():
 def test_performance_summary_ignores_unmeasured_horizons():
     m = summarize_alerts([{"alert_phase": "MONITOR", "outcomes": {}}])["all_alerts"]["7d"]
     assert m == {"n": 0}
+
+
+def test_performance_summary_reads_stored_phase_field():
+    result = summarize_alerts([{
+        "phase": "ACCUMULATION_COMPRESSION_WATCH",
+        "outcomes": {"1d": {"end_close_return_pct": 3.0}}
+    }])
+    assert "ACCUMULATION_COMPRESSION_WATCH" in result["by_alert_phase"]
+    assert result["by_alert_phase"]["ACCUMULATION_COMPRESSION_WATCH"]["1d"]["n"] == 1
