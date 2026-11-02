@@ -14,6 +14,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import early_radar_scan as S
+from market_universe import is_non_crypto_wrapped_symbol
 
 TF_MS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 MAIN_BO = ("approaching", "confirmed", "retest_watch")
@@ -82,9 +83,9 @@ def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
     if len(win) < 48:
         print("Not enough closed hourly candles")
         return
-    peak_idx = int(win.close.idxmax())
-    trough_idx = int(win.close.iloc[:peak_idx + 1].idxmin()) if peak_idx > 0 else 0
-    p0, peak = float(win.close.iloc[trough_idx]), float(win.close.iloc[peak_idx])
+    peak_idx = int(win.high.idxmax())
+    trough_idx = int(win.low.iloc[:peak_idx + 1].idxmin()) if peak_idx > 0 else 0
+    p0, peak = float(win.low.iloc[trough_idx]), float(win.high.iloc[peak_idx])
     t0, tpeak = int(win.ts.iloc[trough_idx]), int(win.ts.iloc[peak_idx])
     print(f"Move trough-to-peak: +{100*(peak/p0-1):.1f}% over {(tpeak-t0)/3_600_000:.0f} hours")
     records = []
@@ -137,20 +138,20 @@ def main(ex=None, argv=None):
     ap.add_argument("--auto-top-gainers", type=int, default=0)
     ap.add_argument("--lookback-days", type=float, default=14)
     ap.add_argument("--pre-hours", type=int, default=72)
-    ap.add_argument("--step-hours", type=int, default=2)
+    ap.add_argument("--step-hours", type=int, default=3)
     ap.add_argument("--assume-spread-pct", type=float, default=0.1)
     args = ap.parse_args(argv)
     if ex is None:
         ex = getattr(S.ccxt, S.SETTINGS["exchange"])({"enableRateLimit": True, "timeout": 30000, "options": {"defaultType": "spot"}})
     now_ms = ex.milliseconds()
-    symbols = [x.strip() for x in args.symbols.split(",") if x.strip()]
+    symbols = [x.strip() for x in args.symbols.split(",") if x.strip() and not is_non_crypto_wrapped_symbol(x.strip())]
     if args.auto_top_gainers:
         tickers = ex.fetch_tickers()
         gainers = [(t.get("percentage") or -999, sym) for sym, t in tickers.items()
-                   if sym.endswith("/USDT") and (t.get("quoteVolume") or 0) > 50_000]
+                   if sym.endswith("/USDT") and not is_non_crypto_wrapped_symbol(sym) and (t.get("quoteVolume") or 0) > 50_000]
         symbols.extend(sym for _, sym in sorted(gainers, reverse=True)[:args.auto_top_gainers] if sym not in symbols)
     if not symbols:
-        ap.error("provide --symbols or --auto-top-gainers")
+        ap.error("provide eligible crypto --symbols or --auto-top-gainers")
     btc = {tf: fetch_all(ex, "BTC/USDT", tf, args.lookback_days + (260 if tf == "1d" else 12), now_ms) for tf in S.TFS}
     eth = {tf: fetch_all(ex, "ETH/USDT", tf, args.lookback_days + (260 if tf == "1d" else 12), now_ms) for tf in S.TFS}
     universe = load_universe()
