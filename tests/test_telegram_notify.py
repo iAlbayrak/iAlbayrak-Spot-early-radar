@@ -14,6 +14,7 @@ def confirmed(symbol="BTC/USDT", **overrides):
         "symbol": symbol,
         "target_20_potential_eligible": True,
         "breakout_state": "confirmed",
+        "breakout_stage_confirmed": True,
         "setup_tier": "B",
         "quality_class": "watchlist",
         "spread_pct": 0.08,
@@ -59,8 +60,8 @@ def test_confirmed_alert_does_not_require_liquidity_ok_exact_class_or_top10_rank
 
 def test_early_watch_candidate_can_alert_without_breakout_confirmation():
     report = {"candidates": [], "all_results": [early_watch()]}
-    selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
-    assert selected == {}
+    selected = NOTIFIER.build_alert_rows(report, {})
+    assert selected["PROPS/USDT"]["_alert_kind"] == "EARLY_WATCH"
 
 
 def test_early_watch_is_not_silently_suppressed_by_missing_plus_20_target():
@@ -112,8 +113,8 @@ def test_early_watch_still_respects_spread_stop_and_entry_location_gates():
             early_watch("SAFE/USDT"),
         ],
     }
-    selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
-    assert selected == {}
+    selected = NOTIFIER.build_alert_rows(report, {})
+    assert set(selected) == {"SAFE/USDT"}
 
 
 def test_alert_tracking_uses_actual_rank_percentile_or_early_score_not_top10_rank():
