@@ -262,6 +262,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     reasons = str(row.get("early_watch_reasons") or "")
     mapping = {
         "range_compression": "Fiyat sıkışması",
+        "successive_higher_lows": "Yükselen dipler",
         "successive_higher_highs": "Yükselen tepeler",
         "positive_obv_style_flow_with_contained_price": "Pozitif hacim akışı",
         "multiweek_relative_strength": "Çok haftalık göreceli güç",
@@ -269,6 +270,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         "volume_expansion_before_price_spike": "Fiyat sıçramadan hacim artışı",
         "price_near_1h_ema20": "1S EMA20 yakınında",
         "momentum_not_extreme": "Momentum aşırı değil",
+        "strong_recent_4h_weakness": "Son 4S hareketi zayıf",
         "bullish_libra_inverse_head_shoulders_forming": "LIBRA ters O-B-O oluşumu",
         "bullish_libra_inverse_head_shoulders_neckline_close_break": "LIBRA boyun çizgisi kırılımı",
         "bearish_libra_head_shoulders_forming": "LIBRA O-B-O oluşumu",
