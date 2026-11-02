@@ -9,12 +9,15 @@ from __future__ import annotations
 import csv
 import json
 import math
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import ccxt
+
+from market_universe import is_non_crypto_wrapped_symbol
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "settings.json"
@@ -105,6 +108,7 @@ def main() -> int:
             and not str(market.get("base", "")).upper().endswith(
                 ("UP", "DOWN", "3L", "3S", "5L", "5S", "BULL", "BEAR")
             )
+            and not is_non_crypto_wrapped_symbol(symbol, market)
         }
         print(f"ELIGIBLE_SPOT_PAIRS={len(eligible)}")
         tickers = exchange.fetch_tickers(list(eligible.keys()))
@@ -168,7 +172,8 @@ def main() -> int:
         for rank, row in enumerate(market_rows, 1):
             row["liquidity_rank"] = rank
 
-        sample = select_stratified_sample(
+        skip_history = os.getenv("SPOT_QUALITY_SKIP_HISTORY", "0").strip().lower() in {"1", "true", "yes"}
+        sample = [] if skip_history else select_stratified_sample(
             market_rows, int(quality.get("ohlcv_sample_size", 60))
         )
         limit = int(quality.get("ohlcv_limit", 200))
@@ -248,7 +253,8 @@ def main() -> int:
         "eligible_pairs": len(market_rows),
         "quality_class_counts": counts,
         "thresholds": quality,
-        "important_note": "Liquidity and spread are quality/risk filters, not bullish signals. Low-liquidity assets remain visible but are flagged. OHLCV history was checked only for the stratified sample.",
+        "important_note": "Liquidity and spread are quality/risk filters, not bullish signals. Non-crypto tokenized securities and commodity wrappers are excluded before ranking. OHLCV history is checked only for the stratified sample; live scheduled runs may skip this expensive optional sample.",
+        "ohlcv_history_sample_skipped": os.getenv("SPOT_QUALITY_SKIP_HISTORY", "0").strip().lower() in {"1", "true", "yes"},
         "markets": market_rows,
         "ohlcv_history_sample": history_rows,
         "errors": errors,
@@ -271,7 +277,7 @@ def main() -> int:
     print(f"OHLCV_HISTORY_SYMBOLS_CHECKED={len(history_rows)}")
     print(f"ERROR_COUNT={len(errors)}")
     print("REPORTS=reports/spot_quality_report.json,reports/spot_quality_universe.csv")
-    return 1 if not market_rows or not history_rows else 0
+    return 1 if not market_rows else 0
 
 
 if __name__ == "__main__":
