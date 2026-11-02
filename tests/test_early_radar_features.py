@@ -92,31 +92,43 @@ def test_setup_potential_is_separate_from_market_regime_and_high_risk_quality_is
     assert '"risk_score_heuristic_0_100":risk_score' in source
 
 
-def test_tp_targets_are_structural_and_keep_twenty_percent_as_a_floor():
+def test_tp1_uses_nearest_structural_resistance_not_a_twenty_percent_floor():
     plan = MODULE.build_tp_plan(
         price=100.0, atr=2.0, risk=4.0,
         resistance_1h=106.0, resistance_4h=112.0, resistance_1d=125.0,
         trend_4h="bullish", flags=[], breakout_state="confirmed"
     )
-    # TP1 is placed just before the actual daily resistance, not forced to 120.
-    assert plan["tp1_reference"] == 124.5
-    assert plan["tp1_upside_pct"] == 24.5
+    assert plan["tp1_reference"] == 105.5
+    assert plan["tp1_upside_pct"] == 5.5
+    assert plan["tp2_reference"] == 111.5
+    assert plan["tp3_reference"] == 124.5
     assert plan["target_20_potential_eligible"] is True
     assert plan["overhead_resistance_levels"]
-    assert len(plan["intermediate_resistance_levels"]) == 2
-    assert "not a fixed +20% price" in plan["management_guidance"]["tp1"]
+    assert "nearest supported structural resistance" in plan["management_guidance"]["tp1"]
 
 
-def test_no_structural_target_means_no_forced_tp1():
+def test_tp1_is_still_omitted_when_no_overhead_structural_target_exists():
     plan = MODULE.build_tp_plan(
         price=100.0, atr=2.0, risk=4.0,
-        resistance_1h=106.0, resistance_4h=112.0, resistance_1d=115.0,
+        resistance_1h=None, resistance_4h=None, resistance_1d=None,
         trend_4h="bullish", flags=[], breakout_state="confirmed"
     )
     assert plan["tp1_reference"] is None
     assert plan["tp1_upside_pct"] is None
     assert plan["target_20_potential_eligible"] is False
-    assert plan["tp1_status"] == "NO_STRUCTURAL_TARGET_AT_OR_ABOVE_MINIMUM"
+    assert plan["tp1_status"] == "NO_STRUCTURAL_TARGET"
+
+
+def test_tp1_below_twenty_percent_is_not_hidden_when_that_is_the_nearest_resistance():
+    plan = MODULE.build_tp_plan(
+        price=100.0, atr=2.0, risk=4.0,
+        resistance_1h=106.0, resistance_4h=112.0, resistance_1d=115.0,
+        trend_4h="bullish", flags=[], breakout_state="confirmed"
+    )
+    assert plan["tp1_reference"] == 105.5
+    assert plan["tp1_upside_pct"] == 5.5
+    assert plan["target_20_potential_eligible"] is False
+    assert plan["tp1_status"] == "STRUCTURE_TARGET_CONFIRMED"
 
 
 def test_tp2_tp3_use_later_structural_levels_not_fixed_thirty_fifty_percent():
