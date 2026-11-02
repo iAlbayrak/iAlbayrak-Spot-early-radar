@@ -977,7 +977,8 @@ def main():
         eligible_rows = [r for r in rows if r.get("symbol") in markets and r.get("symbol") in tickers
                         and r.get("symbol") not in ("BTC/USDT", "ETH/USDT")
                         and not is_non_crypto_wrapped_symbol(r.get("symbol"), markets.get(r.get("symbol")))]
-        scan_rotation_slot = int(datetime.now(timezone.utc).timestamp() // (3 * 3600))
+        rotation_hours = max(1, int(RULES.get("scan_rotation_interval_hours", 3)))
+        scan_rotation_slot = int(datetime.now(timezone.utc).timestamp() // (rotation_hours * 3600))
         selected = select_rotating_scan_universe(
             eligible_rows,
             max_symbols=int(RULES["max_symbols"]),
