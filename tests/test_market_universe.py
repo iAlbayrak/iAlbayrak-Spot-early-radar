@@ -20,9 +20,9 @@ def test_commodity_wrappers_are_excluded():
 
 def test_rotating_universe_keeps_core_and_cycles_remaining_symbols():
     rows = [{"symbol": f"C{i}/USDT"} for i in range(650)]
-    first = select_rotating_scan_universe(rows, max_symbols=250, core_symbols=150, slot=0)
-    second = select_rotating_scan_universe(rows, max_symbols=250, core_symbols=150, slot=1)
+    first = select_rotating_scan_universe(rows, max_symbols=250, core_symbols=100, slot=0)
+    second = select_rotating_scan_universe(rows, max_symbols=250, core_symbols=100, slot=1)
     assert len(first) == 250
     assert len(second) == 250
-    assert [r["symbol"] for r in first[:150]] == [r["symbol"] for r in second[:150]]
-    assert set(r["symbol"] for r in first[150:]).isdisjoint(r["symbol"] for r in second[150:])
+    assert [r["symbol"] for r in first[:100]] == [r["symbol"] for r in second[:100]]
+    assert set(r["symbol"] for r in first[100:]).isdisjoint(r["symbol"] for r in second[100:])
