@@ -19,7 +19,7 @@ GitHub will not show the secret value after saving; a blank display later is nor
 
 Open **Actions → Spot Early Radar Live Monitor → Run workflow**, choose branch `main`, tick `test_telegram`, then run it. A successful run sends one sample image card marked as a design test, not a real market signal. Untick it for ordinary scans.
 
-If the secrets are absent, ordinary scanning still runs but Telegram sends are skipped. A test run with missing secrets fails to send a test message and reports that secrets are missing.
+If either secret is absent, the scan report is still uploaded, but the Telegram step fails visibly instead of silently reporting a successful run. A test run with missing secrets also fails visibly.
 
 ## 4. Live behavior
 
