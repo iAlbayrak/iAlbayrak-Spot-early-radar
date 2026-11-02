@@ -32,7 +32,7 @@ def summarize_alerts(alerts):
     by_horizon = {}
     by_phase = defaultdict(lambda: defaultdict(list))
     for alert in alerts:
-        phase = str(alert.get("alert_phase") or "UNKNOWN")
+        phase = str(alert.get("phase") or alert.get("alert_phase") or "UNKNOWN")
         for horizon, outcome in (alert.get("outcomes") or {}).items():
             if horizon not in HORIZONS or not isinstance(outcome, dict):
                 continue
