@@ -65,6 +65,17 @@ def _positive_number(value) -> bool:
     return isinstance(value, (int, float)) and value > 0
 
 
+def should_send_alert(*, is_new: bool, cooldown_active: bool,
+                      current_kind: str, previous_kind: str | None) -> bool:
+    """Allow a higher-confirmation stage through the cooldown; suppress same/lower stages."""
+    if not is_new:
+        return False
+    stage_rank = {"EARLY_WATCH": 1, "CONFIRMED_ENTRY_SETUP": 2}
+    current_rank = stage_rank.get(current_kind, 0)
+    previous_rank = stage_rank.get(previous_kind or "", 0)
+    return not cooldown_active or current_rank > previous_rank
+
+
 def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
     """Build distinct confirmed-entry and early-watch alerts with explicit safety gates."""
     rules = rules or {}
@@ -391,7 +402,12 @@ def main() -> int:
                 cooldown_active = (now - last_alert_dt).total_seconds() < float(rules.get("alert_cooldown_hours", 24)) * 3600
             except (TypeError, ValueError):
                 cooldown_active = False
-        send_now = is_new and not cooldown_active
+        send_now = should_send_alert(
+            is_new=is_new,
+            cooldown_active=cooldown_active,
+            current_kind=str(row.get("_alert_kind") or ""),
+            previous_kind=old.get("alert_kind"),
+        )
         if send_now:
             if row.get("_alert_kind") == "EARLY_WATCH":
                 reason = "YENİ ERKEN İZLEME"
