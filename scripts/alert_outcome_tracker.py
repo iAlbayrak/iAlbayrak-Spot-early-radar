@@ -52,7 +52,7 @@ def main():
             continue
         # Start at the first full 1h candle after the alert timestamp. This
         # avoids counting price action from a candle that began before the alert.
-        first_full_candle_ms = ((stamp_ms // CANDLE_MS) + 1) * CANDLE_MS
+        first_full_candle_ms = ((stamp_ms + CANDLE_MS - 1) // CANDLE_MS) * CANDLE_MS
         pending_by_symbol.setdefault(symbol, []).append(
             (alert, first_full_candle_ms, due)
         )
