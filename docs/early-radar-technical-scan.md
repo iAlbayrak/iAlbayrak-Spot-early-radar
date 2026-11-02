@@ -45,7 +45,7 @@ These are research scenarios, not executable-fill guarantees or calibrated retur
 Only two workflows are scheduled:
 
 - Live monitor: every three hours.
-- Performance audit: twice weekly, Monday and Thursday at 03:17 UTC.
+- Performance audit: twice weekly, Monday and Thursday at 01:17 UTC.
 
 Regression tests run on code/config/test pushes, not on every live scan. Data validation, full quality/history sampling, manual technical/backtest scan and universe discovery are manual-only workflows. The live workflow skips the optional stratified OHLCV history sample.
 
