@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports" / "early_radar_report.json"
 STATE_PATH = ROOT / "config" / "telegram_alert_state.json"
 OUTCOME_PATH = ROOT / "config" / "telegram_alert_outcomes.json"
-# Display a unified 70-100 potential/quality ranking; not a calibrated probability.
+# Alert eligibility is stage-based; scores are retained only as diagnostic report fields.
 UPGRADE_POINTS = 5
 W, H = 1080, 1250
 BG = "#0b101a"
@@ -67,7 +67,7 @@ def _positive_number(value) -> bool:
 
 
 def alert_tracking_score(row: dict) -> int:
-    """Track the relevant raw score for deduplication; scores are not probabilities."""
+    """Track alert stage changes for deduplication; this is not a setup score."""
     # Stage ordinal is used only for alert-state deduplication, never as a signal score.
     return {
         "EARLY_WATCH": 1,
@@ -163,7 +163,6 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         text(42, y, label, 28, WHITE, True)
 
     symbol = str(row.get("symbol", "UNKNOWN"))
-    score = potential_score_70plus(row)
     price = row.get("price_last_closed_1h")
     entry_low, entry_high = row.get("entry_reference_low"), row.get("entry_reference_high")
     support, resistance = row.get("support_recent_48h"), row.get("resistance_recent_48h")
@@ -202,17 +201,8 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     text(55, 490, "Puan eşiği kullanılmaz · yapısal teyit ve risk kontrolleri kullanılır", 19, MUTED, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
     text(55, 484, f"{breakout_label} · 15D: {pct(row.get('return_15m_pct'))} · hacim: {fmt(row.get('relative_volume_15m'), 3)}x", 19, GREEN if row.get("_alert_kind") == "MOMENTUM_IGNITION" or row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
-    main_score = row.get("score")
-    tier = str(row.get("setup_tier", ""))
-    tier_label = {
-        "A": "YÜKSEK KALİTE",
-        "B": "KOŞULLU",
-        "A_HIGH_QUALITY": "YÜKSEK KALİTE",
-        "B_WATCH_OR_CONDITIONAL": "KOŞULLU",
-        "C_HIGH_RISK_OR_UNCONFIRMED": "RİSKLİ / TEYİTSİZ",
-        "REJECT_OR_LOW_SETUP_QUALITY": "DÜŞÜK KALİTE / ELE",
-    }.get(tier, "KALİTE SINIFI BELİRSİZ")
-    text(55, 507, f"İŞLEM UYGUNLUĞU: {tier_label} · LİKİDİTE: {row.get('tradability_label', 'BELİRSİZ')}", 19, WHITE, True)
+    signal_kind = {"CONFIRMED_ENTRY_SETUP": "TEYİTLİ KIRILIM", "EARLY_WATCH": "ERKEN HAZIRLIK", "MOMENTUM_IGNITION": "HACİM / MOMENTUM"}.get(row.get("_alert_kind"), "YAPI İZLEMESİ")
+    text(55, 507, f"SİNYAL TÜRÜ: {signal_kind} · LİKİDİTE: {row.get('tradability_label', 'BELİRSİZ')}", 19, WHITE, True)
     text(55, 533, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 18, MUTED)
 
     section(560, "SPOT TAKİP PLANI")
@@ -476,7 +466,7 @@ def main() -> int:
         elif row.get("_alert_kind") == "EARLY_WATCH":
             caption = f"🟡 {symbol} · SADECE ERKEN İZLEME · TEYİT OLMADAN İŞLEM YOK"
         else:
-            caption = f"✅ {symbol} · TEYİTLİ SPOT SETUP · ARAŞTIRMA SIRASI %{float(row.get('research_rank_percentile') or 0):.1f}"
+            caption = f"✅ {symbol} · TEYİTLİ SPOT KIRILIM · KAPANIŞ / HACİM TEYİDİ"
         try:
             send_card(token, chat_id, row, reason, report.get("regimes", {}), caption=caption)
         except Exception as exc:
