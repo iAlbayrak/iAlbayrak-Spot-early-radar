@@ -49,13 +49,6 @@ def pct(value):
     return f"{value:+.2f}%" if isinstance(value, (int, float)) else "—"
 
 
-def potential_score_70plus(row: dict) -> int:
-    """Return explicit top-ten rank; never manufacture a score or probability."""
-    try:
-        return int(row.get("top10_rank") or 0)
-    except (TypeError, ValueError):
-        return 0
-
 def trend_label(regimes, symbol, tf):
     state = regimes.get(symbol, {}).get(tf, {}).get("state", "unknown")
     return {"bullish": "YUKARI", "bearish": "AŞAĞI", "mixed": "KARMA", "unknown": "BELİRSİZ"}.get(state, "BELİRSİZ")
