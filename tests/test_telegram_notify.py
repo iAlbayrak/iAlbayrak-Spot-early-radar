@@ -60,25 +60,20 @@ def test_confirmed_alert_does_not_require_liquidity_ok_exact_class_or_top10_rank
     assert selected["BTC/USDT"]["_alert_kind"] == "CONFIRMED_ENTRY_SETUP"
 
 
-def test_early_watch_candidate_can_alert_without_breakout_confirmation():
+def test_early_watch_stays_in_research_only_and_never_sends_telegram():
     report = {"candidates": [], "all_results": [early_watch()]}
-    selected = NOTIFIER.build_alert_rows(report, {})
-    assert selected["PROPS/USDT"]["_alert_kind"] == "EARLY_WATCH"
+    assert NOTIFIER.build_alert_rows(report, {}) == {}
 
 
-def test_early_watch_is_not_silently_suppressed_by_missing_plus_20_target():
+def test_early_watch_near_trigger_is_suppressed_even_with_tp():
     report = {
         "candidates": [],
         "all_results": [
-            early_watch("NO_TOP/USDT", target_20_potential_eligible=False,
-                        take_profit_plan={"tp1_reference": None, "tp1_status": "TREND_NOT_SUPPORTIVE_FOR_PLUS_20"}),
-            early_watch("TOO_CLOSE/USDT", take_profit_plan={"tp1_reference": 10.8, "tp1_upside_pct": 8.0,
-                                                             "tp1_status": "STRUCTURE_TARGET_CONFIRMED"}),
-            early_watch("GOOD/USDT"),
+            early_watch("NEAR/USDT", alert_phase="TRIGGER_NEAR", breakout_state="approaching"),
+            early_watch("BASE/USDT", alert_phase="ACCUMULATION_COMPRESSION_WATCH"),
         ],
     }
-    selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
-    assert set(selected) == {"NO_TOP/USDT", "TOO_CLOSE/USDT", "GOOD/USDT"}
+    assert NOTIFIER.build_alert_rows(report, {}) == {}
 
 
 def test_equity_linked_and_commodity_tokens_are_not_sent_as_altcoin_alerts():
@@ -96,7 +91,7 @@ def test_unconfirmed_alerts_with_only_tiny_resistance_room_are_suppressed():
         {"candidates": [], "all_results": [early_tiny, early_ok]},
         {"early_watch_min_score": 30, "early_alert_min_resistance_room_pct": 5.0},
     )
-    assert set(selected) == {"TINY/USDT", "ROOM/USDT"}
+    assert selected == {}
 
 
 def test_early_watch_still_respects_spread_stop_and_entry_location_gates():
@@ -110,7 +105,7 @@ def test_early_watch_still_respects_spread_stop_and_entry_location_gates():
         ],
     }
     selected = NOTIFIER.build_alert_rows(report, {})
-    assert set(selected) == {"SAFE/USDT"}
+    assert selected == {}
 
 
 def test_wrapped_gold_tokens_never_become_telegram_alerts():
