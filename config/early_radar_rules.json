@@ -68,7 +68,7 @@
     "Telegram confirmed-breakout cards are emitted on structural close/volume/relative-strength confirmation with valid spread and invalidation data; structural TP1/TP2/TP3 are displayed when available but do not gate the alert.",
     "Breakout states use closed 1h candles. Confirmed Telegram signals require a closed resistance break, 1.5x volume, positive 1h return, positive 4h relative strength versus BTC, acceptable spread and valid structural invalidation; TP levels are optional when the chart does not support them.",
     "The 250-symbol live scan cap is split into a 100-symbol high-liquidity core plus a rotating 150-symbol slice from the remaining crypto universe.",
-    "Telegram sends at most three new cards per scan. Confirmed breakouts take priority; early-watch candidates are ordered by preparation evidence count and relative volume. A 24-hour cooldown prevents repeated stage notifications.",
+    "Telegram sends at most three new confirmed-breakout cards per scan. Early preparation remains research-only and is never sent as a Telegram alert. Confirmed alerts require a supported structural TP1 with at least 1.5R reward/risk; no fixed +20% target is required.",
     "TP1 is the nearest supported overhead structural resistance target, even when its upside is below +20%. TP2/TP3 are later structural levels. The existence of a +20% structural target is reported separately for research and never gates an alert."
   ],
   "research_watchlist_size": 20,
