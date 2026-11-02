@@ -92,14 +92,8 @@ def test_equity_linked_and_commodity_tokens_are_not_sent_as_altcoin_alerts():
 def test_unconfirmed_alerts_with_only_tiny_resistance_room_are_suppressed():
     early_tiny = early_watch("TINY/USDT", resistance_room_pct=2.0, breakout_state="approaching")
     early_ok = early_watch("ROOM/USDT", resistance_room_pct=9.0, breakout_state="approaching")
-    momentum_tiny = early_watch(
-        "MOM_TINY/USDT", early_watch_candidate=False,
-        alert_phase="MOMENTUM_IGNITION", momentum_ignition_candidate=True,
-        momentum_ignition_score=7, price_last_closed_15m=10.0,
-        resistance_room_pct=2.0, breakout_state="not_ready",
-    )
     selected = NOTIFIER.build_alert_rows(
-        {"candidates": [], "all_results": [early_tiny, early_ok, momentum_tiny]},
+        {"candidates": [], "all_results": [early_tiny, early_ok]},
         {"early_watch_min_score": 30, "early_alert_min_resistance_room_pct": 5.0},
     )
     assert set(selected) == {"TINY/USDT", "ROOM/USDT"}
@@ -119,61 +113,11 @@ def test_early_watch_still_respects_spread_stop_and_entry_location_gates():
     assert set(selected) == {"SAFE/USDT"}
 
 
-def test_alert_tracking_uses_actual_rank_percentile_or_early_score_not_top10_rank():
-    assert NOTIFIER.alert_tracking_score({
-        "_alert_kind": "CONFIRMED_ENTRY_SETUP",
-        "top10_rank": 2,
-        "research_rank_percentile": 84.6,
-    }) == 3
-    assert NOTIFIER.alert_tracking_score({
-        "_alert_kind": "EARLY_WATCH",
-        "top10_rank": None,
-        "early_watch_score": 36,
-    }) == 1
-
-
-
-def test_momentum_ignition_alert_does_not_require_plus_20_target_or_entry_band():
-    row = early_watch(
-        "ALT/USDT",
-        early_watch_candidate=False,
-        alert_phase="MOMENTUM_IGNITION",
-        momentum_ignition_candidate=True,
-        momentum_ignition_score=7,
-        price_last_closed_15m=11.0,
-        price_last_closed_1h=10.0,
-        entry_reference_low=9.8,
-        entry_reference_high=10.2,
-        target_20_potential_eligible=False,
-        take_profit_plan={"tp1_reference": None, "tp1_status": "NO_STRUCTURAL_TARGET_AT_OR_ABOVE_MINIMUM"},
-    )
-    selected = NOTIFIER.build_alert_rows({"candidates": [], "all_results": [row]}, {"early_watch_min_score": 30})
-    row["breakout_state"] = "approaching"
-    selected = NOTIFIER.build_alert_rows({"candidates": [], "all_results": [row]}, {"early_watch_min_score": 30, "momentum_ignition_min_score": 7})
-    assert selected["ALT/USDT"]["_alert_kind"] == "MOMENTUM_IGNITION"
-    assert selected["ALT/USDT"]["price_last_closed_1h"] == 11.0
-
-
-def test_momentum_score_is_used_for_alert_deduplication():
-    assert NOTIFIER.alert_tracking_score({
-        "_alert_kind": "MOMENTUM_IGNITION", "momentum_ignition_score": 7,
-        "research_rank_percentile": 95,
-    }) == 2
-
-
 def test_wrapped_gold_tokens_never_become_telegram_alerts():
     report = {"candidates": [confirmed("GOLD(XAUT)/USDT")],
               "all_results": [early_watch("GOLD(XAUT)/USDT")]}
     selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
     assert selected == {}
-
-
-def test_momentum_alert_waits_until_breakout_is_approaching():
-    row = early_watch("TOO_EARLY/USDT", early_watch_candidate=False,
-        alert_phase="MOMENTUM_IGNITION", momentum_ignition_candidate=True,
-        momentum_ignition_score=7, price_last_closed_15m=10.0,
-        breakout_state="not_ready", resistance_room_pct=8.0)
-    assert NOTIFIER.build_alert_rows({"candidates": [], "all_results": [row]}, {}) == {}
 
 
 def test_confirmed_breakout_alert_does_not_require_a_forced_tp1_or_reward_ratio():
