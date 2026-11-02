@@ -61,13 +61,13 @@
     "Early alerts are monitoring-only, not trade instructions. Prefer confirmed-entry alerts for trade evaluation; early alerts mean add to watchlist and wait for a separate 1h breakout/entry confirmation.",
     "Rising-lows structure is detected from recent closed 1h candles using four chronological blocks; it adds pre-move watch context only and never independently triggers an alert.",
     "Preparation requires at least two independent clues among range compression, rising 1h lows, rising 1h highs and OBV-style flow, plus nearby overhead resistance and risk checks. Confirmed breakout requires a closed 1h resistance break, >=1.5x 1h volume, positive 1h return and positive 4h relative strength versus BTC.",
-    "The live monitor runs every 3 hours to protect the private-repository Actions minute budget. Each run scans the 150 highest-liquidity crypto pairs plus a rotating 100-symbol slice of the remaining eligible crypto universe.",
-    "The rotating universe broadens pre-breakout coverage without increasing OHLCV calls per run. The 150-symbol core is checked every run; the remaining universe is revisited over successive 3-hour slots.",
+    "The live monitor runs every 3 hours to protect the private-repository Actions minute budget. Each run scans the 100 highest-liquidity crypto pairs plus a rotating 150-symbol slice of the remaining eligible crypto universe.",
+    "The rotating universe broadens pre-breakout coverage without increasing OHLCV calls per run. The 100-symbol core is checked every run; the remaining universe is revisited over successive 3-hour slots.",
     "Accumulation alerts use at least two independent clues among range compression, rising 1h lows, rising 1h highs and OBV-style accumulation, plus nearby overhead resistance and execution-risk checks. Raw scores do not gate alerts.",
     "Confirmed breakout alerts use closed 1h resistance break, at least 1.5x relative volume, positive 1h return and positive 4h relative strength versus BTC. A +20% target is not required to notify; unsupported TP levels remain blank.",
     "Telegram confirmed-breakout cards are emitted on structural close/volume/relative-strength confirmation with valid spread and invalidation data; structural TP1/TP2/TP3 are displayed when available but do not gate the alert.",
     "Breakout states use closed 1h candles. Confirmed Telegram signals require a closed resistance break, 1.5x volume, positive 1h return, positive 4h relative strength versus BTC, acceptable spread and valid structural invalidation; TP levels are optional when the chart does not support them.",
-    "The 250-symbol live scan cap is split into a 150-symbol high-liquidity core plus a rotating 100-symbol slice from the remaining crypto universe.",
+    "The 250-symbol live scan cap is split into a 100-symbol high-liquidity core plus a rotating 150-symbol slice from the remaining crypto universe.",
     "Telegram sends at most three new cards per scan. Confirmed breakouts take priority; early-watch candidates are ordered by preparation evidence count and relative volume. A 24-hour cooldown prevents repeated stage notifications.",
     "TP1 is the nearest supported overhead structural resistance target, even when its upside is below +20%. TP2/TP3 are later structural levels. The existence of a +20% structural target is reported separately for research and never gates an alert."
   ],
@@ -85,6 +85,6 @@
   "rising_lows_score": 8,
   "preparation_max_resistance_distance_pct": 8,
   "breakout_min_volume_ratio_1h": 1.5,
-  "scan_core_symbols": 150,
+  "scan_core_symbols": 100,
   "scan_rotation_interval_hours": 3
 }
