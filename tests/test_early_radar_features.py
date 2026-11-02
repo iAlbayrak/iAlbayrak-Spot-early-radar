@@ -546,3 +546,21 @@ def test_rising_lows_assessment_detects_orderly_higher_lows_and_rejects_flat_ser
     assert MODULE.rising_lows_assessment([10, 10.1, 10.2, 10.3, 10.5, 10.6, 10.8, 11.0])["rising_lows"] is True
     assert MODULE.rising_lows_assessment([10, 10, 10, 10, 10, 10, 10, 10])["rising_lows"] is False
     assert MODULE.rising_lows_assessment([10, 10.1])["rising_lows"] is False
+
+
+
+def test_only_live_scan_and_twice_weekly_performance_are_scheduled():
+    workflows = ROOT / ".github" / "workflows"
+    live = (workflows / "spot-early-radar-live.yml").read_text(encoding="utf-8")
+    performance = (workflows / "spot-early-radar-performance.yml").read_text(encoding="utf-8")
+    assert 'cron: "7 */3 * * *"' in live
+    assert 'cron: "17 1 * * 1,4"' in performance
+    for name in (
+        "spot-data-check.yml",
+        "spot-early-radar-scan.yml",
+        "spot-universe-check.yml",
+        "spot-quality-screen.yml",
+    ):
+        manual = (workflows / name).read_text(encoding="utf-8")
+        assert "workflow_dispatch:" in manual
+        assert "schedule:" not in manual
