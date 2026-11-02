@@ -83,13 +83,10 @@
   "backtest_history_days": 1095,
   "alert_budget_per_scan": 3,
   "alert_cooldown_hours": 24,
-  "early_alert_min_resistance_room_pct": 5,
   "rising_lows_lookback_1h": 24,
   "rising_lows_score": 8,
   "preparation_max_resistance_distance_pct": 8,
   "breakout_min_volume_ratio_1h": 1.5,
-  "confirmed_min_tp1_upside_pct": 8,
-  "confirmed_min_reward_risk": 2,
   "scan_core_symbols": 150,
   "scan_rotation_interval_hours": 3
 }
