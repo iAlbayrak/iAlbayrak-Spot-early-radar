@@ -1,9 +1,9 @@
 {
-  "updated_at_utc": "2026-11-02T20:10:26.283318+00:00",
-  "last_scan_at_utc": "2026-11-02T20:10:25.908500+00:00",
+  "updated_at_utc": "2026-11-03T02:57:03.726155+00:00",
+  "last_scan_at_utc": "2026-11-03T02:57:03.389376+00:00",
   "symbols": {
     "XMR/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
       "last_alert_utc": "2026-11-02T20:10:26.283318+00:00"
@@ -15,7 +15,7 @@
       "last_alert_utc": "2026-10-13T18:30:15.514876+00:00"
     },
     "KII/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
       "last_alert_utc": "2026-11-02T20:10:26.283318+00:00"
@@ -45,7 +45,7 @@
       "last_alert_utc": null
     },
     "BRL/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
       "last_alert_utc": "2026-11-02T20:10:26.283318+00:00"
