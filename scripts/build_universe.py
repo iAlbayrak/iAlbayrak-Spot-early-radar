@@ -14,6 +14,8 @@ from typing import Any
 
 import ccxt
 
+from market_universe import is_non_crypto_wrapped_symbol
+
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "settings.json"
 REPORT_DIR = ROOT / "reports"
@@ -43,6 +45,7 @@ def main() -> int:
             and symbol.endswith(f"/{config['quote_currency']}")
             and market.get("base") not in STABLE_BASES
             and not str(market.get("base", "")).upper().endswith(LEVERAGED_SUFFIXES)
+            and not is_non_crypto_wrapped_symbol(symbol, market)
         }
         print(f"ACTIVE_SPOT_PAIRS_BEFORE_FILTERS={sum(1 for m in markets.values() if m.get('spot') and m.get('active', True) and str(m.get('symbol','')).endswith('/'+config['quote_currency']))}")
         print(f"ELIGIBLE_PAIRS_AFTER_BASIC_FILTERS={len(eligible)}")
