@@ -12,6 +12,11 @@ def test_tokenized_equity_suffix_is_excluded_but_crypto_tickers_are_kept():
         assert not is_non_crypto_wrapped_symbol(symbol)
 
 
+def test_fiat_and_non_on_tokenized_stock_wrappers_are_excluded():
+    for symbol in ("MXN/USDT", "TRY/USDT", "EUR/USDT", "AMZNX/USDT", "AAPLX/USDT"):
+        assert is_non_crypto_wrapped_symbol(symbol)
+
+
 def test_commodity_wrappers_are_excluded():
     assert is_non_crypto_wrapped_symbol("PAXG/USDT")
     assert is_non_crypto_wrapped_symbol("GOLD(XAUT)/USDT")
