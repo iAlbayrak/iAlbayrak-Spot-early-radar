@@ -1,20 +1,11 @@
 name: Spot Early Radar Tests
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/**"
-      - "config/**"
-      - "tests/**"
-      - "requirements.txt"
-      - ".github/workflows/spot-early-radar-tests.yml"
-  pull_request:
-    paths:
-      - "scripts/**"
-      - "config/**"
-      - "tests/**"
-      - "requirements.txt"
+  # Full regression suite is intentionally limited to once per day to conserve
+  # GitHub Actions minutes. Use workflow_dispatch for an explicit manual check.
+  schedule:
+    - cron: "37 2 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
