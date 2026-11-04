@@ -11,6 +11,13 @@ CRYPTO_ON_SUFFIX_ALLOWLIST = {
 
 NON_CRYPTO_WRAPPED_BASES = {
     "METAX", "SHARE", "PAXG", "XAUT", "GOLD(PAXG)", "GOLD(XAUT)",
+    # Explicitly observed tokenized-stock wrappers that do not follow the ON suffix.
+    "AMZNX", "AAPLX", "GOOGLX", "MSFTX", "NVDAX", "TSLAX",
+}
+FIAT_BASES = {
+    "USD", "EUR", "TRY", "GBP", "JPY", "CNY", "HKD", "KRW", "AUD", "CAD",
+    "CHF", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "MXN", "BRL", "ZAR",
+    "AED", "SAR", "THB", "IDR", "INR", "RUB", "UAH", "RON", "BGN", "ILS",
 }
 
 
@@ -24,7 +31,9 @@ def is_non_crypto_wrapped_symbol(symbol: str, market: dict | None = None) -> boo
     base = str(symbol or "").split("/")[0].upper().strip()
     if not base:
         return True
-    if base in NON_CRYPTO_WRAPPED_BASES or "PAXG" in base or "XAUT" in base or base.startswith("GOLD("):
+    if base in NON_CRYPTO_WRAPPED_BASES or base in FIAT_BASES:
+        return True
+    if "PAXG" in base or "XAUT" in base or base.startswith("GOLD("):
         return True
     if base.endswith("ON") and base not in CRYPTO_ON_SUFFIX_ALLOWLIST:
         return True
@@ -35,7 +44,7 @@ def is_non_crypto_wrapped_symbol(symbol: str, market: dict | None = None) -> boo
     if isinstance(info, dict):
         for key in ("assetType", "instrumentType", "productType", "securityType", "category"):
             value = str(info.get(key) or "").lower()
-            if any(word in value for word in ("equity", "stock", "etf", "commodity", "tokenized share")):
+            if any(word in value for word in ("equity", "stock", "etf", "commodity", "tokenized share", "forex", "fiat")):
                 return True
     return False
 
