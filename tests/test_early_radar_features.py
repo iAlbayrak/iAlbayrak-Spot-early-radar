@@ -273,36 +273,33 @@ def test_early_watch_does_not_flag_no_evidence_as_pre_move_setup():
     assert result["early_watch_score"] == 0
 
 
-def test_telegram_card_explains_raw_score_is_not_probability_and_shows_target_statuses():
+def test_telegram_card_uses_confirmation_and_structural_target_labels():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
     assert "SİNYAL AŞAMASI / TEYİT" in source
-    assert "ERKEN İZLEME" in source
-    assert "Puan eşiği kullanılmaz" in source
+    assert "TEYİTLİ KIRILIM" in source
+    assert "SİNYAL:" in source
+    assert "Puan eşiği kullanılmaz" not in source
     assert "SCENARIO_PLUS_20_ROOM_SUPPORTED" in source
     assert "SCENARIO_PLUS_20_ROOM_TO_REVIEW_AGAINST_RESISTANCE" in source
     assert "KIRILIM YAKIN" in source
     assert "float(value)/float(price)-1" in source
 
 
-def test_telegram_sends_stage_based_alerts_and_limits_batch():
+def test_telegram_sends_only_confirmed_execution_screened_breakouts():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
     assert 'row.get("breakout_state") != "confirmed" or not row.get("breakout_stage_confirmed")' in source
-    assert "if not early_candidate:" in source
+    assert "early_candidate" not in source
     assert "momentum_candidate" not in source
-    assert 'row.get("_alert_kind") == "EARLY_WATCH"' in source
-    assert "TP1 remains optional" in source
-    assert 'alert_budget = max(0, int(rules.get("alert_budget_per_scan", 3)))' in source
-    assert "ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:alert_budget]" in source
-    assert 'current[symbol]["active"] = False' in source
-    assert "for row, reason in ranked_alerts:" in source
+    assert 'if reward_risk < 1.5:' in source
+    assert '"CONFIRMED_ENTRY_SETUP"' in source
+    assert '"EARLY_WATCH"' in source
     assert "retry_after" in source
-    assert "Persist each successful delivery immediately" in source
-
+    assert 'current[symbol]["active"] = False' in source
 
 
 def test_telegram_card_uses_stage_labels_instead_of_score_tiers():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert "SİNYAL TÜRÜ:" in source
+    assert "SİNYAL:" in source
     assert "ARAŞTIRMA SIRASI" not in source
     assert "İŞLEM UYGUNLUĞU" not in source
 
