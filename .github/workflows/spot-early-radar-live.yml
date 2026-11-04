@@ -3,7 +3,9 @@ name: Spot Early Radar Live Monitor
 on:
   # Scan every 3 hours to stay comfortably within the private-repository Actions budget.
   schedule:
-    - cron: "7 */3 * * *"
+    # Explicit UTC hours: 00:07, 03:07, 06:07, 09:07, 12:07, 15:07, 18:07, 21:07.
+    # Türkiye is UTC+3, so these are 03:07, 06:07, 09:07, 12:07, 15:07, 18:07, 21:07, 00:07.
+    - cron: "7 0,3,6,9,12,15,18,21 * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
