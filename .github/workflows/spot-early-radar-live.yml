@@ -79,8 +79,8 @@ jobs:
           PY
 
   monitor:
-    needs: due-check
-    if: needs.due-check.outputs.run_scan == 'true'
+    needs: due_check
+    if: needs.due_check.outputs.run_scan == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
