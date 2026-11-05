@@ -479,7 +479,8 @@ def test_live_scan_uses_closed_hourly_four_hour_and_daily_candles_only():
     assert "15m" not in rules["minimum_closed_candles"]
     assert settings["timeframes"] == ["1h", "4h", "1d"]
     assert "momentum_ignition_assessment" not in source
-    assert 'cron: "7 0,3,6,9,12,15,18,21 * * *"' in workflow
+    assert 'cron: "7,17,27 0,3,6,9,12,15,18,21 * * *"' in workflow
+    assert 'cron: "37 0,3,6,9,12,15,18,21 * * *"' in workflow
     assert 'SPOT_QUALITY_SKIP_HISTORY: "1"' in workflow
     assert "Run regression tests" not in workflow
     assert "alert_outcome_tracker.py" not in workflow
@@ -550,7 +551,8 @@ def test_only_live_scan_and_twice_weekly_performance_are_scheduled():
     workflows = ROOT / ".github" / "workflows"
     live = (workflows / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     performance = (workflows / "spot-early-radar-performance.yml").read_text(encoding="utf-8")
-    assert 'cron: "7 0,3,6,9,12,15,18,21 * * *"' in live
+    assert 'cron: "7,17,27 0,3,6,9,12,15,18,21 * * *"' in live
+    assert 'cron: "37 0,3,6,9,12,15,18,21 * * *"' in live
     assert 'cron: "17 1 * * 1,4"' in performance
     for name in (
         "spot-data-check.yml",
