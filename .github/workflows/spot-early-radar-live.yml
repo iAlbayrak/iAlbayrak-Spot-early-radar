@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  due-check:
+  due_check:
     runs-on: ubuntu-latest
     outputs:
       run_scan: ${{ steps.gate.outputs.run_scan }}
