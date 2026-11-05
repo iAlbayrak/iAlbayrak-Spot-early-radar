@@ -6,6 +6,9 @@ on:
     # Explicit UTC hours: 00:07, 03:07, 06:07, 09:07, 12:07, 15:07, 18:07, 21:07.
     # Türkiye is UTC+3, so these are 03:07, 06:07, 09:07, 12:07, 15:07, 18:07, 21:07, 00:07.
     - cron: "7 0,3,6,9,12,15,18,21 * * *"
+    # Backup trigger 30 minutes later. It performs only the lightweight due check
+    # when the primary scan already completed; it catches up if GitHub skipped it.
+    - cron: "37 0,3,6,9,12,15,18,21 * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
@@ -22,7 +25,62 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due-check:
+    runs-on: ubuntu-latest
+    outputs:
+      run_scan: ${{ steps.gate.outputs.run_scan }}
+    steps:
+      - name: Checkout repository state
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Decide whether a full scan is due
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+
+          # Manual runs always execute. Scheduled backup runs execute only when
+          # the previous successful scan state is stale or missing.
+          if os.environ.get("EVENT_NAME") != "schedule":
+              print("run_scan=true")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                  f.write("run_scan=true\n")
+              raise SystemExit(0)
+
+          path = "config/telegram_alert_state.json"
+          due = True
+          try:
+              with open(path, encoding="utf-8") as f:
+                  state = json.load(f)
+              stamp = state.get("last_scan_at_utc")
+              if stamp:
+                  last = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                  if last.tzinfo is None:
+                      last = last.replace(tzinfo=timezone.utc)
+                  age_seconds = (datetime.now(timezone.utc) - last.astimezone(timezone.utc)).total_seconds()
+                  # A normal scan is due every 3 hours. The 2.5-hour threshold
+                  # lets the +30 minute backup catch a skipped primary run without
+                  # causing a duplicate scan after a successful primary run.
+                  due = age_seconds >= 2.5 * 60 * 60
+                  print(f"LAST_SCAN_AGE_SECONDS={int(age_seconds)}")
+          except Exception as exc:
+              print(f"DUE_CHECK_STATE_UNAVAILABLE={exc}")
+              due = True
+
+          print(f"FULL_SCAN_DUE={str(due).lower()}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"run_scan={str(due).lower()}\n")
+          PY
+
   monitor:
+    needs: due-check
+    if: needs.due-check.outputs.run_scan == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
