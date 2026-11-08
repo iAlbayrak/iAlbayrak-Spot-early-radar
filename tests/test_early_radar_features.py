@@ -278,7 +278,7 @@ def test_telegram_card_uses_confirmation_and_structural_target_labels():
     assert "SİNYAL AŞAMASI / TEYİT" in source
     assert "TEYİTLİ KIRILIM" in source
     assert "SİNYAL:" in source
-    assert "Puan eşiği kullanılmaz" not in source
+    assert "Puan eşiği kullanılmaz · yapısal teyit ve risk kontrolleri kullanılır" in source
     assert "SCENARIO_PLUS_20_ROOM_SUPPORTED" in source
     assert "SCENARIO_PLUS_20_ROOM_TO_REVIEW_AGAINST_RESISTANCE" in source
     assert "KIRILIM YAKIN" in source
