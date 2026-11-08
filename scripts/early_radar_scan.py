@@ -59,6 +59,9 @@ def features(d):
     d["priorlow"]=d.low.shift(1).rolling(20,min_periods=10).min()
     d["range_pct"]=(d.high.rolling(20,min_periods=10).max()-d.low.rolling(20,min_periods=10).min())/c.replace(0,float("nan"))*100
     d["range_pct_prev"]=d["range_pct"].shift(20)  # compare non-overlapping windows
+    # Longer base: spot moves often develop over several days, not only the last 20 hours.
+    d["base_range_pct"]=(d.high.rolling(72,min_periods=48).max()-d.low.rolling(72,min_periods=48).min())/c.replace(0,float("nan"))*100
+    d["base_range_pct_prev"]=d["base_range_pct"].shift(72)
     for bars, label in [(30, "ret_30d"), (60, "ret_60d"), (90, "ret_90d")]:
         d[label]=(c/c.shift(bars)-1)*100
     d["upperwick"]=(d.high-pd.concat([d.open,c],axis=1).max(axis=1))/d.open.replace(0,float("nan"))*100
@@ -685,10 +688,14 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         reasons.append("4h relative strength vs BTC")
     elif rel.get("4h") is not None and rel["4h"] < -3:
         flags.append("underperforming_btc_4h")
-    # Range contraction can be an early watch clue, never a standalone bullish signal.
+    # Spot setups can build for days. Keep the existing short squeeze and add one
+    # simple 3-day base contraction; neither is a standalone trade trigger.
     compression=False
     if ok(x.range_pct) and ok(x.range_pct_prev) and x.range_pct_prev>0:
         compression=float(x.range_pct)<=float(x.range_pct_prev)*0.75
+    long_consolidation=False
+    if ok(x.base_range_pct) and ok(x.base_range_pct_prev) and x.base_range_pct_prev>0:
+        long_consolidation=float(x.base_range_pct)<=float(x.base_range_pct_prev)*0.85
     for label in ("30d","60d","90d"):
         coin_col=f"ret_{label}"
         coin_value=float(day.iloc[-1][coin_col]) if len(day) and ok(day.iloc[-1].get(coin_col)) else None
@@ -783,6 +790,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # A setup is never promoted to trade-candidate solely by an early-watch score.
     preparation_evidence_count = sum((
         bool(compression),
+        bool(long_consolidation),
         bool(rising_lows["rising_lows"]),
         bool(rising_highs["rising_highs"]),
         bool(obv_accumulation_watch),
