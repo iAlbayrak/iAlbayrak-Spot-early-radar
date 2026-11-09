@@ -12326,6 +12326,20 @@
             }
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
+        },
+        "7d": {
+          "observed_bars": 168,
+          "end_close_return_pct": -14.4598,
+          "mfe_pct": 0.0,
+          "mae_pct": -14.7035,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 1.579910714286,
+              "target_upside_pct": 28.34,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-11-09T08:04:51.439472+00:00"
         }
       }
     },
@@ -12452,6 +12466,20 @@
             }
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
+        },
+        "7d": {
+          "observed_bars": 168,
+          "end_close_return_pct": -9.7507,
+          "mfe_pct": 10.9083,
+          "mae_pct": -13.0899,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.308105357143,
+              "target_upside_pct": 37.18,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-11-09T08:04:51.439472+00:00"
         }
       }
     },
@@ -12578,6 +12606,20 @@
             }
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
+        },
+        "7d": {
+          "observed_bars": 168,
+          "end_close_return_pct": -8.7534,
+          "mfe_pct": 4.2204,
+          "mae_pct": -12.075,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 3.603214285714,
+              "target_upside_pct": 40.81,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-11-09T08:04:51.439472+00:00"
         }
       }
     },
@@ -12644,6 +12686,14 @@
           "mae_pct": -0.3901,
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
+        },
+        "3d": {
+          "observed_bars": 72,
+          "end_close_return_pct": 0.4492,
+          "mfe_pct": 0.863,
+          "mae_pct": -0.3901,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-11-09T08:04:51.439472+00:00"
         }
       }
     },
@@ -12729,6 +12779,25 @@
             }
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
+        },
+        "3d": {
+          "observed_bars": 72,
+          "end_close_return_pct": 1.9003,
+          "mfe_pct": 6.9734,
+          "mae_pct": -4.8186,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 611.543928571429,
+              "target_upside_pct": 1.05,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 648.823928571429,
+              "target_upside_pct": 7.22,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-11-09T08:04:51.439472+00:00"
         }
       }
     },
@@ -12803,9 +12872,17 @@
           "mae_pct": -1.1609,
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
+        },
+        "3d": {
+          "observed_bars": 72,
+          "end_close_return_pct": -1.3267,
+          "mfe_pct": 1.2714,
+          "mae_pct": -1.4925,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-11-09T08:04:51.439472+00:00"
         }
       }
     }
   ],
-  "updated_at_utc": "2026-11-05T07:57:16.865080+00:00"
+  "updated_at_utc": "2026-11-09T08:04:51.439472+00:00"
 }
