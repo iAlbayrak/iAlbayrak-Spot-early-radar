@@ -1,14 +1,11 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # GitHub can occasionally delay or skip a scheduled event. Trigger three lightweight
-  # attempts in each 3-hour window; the due-check below allows only one full scan.
+  # Run a lightweight hourly heartbeat. GitHub schedules can be delayed/skipped;
+  # checking every hour makes the next 3-hour scan recover without running the
+  # expensive market scan every hour.
   schedule:
-    # Primary + two retry slots: :07, :17, :27 of each 3-hour UTC window.
-    - cron: "7,17,27 0,3,6,9,12,15,18,21 * * *"
-    # Backup trigger 30 minutes later. It performs only the lightweight due check
-    # when the primary scan already completed; it catches up if GitHub skipped it.
-    - cron: "37 0,3,6,9,12,15,18,21 * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
@@ -64,10 +61,10 @@ jobs:
                   if last.tzinfo is None:
                       last = last.replace(tzinfo=timezone.utc)
                   age_seconds = (datetime.now(timezone.utc) - last.astimezone(timezone.utc)).total_seconds()
-                  # A normal scan is due every 3 hours. The 2.5-hour threshold
-                  # lets the +30 minute backup catch a skipped primary run without
-                  # causing a duplicate scan after a successful primary run.
-                  due = age_seconds >= 2.5 * 60 * 60
+                  # Full market scans remain on a 3-hour cadence. The workflow wakes
+                  # hourly only to check whether a scan is due, so skipped/delayed
+                  # GitHub schedule events are recovered at the next hourly heartbeat.
+                  due = age_seconds >= 3 * 60 * 60
                   print(f"LAST_SCAN_AGE_SECONDS={int(age_seconds)}")
           except Exception as exc:
               print(f"DUE_CHECK_STATE_UNAVAILABLE={exc}")
