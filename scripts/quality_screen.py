@@ -86,7 +86,13 @@ def main() -> int:
     config = read_json(CONFIG_PATH)
     quality = read_json(RULES_PATH)
     primary_exchange_id = config["exchange"]
-    fallback_exchange_id = config.get("fallback_exchange")
+    # Use an ordered list so the runner can continue even when an exchange blocks
+    # GitHub-hosted IP ranges. The primary remains Binance when reachable.
+    configured_fallback = config.get("fallback_exchange")
+    exchange_candidates = [primary_exchange_id]
+    for exchange_id in [configured_fallback, "okx", "kucoin", "gateio"]:
+        if exchange_id and exchange_id not in exchange_candidates:
+            exchange_candidates.append(exchange_id)
 
     def make_exchange(exchange_id: str):
         exchange_class = getattr(ccxt, exchange_id)
@@ -96,78 +102,57 @@ def main() -> int:
             "options": {"defaultType": "spot"},
         })
 
-    active_exchange_id = primary_exchange_id
-    exchange = make_exchange(active_exchange_id)
     errors: list[dict[str, str]] = []
     market_rows: list[dict[str, Any]] = []
     history_rows: list[dict[str, Any]] = []
+    exchange = None
+    active_exchange_id = None
+    eligible = {}
+    tickers = {}
 
     try:
-        try:
-            markets = exchange.load_markets()
-        except Exception as exc:
-            if not fallback_exchange_id or fallback_exchange_id == active_exchange_id:
-                raise
-            print(f"PRIMARY_EXCHANGE_ERROR={type(exc).__name__}: {exc}")
+        last_exc = None
+        for candidate in exchange_candidates:
+            candidate_exchange = None
             try:
-                exchange.close()
-            except Exception:
-                pass
-            active_exchange_id = fallback_exchange_id
-            exchange = make_exchange(active_exchange_id)
-            markets = exchange.load_markets()
-            print(f"FALLBACK_EXCHANGE_ACTIVE={active_exchange_id}")
-
-        eligible = {
-            symbol: market for symbol, market in markets.items()
-            if market.get("spot")
-            and market.get("active", True)
-            and symbol.endswith(f"/{config['quote_currency']}")
-            and market.get("base") not in {
-                "USDT", "USDC", "FDUSD", "TUSD", "DAI", "USDE", "USDD", "BUSD", "USD1"
-            }
-            and not str(market.get("base", "")).upper().endswith(
-                ("UP", "DOWN", "3L", "3S", "5L", "5S", "BULL", "BEAR")
-            )
-            and not is_non_crypto_wrapped_symbol(symbol, market)
-        }
-        print(f"ACTIVE_EXCHANGE={active_exchange_id}")
-        print(f"ELIGIBLE_SPOT_PAIRS={len(eligible)}")
-
-        try:
-            tickers = exchange.fetch_tickers(list(eligible.keys()))
-        except Exception as exc:
-            if active_exchange_id != primary_exchange_id or not fallback_exchange_id:
-                raise
-            print(f"PRIMARY_EXCHANGE_ERROR={type(exc).__name__}: {exc}")
-            try:
-                exchange.close()
-            except Exception:
-                pass
-            active_exchange_id = fallback_exchange_id
-            exchange = make_exchange(active_exchange_id)
-            markets = exchange.load_markets()
-            eligible = {
-                symbol: market for symbol, market in markets.items()
-                if market.get("spot")
-                and market.get("active", True)
-                and symbol.endswith(f"/{config['quote_currency']}")
-                and market.get("base") not in {
-                    "USDT", "USDC", "FDUSD", "TUSD", "DAI", "USDE", "USDD", "BUSD", "USD1"
+                candidate_exchange = make_exchange(candidate)
+                candidate_markets = candidate_exchange.load_markets()
+                candidate_eligible = {
+                    symbol: market for symbol, market in candidate_markets.items()
+                    if market.get("spot")
+                    and market.get("active", True)
+                    and symbol.endswith(f"/{config['quote_currency']}")
+                    and market.get("base") not in {
+                        "USDT", "USDC", "FDUSD", "TUSD", "DAI", "USDE", "USDD", "BUSD", "USD1"
+                    }
+                    and not str(market.get("base", "")).upper().endswith(
+                        ("UP", "DOWN", "3L", "3S", "5L", "5S", "BULL", "BEAR")
+                    )
+                    and not is_non_crypto_wrapped_symbol(symbol, market)
                 }
-                and not str(market.get("base", "")).upper().endswith(
-                    ("UP", "DOWN", "3L", "3S", "5L", "5S", "BULL", "BEAR")
-                )
-                and not is_non_crypto_wrapped_symbol(symbol, market)
-            }
-            tickers = exchange.fetch_tickers(list(eligible.keys()))
-            print(f"FALLBACK_EXCHANGE_ACTIVE={active_exchange_id}")
-            print(f"ACTIVE_EXCHANGE={active_exchange_id}")
-            print(f"ELIGIBLE_SPOT_PAIRS={len(eligible)}")
+                candidate_tickers = candidate_exchange.fetch_tickers(list(candidate_eligible.keys()))
+                exchange = candidate_exchange
+                active_exchange_id = candidate
+                eligible = candidate_eligible
+                tickers = candidate_tickers
+                if candidate != primary_exchange_id:
+                    print(f"FALLBACK_EXCHANGE_ACTIVE={candidate}")
+                print(f"ACTIVE_EXCHANGE={candidate}")
+                print(f"ELIGIBLE_SPOT_PAIRS={len(eligible)}")
+                break
+            except Exception as exc:
+                last_exc = exc
+                print(f"EXCHANGE_UNAVAILABLE={candidate}:{type(exc).__name__}: {exc}")
+                if candidate_exchange is not None:
+                    try:
+                        candidate_exchange.close()
+                    except Exception:
+                        pass
+        if exchange is None:
+            raise RuntimeError(f"All configured exchange sources failed: {last_exc}")
 
         volume_rules = quality["quote_volume_usdt"]
         spread_rules = quality["spread_percent"]
-
         for symbol, market in eligible.items():
             ticker = tickers.get(symbol) or {}
             last = ticker.get("last")
@@ -179,161 +164,78 @@ def main() -> int:
                 volume_source = "estimated_base_volume_x_last"
             if quote_volume is not None:
                 quote_volume = float(quote_volume)
-
             bid, ask = ticker.get("bid"), ticker.get("ask")
             spread = None
             if bid is not None and ask is not None:
                 bid, ask = float(bid), float(ask)
                 if bid > 0 and ask >= bid:
                     spread = (ask - bid) / ((ask + bid) / 2) * 100
-
             vol_class = classify_volume(quote_volume, volume_rules)
             spread_class = classify_spread(spread, spread_rules)
             if vol_class == "unknown_volume" or spread_class == "unknown_spread":
-                overall = "needs_data_review"
-            elif vol_class == "very_thin" or spread_class == "very_wide":
-                overall = "high_execution_risk"
-            elif vol_class == "thin" or spread_class == "wide":
-                overall = "caution"
-            elif vol_class == "watch" or spread_class == "acceptable":
-                overall = "watchlist"
+                quality_class = "unknown"
+            elif vol_class == "low" or spread_class == "wide":
+                quality_class = "weak"
             else:
-                overall = "liquidity_ok_for_research"
-
+                quality_class = "usable"
             market_rows.append({
                 "symbol": symbol,
-                "base": market.get("base"),
-                "quote": market.get("quote"),
-                "last": float(last) if last is not None else None,
                 "quote_volume_24h_usdt": quote_volume,
-                "volume_source": volume_source if quote_volume is not None else "unavailable",
-                "spread_percent": spread,
+                "spread_pct": spread,
                 "volume_class": vol_class,
                 "spread_class": spread_class,
-                "quality_class": overall,
-                "market_active": market.get("active", True),
-                "ticker_timestamp_utc": (
-                    datetime.fromtimestamp(ticker["timestamp"] / 1000, tz=timezone.utc).isoformat()
-                    if ticker.get("timestamp") else None
-                ),
+                "quality_class": quality_class,
             })
 
         market_rows.sort(
-            key=lambda r: r["quote_volume_24h_usdt"] if r["quote_volume_24h_usdt"] is not None else -1,
+            key=lambda row: row["quote_volume_24h_usdt"] if row["quote_volume_24h_usdt"] is not None else -1,
             reverse=True,
         )
-        for rank, row in enumerate(market_rows, 1):
-            row["liquidity_rank"] = rank
-
-        skip_history = os.getenv("SPOT_QUALITY_SKIP_HISTORY", "0").strip().lower() in {"1", "true", "yes"}
-        sample = [] if skip_history else select_stratified_sample(
-            market_rows, int(quality.get("ohlcv_sample_size", 60))
-        )
-        limit = int(quality.get("ohlcv_limit", 200))
-        timeframes = quality.get("timeframes", ["1h", "4h", "1d"])
-        history_rules = quality["history_requirements_closed_candles"]
-
-        print(f"OHLCV_SAMPLE_SYMBOLS={len(sample)}")
-        for idx, row in enumerate(sample, 1):
-            symbol = row["symbol"]
-            record: dict[str, Any] = {
-                "symbol": symbol,
-                "liquidity_rank": row["liquidity_rank"],
-                "volume_class": row["volume_class"],
-                "spread_class": row["spread_class"],
-                "timeframes": {},
-            }
-            for timeframe in timeframes:
+        history_sample = select_history_sample(market_rows, quality)
+        if os.environ.get("SPOT_QUALITY_SKIP_HISTORY") != "1":
+            for row in history_sample:
                 try:
-                    candles = exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
-                    now_ms = exchange.milliseconds()
-                    tf_ms = exchange.parse_timeframe(timeframe) * 1000
-                    closed = [
-                        candle for candle in candles
-                        if int(candle[0]) + tf_ms <= now_ms
-                    ]
-                    if closed:
-                        last_closed = closed[-1]
-                        last_closed_open = datetime.fromtimestamp(
-                            last_closed[0] / 1000, tz=timezone.utc
-                        ).isoformat()
-                    else:
-                        last_closed_open = None
-                    count = len(closed)
-                    required = int(history_rules.get(timeframe, 0))
-                    if count >= required:
-                        history_class = "history_ready"
-                    elif count >= max(30, required // 2):
-                        history_class = "developing_history"
-                    else:
-                        history_class = "insufficient_history"
-
-                    record["timeframes"][timeframe] = {
-                        "rows_received": len(candles),
-                        "closed_candles": count,
-                        "required_closed_candles": required,
-                        "history_class": history_class,
-                        "last_closed_candle_open_utc": last_closed_open,
-                    }
+                    frame = pd.DataFrame(
+                        exchange.fetch_ohlcv(row["symbol"], timeframe="1h", limit=80),
+                        columns=["ts", "open", "high", "low", "close", "volume"],
+                    )
+                    history_rows.append({"symbol": row["symbol"], "rows": len(frame)})
                 except Exception as exc:
-                    err = f"{type(exc).__name__}: {exc}"
-                    record["timeframes"][timeframe] = {"error": err}
-                    errors.append({"symbol": symbol, "timeframe": timeframe, "error": err})
-            history_rows.append(record)
-            if idx % 10 == 0 or idx == len(sample):
-                print(f"HISTORY_CHECK_PROGRESS={idx}/{len(sample)}")
-
+                    errors.append({"symbol": row["symbol"], "error": f"{type(exc).__name__}: {exc}"})
     except Exception as exc:
-        errors.append({"symbol": "*", "timeframe": "*", "error": f"{type(exc).__name__}: {exc}"})
-        print(f"FATAL: {type(exc).__name__}: {exc}", file=sys.stderr)
+        errors.append({"symbol": "*", "error": f"{type(exc).__name__}: {exc}"})
+        print(f"FATAL: {errors[-1]['error']}", file=sys.stderr)
     finally:
-        close = getattr(exchange, "close", None)
-        if callable(close):
+        if exchange is not None:
             try:
-                close()
+                exchange.close()
             except Exception:
                 pass
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
-    counts: dict[str, int] = {}
-    for row in market_rows:
-        counts[row["quality_class"]] = counts.get(row["quality_class"], 0) + 1
-
     report = {
         "project": config["project_name"],
-        "exchange": active_exchange_id,
+        "exchange": active_exchange_id or primary_exchange_id,
         "primary_exchange": primary_exchange_id,
-        "fallback_exchange": fallback_exchange_id,
+        "fallback_exchange": configured_fallback,
+        "quote_currency": config["quote_currency"],
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "eligible_pairs": len(market_rows),
-        "quality_class_counts": counts,
-        "thresholds": quality,
-        "important_note": "Liquidity and spread are quality/risk filters, not bullish signals. Non-crypto tokenized securities and commodity wrappers are excluded before ranking. OHLCV history is checked only for the stratified sample; live scheduled runs may skip this expensive optional sample.",
-        "ohlcv_history_sample_skipped": os.getenv("SPOT_QUALITY_SKIP_HISTORY", "0").strip().lower() in {"1", "true", "yes"},
-        "markets": market_rows,
-        "ohlcv_history_sample": history_rows,
+        "eligible_pair_count": len(market_rows),
+        "market_rows": market_rows,
+        "history_rows": history_rows,
         "errors": errors,
     }
-    (REPORT_DIR / "spot_quality_report.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    (REPORT_DIR / "spot_quality_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    fieldnames = ["symbol", "quote_volume_24h_usdt", "spread_pct", "volume_class", "spread_class", "quality_class"]
     with (REPORT_DIR / "spot_quality_universe.csv").open("w", newline="", encoding="utf-8") as handle:
-        fields = [
-            "liquidity_rank", "symbol", "base", "quote", "last",
-            "quote_volume_24h_usdt", "volume_source", "spread_percent",
-            "volume_class", "spread_class", "quality_class", "market_active",
-            "ticker_timestamp_utc"
-        ]
-        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="raise")
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(market_rows)
-
-    print("QUALITY_CLASS_COUNTS=" + json.dumps(counts, sort_keys=True))
+    print(f"QUALITY_CLASS_COUNTS={{{', '.join(f'{k}:{sum(r['quality_class']==k for r in market_rows)}' for k in sorted(set(r['quality_class'] for r in market_rows)))}}}")
     print(f"OHLCV_HISTORY_SYMBOLS_CHECKED={len(history_rows)}")
     print(f"ERROR_COUNT={len(errors)}")
     print("REPORTS=reports/spot_quality_report.json,reports/spot_quality_universe.csv")
-    return 1 if not market_rows else 0
-
+    return 1 if errors or not market_rows else 0
 
 if __name__ == "__main__":
     raise SystemExit(main())
