@@ -1,7 +1,7 @@
 {
   "project_name": "spot-early-radar",
   "mode": "read_only_research_no_trading",
-  "exchange": "binance",
+  "exchange": "gateio",
   "quote_currency": "USDT",
   "reference_symbols": [
     "BTC/USDT",
