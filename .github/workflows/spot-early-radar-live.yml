@@ -54,7 +54,7 @@ jobs:
           try:
               with open(path, encoding="utf-8") as f:
                   state = json.load(f)
-              stamp = state.get("last_scan_at_utc")
+              stamp = state.get("last_successful_scan_at_utc")
               if stamp:
                   last = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
                   if last.tzinfo is None:
