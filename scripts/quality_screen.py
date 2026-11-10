@@ -131,19 +131,19 @@ def main() -> int:
                         print(f"BINANCE_ENDPOINT_TRY={public_endpoint}")
                     candidate_exchange = make_exchange(candidate_id, public_endpoint)
                     candidate_markets = candidate_exchange.load_markets()
-                candidate_eligible = {
-                    symbol: market for symbol, market in candidate_markets.items()
-                    if market.get("spot")
-                    and market.get("active", True)
-                    and symbol.endswith(f"/{config['quote_currency']}")
-                    and market.get("base") not in {
-                        "USDT", "USDC", "FDUSD", "TUSD", "DAI", "USDE", "USDD", "BUSD", "USD1"
+                    candidate_eligible = {
+                        symbol: market for symbol, market in candidate_markets.items()
+                        if market.get("spot")
+                        and market.get("active", True)
+                        and symbol.endswith(f"/{config['quote_currency']}")
+                        and market.get("base") not in {
+                            "USDT", "USDC", "FDUSD", "TUSD", "DAI", "USDE", "USDD", "BUSD", "USD1"
+                        }
+                        and not str(market.get("base", "")).upper().endswith(
+                            ("UP", "DOWN", "3L", "3S", "5L", "5S", "BULL", "BEAR")
+                        )
+                        and not is_non_crypto_wrapped_symbol(symbol, market)
                     }
-                    and not str(market.get("base", "")).upper().endswith(
-                        ("UP", "DOWN", "3L", "3S", "5L", "5S", "BULL", "BEAR")
-                    )
-                    and not is_non_crypto_wrapped_symbol(symbol, market)
-                }
                     candidate_tickers = candidate_exchange.fetch_tickers(list(candidate_eligible.keys()))
                     exchange = candidate_exchange
                     active_exchange_id = candidate
