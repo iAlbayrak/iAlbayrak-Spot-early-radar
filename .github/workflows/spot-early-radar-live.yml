@@ -1,11 +1,10 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # Run a lightweight hourly heartbeat. GitHub schedules can be delayed/skipped;
-  # checking every hour makes the next 3-hour scan recover without running the
-  # expensive market scan every hour.
+  # Frequent lightweight heartbeat improves recovery from delayed/skipped schedule events.
+  # A full market scan still runs only when the independent 3-hour scan state is due.
   schedule:
-    - cron: "7 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
@@ -50,7 +49,7 @@ jobs:
                   f.write("run_scan=true\n")
               raise SystemExit(0)
 
-          path = "config/telegram_alert_state.json"
+          path = "config/radar_schedule_state.json"
           due = True
           try:
               with open(path, encoding="utf-8") as f:
@@ -61,9 +60,9 @@ jobs:
                   if last.tzinfo is None:
                       last = last.replace(tzinfo=timezone.utc)
                   age_seconds = (datetime.now(timezone.utc) - last.astimezone(timezone.utc)).total_seconds()
-                  # Full market scans remain on a 3-hour cadence. The workflow wakes
-                  # hourly only to check whether a scan is due, so skipped/delayed
-                  # GitHub schedule events are recovered at the next hourly heartbeat.
+                  # Full market scans remain on a 3-hour cadence. The workflow wakes every
+                  # 15 minutes so delayed/skipped schedule events recover quickly without
+                  # coupling scheduling to Telegram deduplication state.
                   due = age_seconds >= 3 * 60 * 60
                   print(f"LAST_SCAN_AGE_SECONDS={int(age_seconds)}")
           except Exception as exc:
@@ -114,10 +113,10 @@ jobs:
         if: always() && inputs.test_telegram != true
         run: |
           # Older runs may not have created the optional outcomes file yet.
-          if [ -n "$(git status --porcelain -- config/telegram_alert_state.json config/telegram_alert_outcomes.json)" ]; then
+          if [ -n "$(git status --porcelain -- config/radar_schedule_state.json config/telegram_alert_state.json config/telegram_alert_outcomes.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A -- config/telegram_alert_state.json
+            git add -A -- config/radar_schedule_state.json config/telegram_alert_state.json
             if [ -f config/telegram_alert_outcomes.json ]; then
               git add -A -- config/telegram_alert_outcomes.json
             fi
@@ -125,7 +124,7 @@ jobs:
               echo "No alert-state changes to commit."
               exit 0
             fi
-            git commit -m "Update spot radar Telegram alert state"
+            git commit -m "Update spot radar runtime state"
             # Direct maintenance commits can land while this scan is running.
             # Rebase the state commit on the newest main before pushing.
             for attempt in 1 2 3; do
