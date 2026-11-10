@@ -27,17 +27,36 @@ STABLE_BASES = {
 
 def main() -> int:
     config: dict[str, Any] = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    exchange_class = getattr(ccxt, config["exchange"])
-    exchange = exchange_class({
-        "enableRateLimit": True,
-        "timeout": 30000,
-        "options": {"defaultType": "spot"},
-    })
+    primary_exchange_id = config["exchange"]
+    fallback_exchange_id = config.get("fallback_exchange")
+    def make_exchange(exchange_id: str):
+        return getattr(ccxt, exchange_id)({
+            "enableRateLimit": True,
+            "timeout": 30000,
+            "options": {"defaultType": "spot"},
+        })
+    active_exchange_id = primary_exchange_id
+    exchange = make_exchange(active_exchange_id)
     errors: list[str] = []
     rows_out: list[dict[str, Any]] = []
 
     try:
-        markets = exchange.load_markets()
+        try:
+            markets = exchange.load_markets()
+        except Exception as exc:
+            if not fallback_exchange_id:
+                raise
+            print(f"PRIMARY_EXCHANGE_ERROR={type(exc).__name__}: {exc}")
+            try:
+                close = getattr(exchange, "close", None)
+                if callable(close):
+                    close()
+            except Exception:
+                pass
+            active_exchange_id = fallback_exchange_id
+            exchange = make_exchange(active_exchange_id)
+            markets = exchange.load_markets()
+            print(f"FALLBACK_EXCHANGE_ACTIVE={active_exchange_id}")
         eligible = {
             symbol: market for symbol, market in markets.items()
             if market.get("spot")
@@ -106,7 +125,9 @@ def main() -> int:
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     snapshot = {
         "project": config["project_name"],
-        "exchange": config["exchange"],
+        "exchange": active_exchange_id,
+        "primary_exchange": primary_exchange_id,
+        "fallback_exchange": fallback_exchange_id,
         "quote_currency": config["quote_currency"],
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "purpose": "Universe discovery and data-collection prioritization only; volume is not a buy signal.",
