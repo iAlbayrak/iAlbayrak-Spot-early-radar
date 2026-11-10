@@ -16,12 +16,5 @@
   "telegram_enabled": true,
   "trade_execution_enabled": false,
   "fallback_exchange": "okx",
-  "data_source_policy": "primary_then_fallback",
-  "binance_public_endpoints": [
-    "https://api.binance.com/api/v3",
-    "https://api1.binance.com/api/v3",
-    "https://api2.binance.com/api/v3",
-    "https://api3.binance.com/api/v3",
-    "https://data-api.binance.vision/api/v3"
-  ]
+  "data_source_policy": "primary_then_fallback"
 }
