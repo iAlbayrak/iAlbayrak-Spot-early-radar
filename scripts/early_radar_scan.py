@@ -918,10 +918,29 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "disclaimer":"Research ranking only, not a probability or buy instruction. Manually review all levels."}
 
 def main():
-    ex=getattr(ccxt,SETTINGS["exchange"])({"enableRateLimit":True,"timeout":8000,"options":{"defaultType":"spot"}})
+    primary_exchange_id = SETTINGS["exchange"]
+    fallback_exchange_id = SETTINGS.get("fallback_exchange")
+    def make_exchange(exchange_id):
+        return getattr(ccxt, exchange_id)({"enableRateLimit":True,"timeout":8000,"options":{"defaultType":"spot"}})
+    active_exchange_id = primary_exchange_id
+    ex = make_exchange(active_exchange_id)
     errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]
     try:
-        markets=ex.load_markets(); tickers=ex.fetch_tickers()
+        try:
+            markets=ex.load_markets(); tickers=ex.fetch_tickers()
+        except Exception as exc:
+            if not fallback_exchange_id:
+                raise
+            print(f"PRIMARY_EXCHANGE_ERROR={type(exc).__name__}: {exc}")
+            try:
+                close=getattr(ex,"close",None)
+                if callable(close): close()
+            except Exception:
+                pass
+            active_exchange_id=fallback_exchange_id
+            ex=make_exchange(active_exchange_id)
+            markets=ex.load_markets(); tickers=ex.fetch_tickers()
+            print(f"FALLBACK_EXCHANGE_ACTIVE={active_exchange_id}")
         path=ROOT/"reports/spot_quality_universe.csv"
         if not path.exists():
             print("Missing reports/spot_quality_universe.csv; run quality screen first.",file=sys.stderr); return 2
@@ -1003,7 +1022,7 @@ def main():
     for rank, row in enumerate(top10, 1):
         row["top10_rank"] = rank
     REPORTS.mkdir(parents=True,exist_ok=True)
-    report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":SETTINGS["exchange"],
+    report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":active_exchange_id,"primary_exchange":primary_exchange_id,"fallback_exchange":fallback_exchange_id,
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
       "early_watchlist_count":len(early_watchlist),"early_watchlist":[{k:v for k,v in row.items()} for row in early_watchlist],"top10_potential_count":len(top10),"top10_potential":[{k:v for k,v in row.items()} for row in top10],
