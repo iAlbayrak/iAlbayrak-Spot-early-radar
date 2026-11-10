@@ -191,8 +191,11 @@ def main() -> int:
             key=lambda row: row["quote_volume_24h_usdt"] if row["quote_volume_24h_usdt"] is not None else -1,
             reverse=True,
         )
-        history_sample = select_history_sample(market_rows, quality)
+        # The live workflow deliberately skips optional history sampling here;
+        # the full radar scan performs the OHLCV work. Do not require optional
+        # history-selection helpers when this lightweight preflight is skipped.
         if os.environ.get("SPOT_QUALITY_SKIP_HISTORY") != "1":
+            history_sample = select_history_sample(market_rows, quality)
             for row in history_sample:
                 try:
                     frame = pd.DataFrame(
