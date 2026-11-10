@@ -1063,6 +1063,18 @@ def main():
     with (REPORTS/"early_radar_top10_potential.csv").open("w",newline="",encoding="utf-8") as f:
         top_fields=list(top10[0].keys()) if top10 else ["symbol","score","potential_score_excluding_market_regime","alert_phase"]
         w=csv.DictWriter(f,fieldnames=top_fields,extrasaction="ignore"); w.writeheader(); w.writerows(top10)
+    # Persist scheduling state only after a usable market scan has completed.
+    if results:
+        schedule_state_path = ROOT / "config" / "radar_schedule_state.json"
+        schedule_state_path.write_text(
+            json.dumps({
+                "last_successful_scan_at_utc": datetime.now(timezone.utc).isoformat(),
+                "symbols_scanned": len(results),
+                "exchange": active_exchange_id,
+            }, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print("SCHEDULE_STATE_UPDATED=radar_schedule_state.json")
     print(f"SYMBOLS_SCANNED={len(results)}"); print(f"WATCH_CANDIDATES={report['candidate_count']}")
     print(f"ERROR_COUNT={len(errors)}"); print(f"SKIPPED_INSUFFICIENT_HISTORY={len(skipped_insufficient_history)}")
     print(f"RESEARCH_WATCHLIST={len(watchlist)}")
