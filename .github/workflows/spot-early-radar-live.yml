@@ -1,10 +1,10 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # Frequent lightweight heartbeat improves recovery from delayed/skipped schedule events.
-  # A full market scan still runs only when the independent 3-hour scan state is due.
+  # Three schedule attempts in each 3-hour window. The independent due gate
+  # permits only one full scan, so retries improve reliability without tripling OHLCV work.
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7,17,27 0,3,6,9,12,15,18,21 * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
@@ -60,9 +60,9 @@ jobs:
                   if last.tzinfo is None:
                       last = last.replace(tzinfo=timezone.utc)
                   age_seconds = (datetime.now(timezone.utc) - last.astimezone(timezone.utc)).total_seconds()
-                  # Full market scans remain on a 3-hour cadence. The workflow wakes every
-                  # 15 minutes so delayed/skipped schedule events recover quickly without
-                  # coupling scheduling to Telegram deduplication state.
+                  # Full market scans remain on a 3-hour cadence. Three scheduled attempts
+                  # are made in each 3-hour window; the next attempt can recover if the
+                  # first is delayed or skipped, without coupling scheduling to Telegram state.
                   due = age_seconds >= 3 * 60 * 60
                   print(f"LAST_SCAN_AGE_SECONDS={int(age_seconds)}")
           except Exception as exc:
