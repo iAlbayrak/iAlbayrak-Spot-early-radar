@@ -920,9 +920,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
 def main():
     primary_exchange_id = SETTINGS["exchange"]
     fallback_exchange_id = SETTINGS.get("fallback_exchange") or "okx"
-    # Try Binance once as the preferred source. Repeated alternative Binance
-    # hostname attempts all produced the same HTTP 451 on GitHub-hosted runners,
-    # so go straight to OKX on failure to avoid wasting workflow time.
+    # Try the configured primary public spot source once, then continue directly
+    # with the configured fallback to avoid wasting workflow time.
     exchange_candidates = [primary_exchange_id]
     if fallback_exchange_id != primary_exchange_id:
         exchange_candidates.append(fallback_exchange_id)
