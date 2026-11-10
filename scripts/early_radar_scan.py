@@ -999,6 +999,12 @@ def main():
     early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)
     # Seven-family equal-weight percentile ranking; this is relative rank, not a probability.
     rank_features = {
+        "price_structure": lambda r: (
+            2 * int(bool(r.get("rising_lows")))
+            + 2 * int(bool(r.get("rising_highs")))
+            + 2 * int(r.get("inverse_head_shoulders_state") == "breakout_confirmed")
+            + int(bool(r.get("candlestick_patterns")))
+        ),
         "compression": lambda r: int(bool(r.get("range_compression_watch"))),
         "obv_flow": lambda r: float(r.get("obv_flow_ratio_20h") or 0),
         "multiweek_rs": lambda r: sum(1 for v in (r.get("relative_strength_vs_btc_pct_points") or {}).values() if isinstance(v, (int, float)) and v > 0),
@@ -1017,7 +1023,7 @@ def main():
     for row in results:
         ranks = list(row.get("component_percentiles", {}).values())
         row["research_rank_percentile"] = round(sum(ranks) / len(ranks), 1) if ranks else 0.0
-        row["rank_basis"] = "equal-weight mean of seven within-scan component percentiles; ranking only, not probability"
+        row["rank_basis"] = "equal-weight mean of structure, compression, flow, relative strength, volume, breakout readiness, resistance distance and higher-timeframe context percentiles; ranking only, not probability"
     top10=sorted(results, key=lambda r:(r.get("research_rank_percentile",0),r.get("score",0)), reverse=True)[:10]
     for rank, row in enumerate(top10, 1):
         row["top10_rank"] = rank
@@ -1032,7 +1038,7 @@ def main():
       "trading_enabled":False,
       "telegram_enabled":bool(SETTINGS.get("telegram_enabled",False)),
       "telegram_status_note":"Enabled by settings; GitHub Actions secrets and actual delivery are checked by scripts/telegram_notify.py.",
-"scoring_note":"Live alerts are stage-based, not score-gated. Early preparation uses independent 1h structure clues (compression, rising lows/highs and OBV-style flow); confirmed breakout uses closed 1h resistance, relative volume and 4h strength versus BTC. 4h and daily trends provide context. Scores and pattern labels are diagnostic only, not calibrated probabilities. Verified news, fundamentals, tokenomics/unlocks and holder concentration are not integrated. TP levels are conditional structural scenarios, not promises.",
+"scoring_note":"Live alerts are stage-based, not score-gated. Price/candle structure is a primary evidence family: rising lows/highs, compression, support/resistance behaviour and validated reversal/continuation patterns are read before volume is used as confirmation. Confirmed breakout still uses a closed 1h resistance break, relative volume and 4h strength versus BTC to avoid chasing weak candles. 4h and daily trends provide context. Scores and pattern labels are diagnostic only, not calibrated probabilities. Verified news, fundamentals, tokenomics/unlocks and holder concentration are not integrated. TP levels are conditional structural scenarios, not promises.",
       "candidates":[r for r in results if r["status"]=="watch_candidate"],"all_results":results}
     (REPORTS/"early_radar_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     eligible_results=[r for r in results if r["status"]=="watch_candidate"]
@@ -1050,6 +1056,20 @@ def main():
     with (REPORTS/"early_radar_top10_potential.csv").open("w",newline="",encoding="utf-8") as f:
         top_fields=list(top10[0].keys()) if top10 else ["symbol","score","potential_score_excluding_market_regime","alert_phase"]
         w=csv.DictWriter(f,fieldnames=top_fields,extrasaction="ignore"); w.writeheader(); w.writerows(top10)
+    # Scheduling state is deliberately independent from Telegram state. Write it
+    # only after the market scan completed and produced a usable result set.
+    if results:
+        schedule_state_path = ROOT / "config" / "radar_schedule_state.json"
+        schedule_state_path.write_text(
+            json.dumps({
+                "last_successful_scan_at_utc": datetime.now(timezone.utc).isoformat(),
+                "symbols_scanned": len(results),
+                "exchange": active_exchange_id,
+            }, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(f"SCHEDULE_STATE_UPDATED={schedule_state_path.name}")
+
     print(f"SYMBOLS_SCANNED={len(results)}"); print(f"WATCH_CANDIDATES={report['candidate_count']}")
     print(f"ERROR_COUNT={len(errors)}"); print(f"SKIPPED_INSUFFICIENT_HISTORY={len(skipped_insufficient_history)}")
     print(f"RESEARCH_WATCHLIST={len(watchlist)}")
