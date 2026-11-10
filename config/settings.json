@@ -1,7 +1,7 @@
 {
   "project_name": "spot-early-radar",
   "mode": "read_only_research_no_trading",
-  "exchange": "mexc",
+  "exchange": "binance",
   "quote_currency": "USDT",
   "reference_symbols": [
     "BTC/USDT",
@@ -14,5 +14,7 @@
   ],
   "ohlcv_limit": 400,
   "telegram_enabled": true,
-  "trade_execution_enabled": false
+  "trade_execution_enabled": false,
+  "fallback_exchange": "kraken",
+  "data_source_policy": "primary_then_fallback"
 }
