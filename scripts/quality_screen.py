@@ -86,9 +86,8 @@ def main() -> int:
     config = read_json(CONFIG_PATH)
     quality = read_json(RULES_PATH)
     primary_exchange_id = config["exchange"]
-    # Binance remains the preferred source. If the GitHub-hosted runner receives
-    # a geographic/WAF block, move directly to OKX instead of retrying several
-    # Binance hostnames that previously returned the same HTTP 451.
+    # Gate.io is the primary public spot source. If it is unavailable from the
+    # GitHub-hosted runner, continue directly with OKX.
     configured_fallback = config.get("fallback_exchange") or "okx"
     exchange_candidates = [primary_exchange_id]
     if configured_fallback != primary_exchange_id:
