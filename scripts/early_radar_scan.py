@@ -919,57 +919,49 @@ def analyse(symbol,fs,ticker,qclass,regimes):
 
 def main():
     primary_exchange_id = SETTINGS["exchange"]
-    fallback_exchange_id = SETTINGS.get("fallback_exchange")
+    fallback_exchange_id = SETTINGS.get("fallback_exchange") or "okx"
+    # Try Binance once as the preferred source. Repeated alternative Binance
+    # hostname attempts all produced the same HTTP 451 on GitHub-hosted runners,
+    # so go straight to OKX on failure to avoid wasting workflow time.
     exchange_candidates = [primary_exchange_id]
-    for exchange_id in [fallback_exchange_id, "okx", "kucoin", "gateio"]:
-        if exchange_id and exchange_id not in exchange_candidates:
-            exchange_candidates.append(exchange_id)
-    def make_exchange(exchange_id, public_endpoint=None):
-        exchange = getattr(ccxt, exchange_id)({"enableRateLimit":True,"timeout":8000,"options":{"defaultType":"spot"}})
-        if public_endpoint:
-            exchange.urls["api"]["public"] = public_endpoint
-        return exchange
+    if fallback_exchange_id != primary_exchange_id:
+        exchange_candidates.append(fallback_exchange_id)
 
-    def candidate_connections(exchange_id):
-        if exchange_id != "binance":
-            return [(exchange_id, None)]
-        endpoints = SETTINGS.get("binance_public_endpoints") or ["https://api.binance.com/api/v3"]
-        return [(exchange_id, endpoint) for endpoint in endpoints]
+    def make_exchange(exchange_id):
+        return getattr(ccxt, exchange_id)({
+            "enableRateLimit": True,
+            "timeout": 8000,
+            "options": {"defaultType": "spot"},
+        })
+
     active_exchange_id = None
     ex = None
     errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]
     try:
         last_exchange_error = None
         for candidate in exchange_candidates:
-            candidate_success = False
-            for candidate_id, public_endpoint in candidate_connections(candidate):
-                candidate_exchange = None
-                try:
-                    if public_endpoint:
-                        print(f"BINANCE_ENDPOINT_TRY={public_endpoint}")
-                    candidate_exchange = make_exchange(candidate_id, public_endpoint)
-                    candidate_markets = candidate_exchange.load_markets()
-                    candidate_tickers = candidate_exchange.fetch_tickers()
-                    ex = candidate_exchange
-                    active_exchange_id = candidate
-                    markets = candidate_markets
-                    tickers = candidate_tickers
-                    if public_endpoint:
-                        print(f"BINANCE_ENDPOINT_ACTIVE={public_endpoint}")
-                    if candidate != primary_exchange_id:
-                        print(f"FALLBACK_EXCHANGE_ACTIVE={candidate}")
-                    print(f"ACTIVE_EXCHANGE={candidate}")
-                    candidate_success = True
-                    break
-                except Exception as exc:
-                    last_exchange_error = exc
-                    endpoint_label = public_endpoint or candidate
-                    print(f"EXCHANGE_ENDPOINT_UNAVAILABLE={candidate}:{endpoint_label}:{type(exc).__name__}: {exc}")
-                    if candidate_exchange is not None:
-                        try: candidate_exchange.close()
-                        except Exception: pass
-            if candidate_success:
+            candidate_exchange = None
+            try:
+                candidate_exchange = make_exchange(candidate)
+                candidate_markets = candidate_exchange.load_markets()
+                candidate_tickers = candidate_exchange.fetch_tickers()
+                ex = candidate_exchange
+                active_exchange_id = candidate
+                markets = candidate_markets
+                tickers = candidate_tickers
+                if candidate != primary_exchange_id:
+                    print(f"FALLBACK_EXCHANGE_ACTIVE={candidate}")
+                print(f"ACTIVE_EXCHANGE={candidate}")
                 break
+            except Exception as exc:
+                last_exchange_error = exc
+                print(f"EXCHANGE_UNAVAILABLE={candidate}:{type(exc).__name__}: {exc}")
+                if candidate_exchange is not None:
+                    try:
+                        candidate_exchange.close()
+                    except Exception:
+                        pass
+
         if ex is None:
             raise RuntimeError(f"All exchange sources failed: {last_exchange_error}")
         path=ROOT/"reports/spot_quality_universe.csv"
