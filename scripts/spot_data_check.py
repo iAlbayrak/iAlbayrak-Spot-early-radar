@@ -32,15 +32,17 @@ def utc_iso(ms: int | None) -> str | None:
 def main() -> int:
     config = load_config()
     exchange_id = config["exchange"]
-    exchange_class = getattr(ccxt, exchange_id, None)
-    if exchange_class is None:
-        raise RuntimeError(f"CCXT exchange not found: {exchange_id}")
-
-    exchange = exchange_class({
-        "enableRateLimit": True,
-        "timeout": 20000,
-        "options": {"defaultType": "spot"},
-    })
+    fallback_exchange_id = config.get("fallback_exchange")
+    def make_exchange(exchange_name: str):
+        exchange_class = getattr(ccxt, exchange_name, None)
+        if exchange_class is None:
+            raise RuntimeError(f"CCXT exchange not found: {exchange_name}")
+        return exchange_class({
+            "enableRateLimit": True,
+            "timeout": 20000,
+            "options": {"defaultType": "spot"},
+        })
+    exchange = make_exchange(exchange_id)
 
     print(f"PROJECT={config['project_name']}")
     print(f"MODE={config['mode']}")
@@ -60,7 +62,17 @@ def main() -> int:
     }
 
     try:
-        markets = exchange.load_markets()
+        try:
+            markets = exchange.load_markets()
+        except Exception as exc:
+            if not fallback_exchange_id:
+                raise
+            print(f"PRIMARY_EXCHANGE_ERROR={type(exc).__name__}: {exc}")
+            exchange_id = fallback_exchange_id
+            exchange = make_exchange(exchange_id)
+            markets = exchange.load_markets()
+            print(f"FALLBACK_EXCHANGE_ACTIVE={exchange_id}")
+        report["exchange"] = exchange_id
         spot_markets = {
             symbol: market
             for symbol, market in markets.items()
