@@ -997,7 +997,7 @@ def main():
     # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
     early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)
-    # Seven-family equal-weight percentile ranking; this is relative rank, not a probability.
+    # Eight-family equal-weight percentile ranking; price/candle structure is a first-class family. This is relative rank, not a probability.
     rank_features = {
         "price_structure": lambda r: (
             2 * int(bool(r.get("rising_lows")))
