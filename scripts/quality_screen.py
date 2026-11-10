@@ -85,18 +85,39 @@ def select_stratified_sample(rows: list[dict[str, Any]], size: int) -> list[dict
 def main() -> int:
     config = read_json(CONFIG_PATH)
     quality = read_json(RULES_PATH)
-    exchange_class = getattr(ccxt, config["exchange"])
-    exchange = exchange_class({
-        "enableRateLimit": True,
-        "timeout": 30000,
-        "options": {"defaultType": "spot"},
-    })
+    primary_exchange_id = config["exchange"]
+    fallback_exchange_id = config.get("fallback_exchange")
+
+    def make_exchange(exchange_id: str):
+        exchange_class = getattr(ccxt, exchange_id)
+        return exchange_class({
+            "enableRateLimit": True,
+            "timeout": 30000,
+            "options": {"defaultType": "spot"},
+        })
+
+    active_exchange_id = primary_exchange_id
+    exchange = make_exchange(active_exchange_id)
     errors: list[dict[str, str]] = []
     market_rows: list[dict[str, Any]] = []
     history_rows: list[dict[str, Any]] = []
 
     try:
-        markets = exchange.load_markets()
+        try:
+            markets = exchange.load_markets()
+        except Exception as exc:
+            if not fallback_exchange_id or fallback_exchange_id == active_exchange_id:
+                raise
+            print(f"PRIMARY_EXCHANGE_ERROR={type(exc).__name__}: {exc}")
+            try:
+                exchange.close()
+            except Exception:
+                pass
+            active_exchange_id = fallback_exchange_id
+            exchange = make_exchange(active_exchange_id)
+            markets = exchange.load_markets()
+            print(f"FALLBACK_EXCHANGE_ACTIVE={active_exchange_id}")
+
         eligible = {
             symbol: market for symbol, market in markets.items()
             if market.get("spot")
@@ -110,8 +131,40 @@ def main() -> int:
             )
             and not is_non_crypto_wrapped_symbol(symbol, market)
         }
+        print(f"ACTIVE_EXCHANGE={active_exchange_id}")
         print(f"ELIGIBLE_SPOT_PAIRS={len(eligible)}")
-        tickers = exchange.fetch_tickers(list(eligible.keys()))
+
+        try:
+            tickers = exchange.fetch_tickers(list(eligible.keys()))
+        except Exception as exc:
+            if active_exchange_id != primary_exchange_id or not fallback_exchange_id:
+                raise
+            print(f"PRIMARY_EXCHANGE_ERROR={type(exc).__name__}: {exc}")
+            try:
+                exchange.close()
+            except Exception:
+                pass
+            active_exchange_id = fallback_exchange_id
+            exchange = make_exchange(active_exchange_id)
+            markets = exchange.load_markets()
+            eligible = {
+                symbol: market for symbol, market in markets.items()
+                if market.get("spot")
+                and market.get("active", True)
+                and symbol.endswith(f"/{config['quote_currency']}")
+                and market.get("base") not in {
+                    "USDT", "USDC", "FDUSD", "TUSD", "DAI", "USDE", "USDD", "BUSD", "USD1"
+                }
+                and not str(market.get("base", "")).upper().endswith(
+                    ("UP", "DOWN", "3L", "3S", "5L", "5S", "BULL", "BEAR")
+                )
+                and not is_non_crypto_wrapped_symbol(symbol, market)
+            }
+            tickers = exchange.fetch_tickers(list(eligible.keys()))
+            print(f"FALLBACK_EXCHANGE_ACTIVE={active_exchange_id}")
+            print(f"ACTIVE_EXCHANGE={active_exchange_id}")
+            print(f"ELIGIBLE_SPOT_PAIRS={len(eligible)}")
+
         volume_rules = quality["quote_volume_usdt"]
         spread_rules = quality["spread_percent"]
 
@@ -248,7 +301,9 @@ def main() -> int:
 
     report = {
         "project": config["project_name"],
-        "exchange": config["exchange"],
+        "exchange": active_exchange_id,
+        "primary_exchange": primary_exchange_id,
+        "fallback_exchange": fallback_exchange_id,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "eligible_pairs": len(market_rows),
         "quality_class_counts": counts,
