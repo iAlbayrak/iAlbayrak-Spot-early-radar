@@ -231,7 +231,9 @@ def main() -> int:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(market_rows)
-    print(f"QUALITY_CLASS_COUNTS={{{', '.join(f'{k}:{sum(r['quality_class']==k for r in market_rows)}' for k in sorted(set(r['quality_class'] for r in market_rows)))}}}")
+    class_counts = {k: sum(row["quality_class"] == k for row in market_rows)
+                    for k in sorted(set(row["quality_class"] for row in market_rows))}
+    print(f"QUALITY_CLASS_COUNTS={class_counts}")
     print(f"OHLCV_HISTORY_SYMBOLS_CHECKED={len(history_rows)}")
     print(f"ERROR_COUNT={len(errors)}")
     print("REPORTS=reports/spot_quality_report.json,reports/spot_quality_universe.csv")
