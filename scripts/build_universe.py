@@ -1,6 +1,8 @@
-"""Build a read-only, liquidity-ranked MEXC spot USDT universe snapshot.
+"""Build a read-only crypto-only spot USDT universe snapshot.
 
-24h quote volume is used only to prioritize data collection, never as a buy signal.
+Binance is primary and the configured secondary exchange is used only on a
+primary-access failure. 24h quote volume prioritizes data collection but never
+creates a bullish signal; chart/candle structure remains the radar's core logic.
 No credentials, orders, or Telegram messages are used.
 """
 from __future__ import annotations
@@ -69,8 +71,8 @@ def main() -> int:
         print(f"ACTIVE_SPOT_PAIRS_BEFORE_FILTERS={sum(1 for m in markets.values() if m.get('spot') and m.get('active', True) and str(m.get('symbol','')).endswith('/'+config['quote_currency']))}")
         print(f"ELIGIBLE_PAIRS_AFTER_BASIC_FILTERS={len(eligible)}")
 
-        # MEXC supports bulk ticker retrieval; if the endpoint fails, stop rather
-        # than silently mislabel a partial universe as complete.
+        # Bulk ticker retrieval is required for a complete universe snapshot. Do not
+        # silently mislabel a partial response as the full market universe.
         tickers = exchange.fetch_tickers(list(eligible.keys()))
         for symbol, market in eligible.items():
             ticker = tickers.get(symbol) or {}
