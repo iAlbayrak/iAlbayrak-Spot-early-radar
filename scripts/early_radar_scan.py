@@ -707,8 +707,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         coin_value=float(day.iloc[-1][coin_col]) if len(day) and ok(day.iloc[-1].get(coin_col)) else None
         btc_value=regimes.get("BTC/USDT",{}).get("1d",{}).get(f"return_{label}_pct")
         rel[label]=round(coin_value-float(btc_value),3) if ok(coin_value) and ok(btc_value) else None
+    # Compression and breakout readiness already contribute to the primary
+    # structure family. Keep this helper for persistent relative strength only
+    # so the same evidence is not counted twice.
     early_setup_points, early_reasons=shared_early_setup_points(
-        rel.get("4h"), compression, breakout_confirmed,
+        rel.get("4h"), False, False,
         rel.get("30d"), rel.get("60d"), rel.get("90d")
     )
     reasons.extend(early_reasons)
@@ -718,10 +721,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         entry=max(0, entry-3)
         flags.append("head_shoulders_breakdown_risk")
     reasons.extend(patterns.get("reasons", []))
-    score=calculate_score(structure,volume,entry+early_setup_points,regime_score)
+    confirmation = volume + (3 if obv_accumulation_watch else 0)
+    score=calculate_score(structure,confirmation,entry+early_setup_points,regime_score)
     # Separate raw setup potential from benchmark context so a strong coin setup
     # is not confused with a favourable overall market regime.
-    potential_score=calculate_score(structure,volume,entry+early_setup_points,0)
+    potential_score=calculate_score(structure,confirmation,entry+early_setup_points,0)
     if flags_daily_unknown: flags.append("daily_trend_unknown_short_history")
     invalid=max(0.0,support-0.25*max(atr, float(y.atr) if ok(y.atr) and y.atr>0 else atr))
     stoplo=invalid; stophi=invalid
@@ -841,9 +845,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "take_profit_plan":tp_plan,
       "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
-      "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
+      "score_components":{"structure":structure,"volume_price":volume,"confirmation":confirmation,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
-        "direct_score_inputs":{"structure":structure,"volume_price":volume,"entry_room":entry,"btc_eth_regime":regime_score},
+        "direct_score_inputs":{"structure":structure,"confirmation":confirmation,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
         "normalization_model":"price_structure_weighted_v2",
         "technical_pattern_points_reported_only":patterns.get("points",0),
         "libra_points_reported_only":libra.get("libra_points",0),
@@ -1022,7 +1026,7 @@ def main():
     # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
     early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)
-    # Seven-family equal-weight percentile ranking; this is relative rank, not a probability.
+    # Multi-family equal-weight percentile ranking; this is relative rank, not a probability.
     rank_features = {
         "compression": lambda r: int(bool(r.get("range_compression_watch"))),
         "obv_flow": lambda r: float(r.get("obv_flow_ratio_20h") or 0),
