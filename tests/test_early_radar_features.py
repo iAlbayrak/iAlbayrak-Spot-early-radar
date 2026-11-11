@@ -459,7 +459,7 @@ def test_higher_timeframe_context_uses_closed_daily_history():
 def test_higher_timeframe_context_marks_short_history_unknown():
     context = MODULE.higher_timeframe_context(sample_frame(20))
     assert context["weekly_state"] == "unknown"
-    assert context["monthly_state"] == "unknown"
+    assert "monthly_state" not in context
 
 
 def test_higher_timeframe_context_includes_quarterly_and_yearly():
@@ -472,6 +472,25 @@ def test_higher_timeframe_context_includes_quarterly_and_yearly():
     assert "quarterly_state" not in context
     assert "yearly_state" not in context
 
+
+
+def test_live_coverage_merges_two_exchange_metadata_without_doubling_ohlcv_budget():
+    quality = (ROOT / "scripts" / "quality_screen.py").read_text(encoding="utf-8")
+    scanner = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert '"exchange_source"' in quality
+    assert 'MERGED_CRYPTO_UNIVERSE' in quality
+    assert 'COVERAGE_NOTE=Both exchanges supply metadata' in quality
+    assert 'source=row.get("exchange_source")' in scanner
+    assert 'max_symbols=int(RULES["max_symbols"])' in scanner
+    assert 'SCAN_SOURCE_COUNTS=' in scanner
+
+
+def test_hourly_due_gate_preserves_three_hour_full_scan_recovery():
+    workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
+    assert 'cron: "7 * * * *"' in workflow
+    assert 'age_seconds >= 3 * 60 * 60' in workflow
+    assert 'last_successful_scan_at_utc' in workflow
+    assert 'SCHEDULE_STATE_UPDATED=radar_schedule_state.json' in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
 
 
 def test_live_scan_uses_closed_hourly_four_hour_and_daily_candles_only():
