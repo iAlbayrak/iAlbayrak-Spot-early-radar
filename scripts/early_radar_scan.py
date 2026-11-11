@@ -67,10 +67,15 @@ def features(d):
     d["upperwick"]=(d.high-pd.concat([d.open,c],axis=1).max(axis=1))/d.open.replace(0,float("nan"))*100
     return d
 
-def calculate_score(structure, volume, entry, regime_score):
-    """Normalize bounded setup points; bearish benchmark context may subtract points."""
-    # Direct inputs top out at 14 structure + 12 volume/price + 5 entry + 10 regime = 41.
-    return round(max(0, min(100, (structure + volume + entry + regime_score) / 41 * 100)), 1)
+def calculate_score(structure, confirmation, entry, regime_score):
+    """Normalize the live ranking score with price structure as the dominant family.
+
+    Structure is intentionally weighted more heavily than volume. Volume confirms
+    participation and liquidity, but total candle volume alone cannot distinguish
+    buying from selling pressure.
+    """
+    raw = structure * 1.7 + confirmation + entry + regime_score
+    return round(max(0, min(100, raw / 52 * 100)), 1)
 
 
 def technical_pattern_assessment(frame):
@@ -550,56 +555,30 @@ def regime(d):
 
 
 def higher_timeframe_context(daily):
-    """Derive closed weekly/monthly structure from closed daily candles; never uses future data."""
-    unknown = {"weekly_state": "unknown", "monthly_state": "unknown", "quarterly_state": "unknown", "yearly_state": "unknown",
-               "daily_history_days": int(len(daily)),
-               "weekly_bars": 0, "monthly_bars": 0, "quarterly_bars": 0,
-               "weekly_return_pct": None, "monthly_return_pct": None, "quarterly_return_pct": None, "year_return_365d_pct": None,
-               "distance_to_365d_high_pct": None, "distance_to_365d_low_pct": None}
+    """Use closed daily candles to derive only optional weekly context.
+
+    The live decision hierarchy is 1h trigger, 4h structure and daily trend.
+    Weekly context is retained only when enough history exists; monthly/quarterly/
+    yearly resampling is intentionally excluded from live scoring to avoid sparse,
+    noisy context on newer spot assets.
+    """
+    out = {"weekly_state": "unknown", "daily_history_days": int(len(daily) if daily is not None else 0),
+           "weekly_bars": 0, "weekly_return_pct": None}
     if daily is None or len(daily) < 30:
-        return unknown
+        return out
     d = daily.copy()
     d["dt"] = pd.to_datetime(d["ts"], unit="ms", utc=True)
     d = d.set_index("dt").sort_index()
-    # Resample only already-closed daily candles. The daily fetcher removes the live candle.
     weekly = d.resample("W-SUN", label="right", closed="right").agg(
         {"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
-    monthly = d.resample("MS").agg(
-        {"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
-    quarterly = d.resample("QS").agg({"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
-    out = dict(unknown)
-    out.update({"weekly_bars": int(len(weekly)), "monthly_bars": int(len(monthly)), "quarterly_bars": int(len(quarterly))})
+    out["weekly_bars"] = int(len(weekly))
     if len(weekly) >= 20:
         wc = weekly["close"]
         e20 = wc.ewm(span=20, adjust=False).mean()
-        out["weekly_state"] = "bullish" if wc.iloc[-1] > e20.iloc[-1] and e20.iloc[-1] >= e20.iloc[-5] else ("bearish" if wc.iloc[-1] < e20.iloc[-1] and e20.iloc[-1] <= e20.iloc[-5] else "mixed")
+        out["weekly_state"] = "bullish" if wc.iloc[-1] > e20.iloc[-1] and e20.iloc[-1] >= e20.iloc[-5] else (
+            "bearish" if wc.iloc[-1] < e20.iloc[-1] and e20.iloc[-1] <= e20.iloc[-5] else "mixed")
         if len(wc) >= 5 and wc.iloc[-5] > 0:
             out["weekly_return_pct"] = round((wc.iloc[-1] / wc.iloc[-5] - 1) * 100, 2)
-    if len(monthly) >= 6:
-        mc = monthly["close"]
-        e3 = mc.ewm(span=3, adjust=False).mean()
-        e6 = mc.ewm(span=6, adjust=False).mean()
-        out["monthly_state"] = "bullish" if mc.iloc[-1] > e3.iloc[-1] >= e6.iloc[-1] else ("bearish" if mc.iloc[-1] < e3.iloc[-1] <= e6.iloc[-1] else "mixed")
-        if len(mc) >= 3 and mc.iloc[-3] > 0:
-            out["monthly_return_pct"] = round((mc.iloc[-1] / mc.iloc[-3] - 1) * 100, 2)
-    if len(quarterly) >= 4:
-        qc = quarterly["close"]
-        qema = qc.ewm(span=4, adjust=False).mean()
-        out["quarterly_state"] = "bullish" if qc.iloc[-1] > qema.iloc[-1] and qema.iloc[-1] >= qema.iloc[-2] else ("bearish" if qc.iloc[-1] < qema.iloc[-1] and qema.iloc[-1] <= qema.iloc[-2] else "mixed")
-        if len(qc) >= 2 and qc.iloc[-2] > 0:
-            out["quarterly_return_pct"] = round((qc.iloc[-1] / qc.iloc[-2] - 1) * 100, 2)
-    last_price = float(daily["close"].iloc[-1])
-    if len(d) >= 366 and float(d["close"].iloc[-366]) > 0:
-        out["year_return_365d_pct"] = round((last_price / float(d["close"].iloc[-366]) - 1) * 100, 2)
-        yr = out["year_return_365d_pct"]
-        ema200 = float(d["close"].ewm(span=200, adjust=False).mean().iloc[-1])
-        out["yearly_state"] = "bullish" if yr > 0 and last_price >= ema200 else ("bearish" if yr < 0 and last_price < ema200 else "mixed")
-    high365 = float(d["high"].tail(365).max())
-    low365 = float(d["low"].tail(365).min())
-    if last_price > 0:
-        out["distance_to_365d_high_pct"] = round((high365 / last_price - 1) * 100, 2)
-        out["distance_to_365d_low_pct"] = round((last_price / low365 - 1) * 100, 2) if low365 > 0 else None
-    out["daily_history_days"] = int(len(daily))
     return out
 
 def analyse(symbol,fs,ticker,qclass,regimes):
@@ -629,11 +608,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if x.close>x.ema20>x.ema50: reasons.append("1h EMA20>EMA50 (context only)")
     if higher["weekly_state"] == "bullish": reasons.append("weekly structure supportive (derived from closed daily candles)")
     elif higher["weekly_state"] == "bearish": reasons.append("weekly structure bearish; long-term overhead risk")
-    if higher["monthly_state"] == "bullish": reasons.append("monthly structure supportive (limited recent history)")
-    elif higher["monthly_state"] == "bearish": reasons.append("monthly structure bearish; avoid treating short-term bounce as full trend reversal")
-    if y.close>y.ema20>y.ema50: structure+=9; reasons.append("4h trend bullish")
-    if z is not None and len(day)>=55 and z.close>z.ema20: structure+=5; reasons.append("daily close above EMA20")
-    elif z is None or len(day)<55: flags_daily_unknown=True
+    if y.close>y.ema20>y.ema50: structure+=8; reasons.append("4h trend bullish")
+    # Daily context should not disappear on assets with only a few months of history.
+    if z is not None and len(day)>=20 and z.close>z.ema20: structure+=5; reasons.append("daily trend supportive")
+    elif z is None or len(day)<20: flags_daily_unknown=True
     else: flags_daily_unknown=False
     if rsi>75: reasons.append("RSI overbought veto/context")
     if ok(x.priorhigh) and price>=x.priorhigh*.985 and price<=x.priorhigh*1.025: reasons.append("near prior 20-bar breakout level (context only)")
@@ -642,6 +620,31 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if breakout_state == "approaching": reasons.append("breakout approaching: price within 2% of 48h resistance with supportive volume")
     elif breakout_state == "retest_watch": reasons.append("breakout-level retest watch: price holding near prior resistance")
     reasons.extend(breakout.get("reasons", []))
+    # Market structure is the primary decision family: repeated higher lows/highs
+    # over the recent multi-day base matter more than a single indicator candle.
+    lows_for_structure = list(fs["1h"].low.tail(int(RULES.get("rising_lows_lookback_1h", 72))).astype(float))
+    highs_for_structure = list(fs["1h"].high.tail(int(RULES.get("rising_lows_lookback_1h", 72))).astype(float))
+    rising_lows = rising_lows_assessment(lows_for_structure)
+    rising_highs = rising_highs_assessment(highs_for_structure)
+    if rising_lows["rising_lows"]:
+        structure += 8; reasons.append("successive higher lows: bullish market structure")
+    if rising_highs["rising_highs"]:
+        structure += 6; reasons.append("successive higher highs: bullish market structure")
+    if rising_lows["rising_lows"] and rising_highs["rising_highs"]:
+        structure += 4; reasons.append("higher-high/higher-low structure alignment")
+    if compression:
+        structure += 5; reasons.append("range compression supports breakout preparation")
+    if long_consolidation:
+        structure += 3; reasons.append("multi-day base contraction")
+    if breakout_state in {"approaching", "retest_watch"}:
+        structure += 5; reasons.append("price is in a defined breakout/retest trigger zone")
+    if patterns.get("candlestick_patterns"):
+        structure += 2; reasons.append("bullish candlestick structure supports setup")
+    if patterns.get("inverse_head_shoulders_state") == "breakout_confirmed":
+        structure += 4; reasons.append("inverse head-and-shoulders breakout supports structure")
+    if libra.get("libra_state") == "confirmed" and libra.get("libra_direction") == "bullish":
+        structure += 4; reasons.append("bullish neckline structure confirmed")
+
     volume=0; flags=[]
     if rsi>75: flags.append("rsi_overbought")
     if breakout_state == "confirmed_extended":
@@ -669,13 +672,15 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if spread is None: flags.append("spread_unknown")
     elif spread>1: flags.append("spread_very_wide")
     elif spread>.5: entry=max(0,entry-8); flags.append("wide_spread")
+    # BTC/ETH provide market context, not a hard veto. Strong individual coins can
+    # legitimately diverge from the benchmarks.
     regime_score=0; btc=regimes.get("BTC/USDT",{}); eth=regimes.get("ETH/USDT",{})
-    if btc.get("1h",{}).get("state")=="bullish": regime_score+=3
-    if btc.get("4h",{}).get("state")=="bullish": regime_score+=5
-    if eth.get("4h",{}).get("state")=="bullish": regime_score+=3
-    if btc.get("4h",{}).get("state")=="bearish": regime_score-=5; flags.append("btc_4h_bearish")
-    if btc.get("1d",{}).get("state")=="bearish": regime_score-=3; flags.append("btc_daily_bearish")
-    regime_score=max(-8,min(10,regime_score))
+    if btc.get("4h",{}).get("state")=="bullish": regime_score+=2
+    if btc.get("1d",{}).get("state")=="bullish": regime_score+=1
+    if eth.get("4h",{}).get("state")=="bullish": regime_score+=1
+    if btc.get("4h",{}).get("state")=="bearish": regime_score-=2; flags.append("btc_4h_bearish_context")
+    if btc.get("1d",{}).get("state")=="bearish": regime_score-=1; flags.append("btc_daily_bearish_context")
+    regime_score=max(-3,min(4,regime_score))
     # Relative strength is measured against BTC using matched closed-candle horizons.
     rel={}
     for tf,df,benchmark_key in [("1h",h,"1h"),("4h",f,"4h"),("1d",day,"1d")]:
@@ -706,8 +711,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         rel.get("30d"), rel.get("60d"), rel.get("90d")
     )
     reasons.extend(early_reasons)
-    # Keep compression, OBV, breakout readiness and chart patterns out of legacy additive score; they are ranked once in independent families.
-    early_setup_points = 0
+    # Early evidence is now retained as a modest confirmation contribution rather
+    # than being calculated and then discarded.
     if patterns.get("head_shoulders_state") == "breakdown_confirmed":
         entry=max(0, entry-3)
         flags.append("head_shoulders_breakdown_risk")
@@ -767,10 +772,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     high90 = float(day.high.tail(90).max()) if len(day) >= 90 else None
     distance_high30 = (high30 / price - 1) * 100 if high30 is not None and high30 >= price else 0.0
     distance_high90 = (high90 / price - 1) * 100 if high90 is not None and high90 >= price else 0.0
-    lows_1h = list(fs["1h"].low.tail(int(RULES.get("rising_lows_lookback_1h", 24))).astype(float))
-    rising_lows = rising_lows_assessment(lows_1h)
-    highs_1h = list(fs["1h"].high.tail(int(RULES.get("rising_lows_lookback_1h", 24))).astype(float))
-    rising_highs = rising_highs_assessment(highs_1h)
+
     early_watch = early_watch_assessment(
         compression=compression, obv_watch=obv_accumulation_watch,
         rising_lows=rising_lows["rising_lows"],
@@ -841,11 +843,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "score_components":{"structure":structure,"volume_price":volume,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
         "direct_score_inputs":{"structure":structure,"volume_price":volume,"entry_room":entry,"btc_eth_regime":regime_score},
-        "normalization_denominator":41,
+        "normalization_model":"price_structure_weighted_v2",
         "technical_pattern_points_reported_only":patterns.get("points",0),
         "libra_points_reported_only":libra.get("libra_points",0),
-        "direct_score_excludes":["Fibonacci proximity","Parabolic SAR state","candlestick patterns","head-and-shoulders pattern points","Libra pattern points","OBV flow points","range compression points","breakout readiness points"],
-        "note":"The main score and equal-weight research percentile rank are separate models. Do not add reported-only pattern points to the main score without independent historical validation."
+        "direct_score_excludes":["Fibonacci proximity","Parabolic SAR state"],
+        "note":"Price structure, compression, breakout readiness and modest pattern evidence contribute to the live ranking. Market context remains a soft modifier, not a veto."
       },
       "analysis_evidence_groups":{
         "structure_and_patterns":{
@@ -904,8 +906,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,"tradability_label":("NOT_ACTIONABLE_SPREAD" if spread is not None and spread>1.0 else "NOT_ACTIONABLE_STOP" if risk_pct is not None and risk_pct>12 else "QUALITY_UNKNOWN" if qclass in {"unknown","needs_data_review"} else "RESEARCH_LIQUIDITY_OK" if qclass=="liquidity_ok_for_research" else "CAUTION"),
       "stop_model":"48h structural support minus 4h ATR buffer; R targets use this exact distance",
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
-      "higher_timeframe_context":higher,"trend_1w":higher["weekly_state"],"trend_1M":higher["monthly_state"],
-      "trend_3M":higher["quarterly_state"],"trend_1y":higher["yearly_state"],
+      "higher_timeframe_context":higher,"trend_1w":higher["weekly_state"],
       "rsi_1h":round(rsi,2),"relative_volume_20h":round(vr,2) if ok(vr) else None,"volume_anomaly_ratio_vs_prior_20h":round(vr,2) if ok(vr) else None,
       "volume_anomaly_watch":bool(ok(vr) and vr>=2.0),"return_1h_pct":round(ret1,2),"return_4h_pct":round(ret4,2),
       "atr_1h_pct":round(atr/price*100,2),"support_recent_48h":support,"resistance_recent_48h":resistance,
@@ -1028,7 +1029,8 @@ def main():
         "volume_change": lambda r: min(float(r.get("volume_anomaly_ratio_vs_prior_20h") or 0), 5.0),
         "breakout_readiness": lambda r: int(r.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}),
         "distance_to_high": lambda r: -min(float(r.get("distance_to_30d_high_pct") or 100), float(r.get("distance_to_90d_high_pct") or 100)),
-        "higher_timeframe_alignment": lambda r: (int(r.get("trend_1w") == "bullish") - int(r.get("trend_1w") == "bearish") + int(r.get("trend_1M") == "bullish") - int(r.get("trend_1M") == "bearish") + int(r.get("trend_3M") == "bullish") - int(r.get("trend_3M") == "bearish") + int(r.get("trend_1y") == "bullish") - int(r.get("trend_1y") == "bearish")),
+        "market_structure": lambda r: (2 * int(bool(r.get("rising_lows"))) + 2 * int(bool(r.get("rising_highs"))) + int(r.get("trend_4h") == "bullish") + int(r.get("trend_1d") == "bullish")),
+        "weekly_context": lambda r: int(r.get("trend_1w") == "bullish") - int(r.get("trend_1w") == "bearish"),
     }
     for name, feature in rank_features.items():
         vals = sorted(feature(row) for row in results)
