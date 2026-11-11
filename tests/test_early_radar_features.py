@@ -399,9 +399,12 @@ def test_score_model_audit_separates_direct_score_inputs_from_reported_pattern_e
     assert '"price_volume_and_early_flow"' in source
     assert '"market_context"' in source
     assert '"risk_and_data_quality"' in source
-    # Reported pattern evidence remains visible but is not silently added to the main score.
+    # Price structure evidence is intentionally promoted into the live ranking,
+    # while Fibonacci/SAR remain descriptive context.
     assert 'entry+early_setup_points,regime_score' in source
-    assert 'early_setup_points = 0' in source
+    assert 'early_setup_points = 0' not in source
+    assert 'successive higher lows: bullish market structure' in source
+    assert 'range compression supports breakout preparation' in source
 
 
 
@@ -426,10 +429,13 @@ def test_insufficient_history_is_diagnostic_not_counted_as_runtime_error():
 
 
 
-def test_main_score_uses_actual_maximum_direct_input_points():
-    assert MODULE.calculate_score(14, 12, 5, 10) == 100
+def test_main_score_is_price_structure_weighted_and_bounded():
+    structure_heavy = MODULE.calculate_score(20, 7, 5, 0)
+    confirmation_heavy = MODULE.calculate_score(10, 14, 5, 0)
+    assert structure_heavy > confirmation_heavy
+    assert MODULE.calculate_score(30, 12, 5, 4) == 100
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
-    assert '"normalization_denominator":41' in source
+    assert '"normalization_model":"price_structure_weighted_v2"' in source
 
 
 def test_higher_timeframe_context_uses_closed_daily_history():
@@ -445,11 +451,9 @@ def test_higher_timeframe_context_uses_closed_daily_history():
     })
     context = MODULE.higher_timeframe_context(daily)
     assert context["weekly_bars"] >= 55
-    assert context["monthly_bars"] >= 12
     assert context["weekly_state"] == "bullish"
-    assert context["monthly_state"] == "bullish"
-    assert context["distance_to_365d_high_pct"] >= 0
-    assert context["distance_to_365d_low_pct"] >= 0
+    assert "monthly_state" not in context
+    assert "quarterly_state" not in context
 
 
 def test_higher_timeframe_context_marks_short_history_unknown():
@@ -463,10 +467,10 @@ def test_higher_timeframe_context_includes_quarterly_and_yearly():
     close = 100 + np.arange(n) * 0.2 + np.sin(np.arange(n) / 9) * 1.0
     daily = pd.DataFrame({"ts": np.arange(n, dtype=np.int64) * 86_400_000, "open": close - 0.2, "high": close + 1.0, "low": close - 1.0, "close": close, "volume": np.full(n, 1000.0)})
     context = MODULE.higher_timeframe_context(daily)
-    assert context["quarterly_bars"] >= 4
-    assert context["quarterly_state"] in {"bullish", "bearish", "mixed"}
-    assert context["yearly_state"] in {"bullish", "bearish", "mixed"}
-    assert context["year_return_365d_pct"] is not None
+    assert context["weekly_bars"] >= 50
+    assert "monthly_state" not in context
+    assert "quarterly_state" not in context
+    assert "yearly_state" not in context
 
 
 
