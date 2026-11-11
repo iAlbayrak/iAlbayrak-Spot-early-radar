@@ -941,6 +941,7 @@ def main():
         # Open each public source once. OHLCV requests are still limited to the
         # selected max_symbols universe, not multiplied by the number of sources.
         for exchange_id in exchange_ids:
+            ex=None
             try:
                 ex=make_exchange(exchange_id)
                 markets_by_source[exchange_id]=ex.load_markets()
