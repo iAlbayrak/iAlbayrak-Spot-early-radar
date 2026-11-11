@@ -86,161 +86,129 @@ def main() -> int:
     config = read_json(CONFIG_PATH)
     quality = read_json(RULES_PATH)
     primary_exchange_id = config["exchange"]
-    # Gate.io is the primary public spot source. If it is unavailable from the
-    # GitHub-hosted runner, continue directly with OKX.
-    configured_fallback = config.get("fallback_exchange") or "okx"
-    exchange_candidates = [primary_exchange_id]
-    if configured_fallback != primary_exchange_id:
-        exchange_candidates.append(configured_fallback)
+    fallback_exchange_id = config.get("fallback_exchange") or "okx"
+    exchange_ids = list(dict.fromkeys([primary_exchange_id, fallback_exchange_id]))
 
     def make_exchange(exchange_id: str):
-        exchange_class = getattr(ccxt, exchange_id)
-        return exchange_class({
-            "enableRateLimit": True,
-            "timeout": 30000,
+        return getattr(ccxt, exchange_id)({
+            "enableRateLimit": True, "timeout": 30000,
             "options": {"defaultType": "spot"},
         })
 
     errors: list[dict[str, str]] = []
-    market_rows: list[dict[str, Any]] = []
-    history_rows: list[dict[str, Any]] = []
-    exchange = None
-    active_exchange_id = None
-    eligible = {}
-    tickers = {}
-
+    source_rows: dict[str, dict[str, dict[str, Any]]] = {}
+    successful_sources: list[str] = []
+    exchanges: dict[str, Any] = {}
     try:
-        last_exc = None
-        for candidate in exchange_candidates:
-            candidate_exchange = None
+        # Both exchanges are queried only for lightweight market/ticker metadata.
+        # This expands the candidate universe without doubling the later 250-symbol
+        # OHLCV scan budget.
+        for exchange_id in exchange_ids:
+            ex = None
             try:
-                candidate_exchange = make_exchange(candidate)
-                candidate_markets = candidate_exchange.load_markets()
-                candidate_eligible = {
-                    symbol: market for symbol, market in candidate_markets.items()
-                    if market.get("spot")
-                    and market.get("active", True)
+                ex = make_exchange(exchange_id)
+                markets = ex.load_markets()
+                eligible = {
+                    symbol: market for symbol, market in markets.items()
+                    if market.get("spot") and market.get("active", True)
                     and symbol.endswith(f"/{config['quote_currency']}")
-                    and market.get("base") not in {
-                        "USDT", "USDC", "FDUSD", "TUSD", "DAI", "USDE", "USDD", "BUSD", "USD1"
-                    }
-                    and not str(market.get("base", "")).upper().endswith(
-                        ("UP", "DOWN", "3L", "3S", "5L", "5S", "BULL", "BEAR")
-                    )
+                    and market.get("base") not in {"USDT","USDC","FDUSD","TUSD","DAI","USDE","USDD","BUSD","USD1"}
+                    and not str(market.get("base","")).upper().endswith(("UP","DOWN","3L","3S","5L","5S","BULL","BEAR"))
                     and not is_non_crypto_wrapped_symbol(symbol, market)
                 }
-                candidate_tickers = candidate_exchange.fetch_tickers(list(candidate_eligible.keys()))
-                exchange = candidate_exchange
-                active_exchange_id = candidate
-                eligible = candidate_eligible
-                tickers = candidate_tickers
-                if candidate != primary_exchange_id:
-                    print(f"FALLBACK_EXCHANGE_ACTIVE={candidate}")
-                print(f"ACTIVE_EXCHANGE={candidate}")
-                print(f"ELIGIBLE_SPOT_PAIRS={len(eligible)}")
-                break
+                tickers = ex.fetch_tickers(list(eligible.keys()))
+                successful_sources.append(exchange_id)
+                source_rows[exchange_id] = {}
+                for symbol, market in eligible.items():
+                    ticker = tickers.get(symbol) or {}
+                    last, qv, bv = ticker.get("last"), ticker.get("quoteVolume"), ticker.get("baseVolume")
+                    if qv is None and last is not None and bv is not None:
+                        qv = float(last) * float(bv)
+                    qv = float(qv) if qv is not None else None
+                    bid, ask = ticker.get("bid"), ticker.get("ask")
+                    spread = None
+                    if bid is not None and ask is not None and float(bid) > 0 and float(ask) >= float(bid):
+                        spread = (float(ask)-float(bid))/((float(ask)+float(bid))/2)*100
+                    vol_class = classify_volume(qv, quality["quote_volume_usdt"])
+                    spread_class = classify_spread(spread, quality["spread_percent"])
+                    quality_class = "unknown" if "unknown" in (vol_class, spread_class) else ("weak" if vol_class=="low" or spread_class=="wide" else "usable")
+                    source_rows[exchange_id][symbol] = {
+                        "symbol": symbol, "exchange_source": exchange_id,
+                        "quote_volume_24h_usdt": qv, "spread_pct": spread,
+                        "volume_class": vol_class, "spread_class": spread_class,
+                        "quality_class": quality_class,
+                    }
+                exchanges[exchange_id] = ex
+                ex = None
+                print(f"EXCHANGE_UNIVERSE_READY={exchange_id} PAIRS={len(source_rows[exchange_id])}")
             except Exception as exc:
-                last_exc = exc
-                print(f"EXCHANGE_UNAVAILABLE={candidate}:{type(exc).__name__}: {exc}")
-                if candidate_exchange is not None:
-                    try:
-                        candidate_exchange.close()
-                    except Exception:
-                        pass
+                errors.append({"symbol":"*", "exchange":exchange_id, "error":f"{type(exc).__name__}: {exc}"})
+                print(f"EXCHANGE_UNAVAILABLE={exchange_id}:{type(exc).__name__}: {exc}")
+            finally:
+                if ex is not None:
+                    try: ex.close()
+                    except Exception: pass
 
-        if exchange is None:
-            raise RuntimeError(f"All configured exchange sources failed: {last_exc}")
+        if not successful_sources:
+            raise RuntimeError("All configured exchange sources failed")
 
-        volume_rules = quality["quote_volume_usdt"]
-        spread_rules = quality["spread_percent"]
-        for symbol, market in eligible.items():
-            ticker = tickers.get(symbol) or {}
-            last = ticker.get("last")
-            quote_volume = ticker.get("quoteVolume")
-            base_volume = ticker.get("baseVolume")
-            volume_source = "exchange_quote_volume"
-            if quote_volume is None and last is not None and base_volume is not None:
-                quote_volume = float(last) * float(base_volume)
-                volume_source = "estimated_base_volume_x_last"
-            if quote_volume is not None:
-                quote_volume = float(quote_volume)
-            bid, ask = ticker.get("bid"), ticker.get("ask")
-            spread = None
-            if bid is not None and ask is not None:
-                bid, ask = float(bid), float(ask)
-                if bid > 0 and ask >= bid:
-                    spread = (ask - bid) / ((ask + bid) / 2) * 100
-            vol_class = classify_volume(quote_volume, volume_rules)
-            spread_class = classify_spread(spread, spread_rules)
-            if vol_class == "unknown_volume" or spread_class == "unknown_spread":
-                quality_class = "unknown"
-            elif vol_class == "low" or spread_class == "wide":
-                quality_class = "weak"
-            else:
-                quality_class = "usable"
-            market_rows.append({
-                "symbol": symbol,
-                "quote_volume_24h_usdt": quote_volume,
-                "spread_pct": spread,
-                "volume_class": vol_class,
-                "spread_class": spread_class,
-                "quality_class": quality_class,
-            })
+        # Merge duplicate symbols. Prefer primary for execution/data continuity;
+        # for unique assets keep whichever exchange exposes the pair.
+        merged: dict[str, dict[str, Any]] = {}
+        for exchange_id in successful_sources:
+            for symbol, row in source_rows[exchange_id].items():
+                current = merged.get(symbol)
+                if current is None or (exchange_id == primary_exchange_id and current["exchange_source"] != primary_exchange_id):
+                    merged[symbol] = dict(row)
+                elif current["quote_volume_24h_usdt"] is None or (
+                    row["quote_volume_24h_usdt"] is not None and row["quote_volume_24h_usdt"] > current["quote_volume_24h_usdt"]
+                ):
+                    # Keep the better-liquidity source for a duplicate unless the
+                    # primary is explicitly preferred and usable.
+                    if current["exchange_source"] != primary_exchange_id:
+                        merged[symbol] = dict(row)
 
-        market_rows.sort(
-            key=lambda row: row["quote_volume_24h_usdt"] if row["quote_volume_24h_usdt"] is not None else -1,
-            reverse=True,
-        )
-        # The live workflow deliberately skips optional history sampling here;
-        # the full radar scan performs the OHLCV work. Do not require optional
-        # history-selection helpers when this lightweight preflight is skipped.
+        market_rows = list(merged.values())
+        market_rows.sort(key=lambda r: r["quote_volume_24h_usdt"] if r["quote_volume_24h_usdt"] is not None else -1, reverse=True)
+
+        history_rows: list[dict[str, Any]] = []
         if os.environ.get("SPOT_QUALITY_SKIP_HISTORY") != "1":
-            history_sample = select_history_sample(market_rows, quality)
-            for row in history_sample:
+            # Optional history checks remain bounded and use each row's source.
+            for row in select_history_sample(market_rows, quality):
                 try:
-                    frame = pd.DataFrame(
-                        exchange.fetch_ohlcv(row["symbol"], timeframe="1h", limit=80),
-                        columns=["ts", "open", "high", "low", "close", "volume"],
-                    )
-                    history_rows.append({"symbol": row["symbol"], "rows": len(frame)})
+                    ex = make_exchange(row["exchange_source"])
+                    frame = pd.DataFrame(ex.fetch_ohlcv(row["symbol"], timeframe="1h", limit=80),
+                                         columns=["ts","open","high","low","close","volume"])
+                    history_rows.append({"symbol":row["symbol"],"exchange_source":row["exchange_source"],"rows":len(frame)})
                 except Exception as exc:
-                    errors.append({"symbol": row["symbol"], "error": f"{type(exc).__name__}: {exc}"})
+                    errors.append({"symbol":row["symbol"],"error":f"{type(exc).__name__}: {exc}"})
+                finally:
+                    try: ex.close()
+                    except Exception: pass
     except Exception as exc:
-        errors.append({"symbol": "*", "error": f"{type(exc).__name__}: {exc}"})
+        errors.append({"symbol":"*","error":f"{type(exc).__name__}: {exc}"})
+        market_rows=[]; history_rows=[]
         print(f"FATAL: {errors[-1]['error']}", file=sys.stderr)
-    finally:
-        if exchange is not None:
-            try:
-                exchange.close()
-            except Exception:
-                pass
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     report = {
-        "project": config["project_name"],
-        "exchange": active_exchange_id or primary_exchange_id,
-        "primary_exchange": primary_exchange_id,
-        "fallback_exchange": configured_fallback,
-        "quote_currency": config["quote_currency"],
+        "project": config["project_name"], "exchange": primary_exchange_id,
+        "primary_exchange": primary_exchange_id, "fallback_exchange": fallback_exchange_id,
+        "active_sources": successful_sources, "quote_currency": config["quote_currency"],
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "eligible_pair_count": len(market_rows),
-        "market_rows": market_rows,
-        "history_rows": history_rows,
-        "errors": errors,
+        "eligible_pair_count": len(market_rows), "market_rows": market_rows,
+        "history_rows": history_rows, "errors": errors,
     }
-    (REPORT_DIR / "spot_quality_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    fieldnames = ["symbol", "quote_volume_24h_usdt", "spread_pct", "volume_class", "spread_class", "quality_class"]
-    with (REPORT_DIR / "spot_quality_universe.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(market_rows)
-    class_counts = {k: sum(row["quality_class"] == k for row in market_rows)
-                    for k in sorted(set(row["quality_class"] for row in market_rows))}
-    print(f"QUALITY_CLASS_COUNTS={class_counts}")
-    print(f"OHLCV_HISTORY_SYMBOLS_CHECKED={len(history_rows)}")
+    (REPORT_DIR/"spot_quality_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    fieldnames=["symbol","exchange_source","quote_volume_24h_usdt","spread_pct","volume_class","spread_class","quality_class"]
+    with (REPORT_DIR/"spot_quality_universe.csv").open("w",newline="",encoding="utf-8") as handle:
+        writer=csv.DictWriter(handle,fieldnames=fieldnames); writer.writeheader(); writer.writerows(market_rows)
+    print(f"ACTIVE_EXCHANGE_SOURCES={','.join(successful_sources)}")
+    print(f"MERGED_CRYPTO_UNIVERSE={len(market_rows)}")
     print(f"ERROR_COUNT={len(errors)}")
+    print("COVERAGE_NOTE=Both exchanges supply metadata; later OHLCV scan remains capped by max_symbols.")
     print("REPORTS=reports/spot_quality_report.json,reports/spot_quality_universe.csv")
-    return 1 if errors or not market_rows else 0
+    return 1 if not market_rows else 0
 
 if __name__ == "__main__":
     raise SystemExit(main())
