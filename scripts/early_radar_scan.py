@@ -926,102 +926,115 @@ def analyse(symbol,fs,ticker,qclass,regimes):
 def main():
     primary_exchange_id = SETTINGS["exchange"]
     fallback_exchange_id = SETTINGS.get("fallback_exchange") or "okx"
-    # Try the configured primary public spot source once, then continue directly
-    # with the configured fallback to avoid wasting workflow time.
-    exchange_candidates = [primary_exchange_id]
-    if fallback_exchange_id != primary_exchange_id:
-        exchange_candidates.append(fallback_exchange_id)
+    exchange_ids = list(dict.fromkeys([primary_exchange_id, fallback_exchange_id]))
 
     def make_exchange(exchange_id):
         return getattr(ccxt, exchange_id)({
-            "enableRateLimit": True,
-            "timeout": 8000,
+            "enableRateLimit": True, "timeout": 8000,
             "options": {"defaultType": "spot"},
         })
 
-    active_exchange_id = None
-    ex = None
+    active_exchange_id = primary_exchange_id
+    exchanges={}; markets_by_source={}; tickers_by_source={}
     errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]
     try:
-        last_exchange_error = None
-        for candidate in exchange_candidates:
-            candidate_exchange = None
+        # Open each public source once. OHLCV requests are still limited to the
+        # selected max_symbols universe, not multiplied by the number of sources.
+        for exchange_id in exchange_ids:
             try:
-                candidate_exchange = make_exchange(candidate)
-                candidate_markets = candidate_exchange.load_markets()
-                candidate_tickers = candidate_exchange.fetch_tickers()
-                ex = candidate_exchange
-                active_exchange_id = candidate
-                markets = candidate_markets
-                tickers = candidate_tickers
-                if candidate != primary_exchange_id:
-                    print(f"FALLBACK_EXCHANGE_ACTIVE={candidate}")
-                print(f"ACTIVE_EXCHANGE={candidate}")
-                break
+                ex=make_exchange(exchange_id)
+                markets_by_source[exchange_id]=ex.load_markets()
+                tickers_by_source[exchange_id]=ex.fetch_tickers()
+                exchanges[exchange_id]=ex
+                print(f"EXCHANGE_SCAN_SOURCE_READY={exchange_id}")
             except Exception as exc:
-                last_exchange_error = exc
-                print(f"EXCHANGE_UNAVAILABLE={candidate}:{type(exc).__name__}: {exc}")
-                if candidate_exchange is not None:
-                    try:
-                        candidate_exchange.close()
-                    except Exception:
-                        pass
+                errors.append({"symbol":"*","exchange":exchange_id,"timeframe":"setup","error":f"{type(exc).__name__}: {exc}"})
+                print(f"EXCHANGE_UNAVAILABLE={exchange_id}:{type(exc).__name__}: {exc}")
+                try: ex.close()
+                except Exception: pass
 
-        if ex is None:
-            raise RuntimeError(f"All exchange sources failed: {last_exchange_error}")
+        if not exchanges:
+            raise RuntimeError("All exchange sources failed")
+        if primary_exchange_id not in exchanges:
+            active_exchange_id=next(iter(exchanges))
+            print(f"FALLBACK_EXCHANGE_ACTIVE={active_exchange_id}")
+
         path=ROOT/"reports/spot_quality_universe.csv"
         if not path.exists():
             print("Missing reports/spot_quality_universe.csv; run quality screen first.",file=sys.stderr); return 2
         rows=list(csv.DictReader(path.open(encoding="utf-8")))
         rows.sort(key=lambda r:float(r.get("quote_volume_24h_usdt") or 0),reverse=True)
-        for s in ["BTC/USDT","ETH/USDT"]:
-            regimes[s]={}
+
+        # Benchmark context uses the primary source when available, otherwise the
+        # first healthy source. It is deliberately a soft modifier.
+        regime_exchange_id = primary_exchange_id if primary_exchange_id in exchanges else active_exchange_id
+        regime_ex = exchanges[regime_exchange_id]
+        for sym in ["BTC/USDT","ETH/USDT"]:
+            regimes[sym]={}
             for tf in TFS:
                 try:
-                    frame=candles(ex,s,tf,RULES["ohlcv_limit"])
-                    regimes[s][tf]=regime(frame)
+                    frame=candles(regime_ex,sym,tf,RULES["ohlcv_limit"])
+                    regimes[sym][tf]=regime(frame)
                     if len(frame)>1:
-                        regimes[s][tf]["return_pct"]=round((float(frame.iloc[-1].close)/float(frame.iloc[-2].close)-1)*100,4)
+                        regimes[sym][tf]["return_pct"]=round((float(frame.iloc[-1].close)/float(frame.iloc[-2].close)-1)*100,4)
                     if tf=="1d":
                         for bars,label in [(30,"30d"),(60,"60d"),(90,"90d")]:
                             if len(frame)>bars:
-                                regimes[s][tf][f"return_{label}_pct"]=round((float(frame.iloc[-1].close)/float(frame.iloc[-1-bars].close)-1)*100,4)
-                except Exception as e: regimes[s][tf]={"state":"unknown","error":str(e)}; errors.append({"symbol":s,"timeframe":tf,"error":str(e)})
-        eligible_rows = [r for r in rows if r.get("symbol") in markets and r.get("symbol") in tickers
-                        and r.get("symbol") not in ("BTC/USDT", "ETH/USDT")
-                        and not is_non_crypto_wrapped_symbol(r.get("symbol"), markets.get(r.get("symbol")))]
-        rotation_hours = max(1, int(RULES.get("scan_rotation_interval_hours", 3)))
-        scan_rotation_slot = int(datetime.now(timezone.utc).timestamp() // (rotation_hours * 3600))
-        selected = select_rotating_scan_universe(
-            eligible_rows,
-            max_symbols=int(RULES["max_symbols"]),
-            core_symbols=int(RULES.get("scan_core_symbols", 150)),
-            slot=scan_rotation_slot,
+                                regimes[sym][tf][f"return_{label}_pct"]=round((float(frame.iloc[-1].close)/float(frame.iloc[-1-bars].close)-1)*100,4)
+                except Exception as e:
+                    regimes[sym][tf]={"state":"unknown","error":str(e)}
+                    errors.append({"symbol":sym,"timeframe":tf,"error":str(e)})
+
+        eligible_rows=[]
+        for row in rows:
+            source=row.get("exchange_source") or active_exchange_id
+            symbol=row.get("symbol")
+            if source not in exchanges or symbol not in markets_by_source[source] or symbol not in tickers_by_source[source]:
+                continue
+            if symbol in ("BTC/USDT","ETH/USDT"):
+                continue
+            if is_non_crypto_wrapped_symbol(symbol, markets_by_source[source].get(symbol)):
+                continue
+            eligible_rows.append(row)
+
+        rotation_hours=max(1,int(RULES.get("scan_rotation_interval_hours",3)))
+        scan_rotation_slot=int(datetime.now(timezone.utc).timestamp()//(rotation_hours*3600))
+        selected=select_rotating_scan_universe(
+            eligible_rows,max_symbols=int(RULES["max_symbols"]),
+            core_symbols=int(RULES.get("scan_core_symbols",150)),slot=scan_rotation_slot,
         )
+        source_counts={}
+        for row in selected: source_counts[row.get("exchange_source") or active_exchange_id]=source_counts.get(row.get("exchange_source") or active_exchange_id,0)+1
         print(f"CRYPTO_ELIGIBLE_UNIVERSE={len(eligible_rows)}")
+        print(f"SCAN_SOURCE_COUNTS={json.dumps(source_counts,sort_keys=True)}")
         print(f"SCAN_ROTATION_SLOT={scan_rotation_slot}")
-        print(f"SCAN_CORE_SYMBOLS={min(int(RULES.get('scan_core_symbols', 150)), len(selected))}")
-        print(f"SCAN_ROTATING_SYMBOLS={max(0, len(selected)-int(RULES.get('scan_core_symbols', 150)))}")
+        print(f"SCAN_CORE_SYMBOLS={min(int(RULES.get('scan_core_symbols',150)),len(selected))}")
+        print(f"SCAN_ROTATING_SYMBOLS={max(0,len(selected)-int(RULES.get('scan_core_symbols',150)))}")
+
         for i,row in enumerate(selected,1):
-            s=row["symbol"]
+            sym=row["symbol"]; source=row.get("exchange_source") or active_exchange_id
+            ex=exchanges[source]
             try:
-                fs={tf:candles(ex,s,tf,RULES["ohlcv_limit"]) for tf in TFS}
+                fs={tf:candles(ex,sym,tf,RULES["ohlcv_limit"]) for tf in TFS}
                 minimums=RULES["minimum_closed_candles"]
-                # Do not discard every newer listing just because daily history is short.
-                # 1h/4h must support structure analysis; daily trend is marked unknown if short.
                 if len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"]:
-                    skipped_insufficient_history.append({"symbol":s,"timeframe":"all","reason":"insufficient_history_minimums",
+                    skipped_insufficient_history.append({"symbol":sym,"exchange_source":source,"timeframe":"all","reason":"insufficient_history_minimums",
                       "closed_candles":{tf:len(fs[tf]) for tf in TFS}})
                     continue
-                results.append(analyse(s,fs,tickers[s],row.get("quality_class","unknown"),regimes))
-            except Exception as e: errors.append({"symbol":s,"timeframe":"all","error":f"{type(e).__name__}: {e}"})
+                result=analyse(sym,fs,tickers_by_source[source][sym],row.get("quality_class","unknown"),regimes)
+                result["exchange_source"]=source
+                results.append(result)
+            except Exception as e:
+                errors.append({"symbol":sym,"exchange_source":source,"timeframe":"all","error":f"{type(e).__name__}: {e}"})
             if i%10==0 or i==len(selected): print(f"SCAN_PROGRESS={i}/{len(selected)}")
     except Exception as e:
-        errors.append({"symbol":"*","timeframe":"*","error":f"{type(e).__name__}: {e}"}); print(f"FATAL: {e}",file=sys.stderr)
+        errors.append({"symbol":"*","timeframe":"*","error":f"{type(e).__name__}: {e}"})
+        print(f"FATAL: {e}",file=sys.stderr)
     finally:
-        try:
-            if ex is not None: ex.close()
-        except Exception: pass
+        for ex in exchanges.values():
+            try: ex.close()
+            except Exception: pass
+
     results.sort(key=lambda r:(r["status"]=="watch_candidate",r["score"]),reverse=True)
     # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
@@ -1047,12 +1060,12 @@ def main():
     for row in results:
         ranks = list(row.get("component_percentiles", {}).values())
         row["research_rank_percentile"] = round(sum(ranks) / len(ranks), 1) if ranks else 0.0
-        row["rank_basis"] = "equal-weight mean of seven within-scan component percentiles; ranking only, not probability"
+        row["rank_basis"] = "equal-weight mean of technical component percentiles; ranking only, not probability"
     top10=sorted(results, key=lambda r:(r.get("research_rank_percentile",0),r.get("score",0)), reverse=True)[:10]
     for rank, row in enumerate(top10, 1):
         row["top10_rank"] = rank
     REPORTS.mkdir(parents=True,exist_ok=True)
-    report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":active_exchange_id,"primary_exchange":primary_exchange_id,"fallback_exchange":fallback_exchange_id,
+    report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":active_exchange_id,"primary_exchange":primary_exchange_id,"fallback_exchange":fallback_exchange_id,"active_exchange_sources":list(exchanges.keys()),
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
       "early_watchlist_count":len(early_watchlist),"early_watchlist":[{k:v for k,v in row.items()} for row in early_watchlist],"top10_potential_count":len(top10),"top10_potential":[{k:v for k,v in row.items()} for row in top10],
@@ -1087,7 +1100,7 @@ def main():
             json.dumps({
                 "last_successful_scan_at_utc": datetime.now(timezone.utc).isoformat(),
                 "symbols_scanned": len(results),
-                "exchange": active_exchange_id,
+                "exchange": active_exchange_id, "active_exchange_sources": list(exchanges.keys()),
             }, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
