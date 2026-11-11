@@ -1,10 +1,11 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # Three attempts per 3-hour window. The independent due gate allows only one
-  # successful full scan, while retries recover from delayed or skipped events.
+  # Wake once per hour. GitHub can delay or drop scheduled events, so the
+  # independent due gate decides whether the 3-hour full scan is actually due.
+  # This gives the next hourly heartbeat a chance to recover a missed window.
   schedule:
-    - cron: "7,17,27 0,3,6,9,12,15,18,21 * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
