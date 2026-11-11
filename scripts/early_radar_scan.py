@@ -620,6 +620,15 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if breakout_state == "approaching": reasons.append("breakout approaching: price within 2% of 48h resistance with supportive volume")
     elif breakout_state == "retest_watch": reasons.append("breakout-level retest watch: price holding near prior resistance")
     reasons.extend(breakout.get("reasons", []))
+    # Compression is measured before scoring so it can support market structure,
+    # rather than acting as a standalone signal.
+    compression=False
+    if ok(x.range_pct) and ok(x.range_pct_prev) and x.range_pct_prev>0:
+        compression=float(x.range_pct)<=float(x.range_pct_prev)*0.75
+    long_consolidation=False
+    if ok(x.base_range_pct) and ok(x.base_range_pct_prev) and x.base_range_pct_prev>0:
+        long_consolidation=float(x.base_range_pct)<=float(x.base_range_pct_prev)*0.85
+
     # Market structure is the primary decision family: repeated higher lows/highs
     # over the recent multi-day base matter more than a single indicator candle.
     lows_for_structure = list(fs["1h"].low.tail(int(RULES.get("rising_lows_lookback_1h", 72))).astype(float))
@@ -693,14 +702,6 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         reasons.append("4h relative strength vs BTC")
     elif rel.get("4h") is not None and rel["4h"] < -3:
         flags.append("underperforming_btc_4h")
-    # Spot setups can build for days. Keep the existing short squeeze and add one
-    # simple 3-day base contraction; neither is a standalone trade trigger.
-    compression=False
-    if ok(x.range_pct) and ok(x.range_pct_prev) and x.range_pct_prev>0:
-        compression=float(x.range_pct)<=float(x.range_pct_prev)*0.75
-    long_consolidation=False
-    if ok(x.base_range_pct) and ok(x.base_range_pct_prev) and x.base_range_pct_prev>0:
-        long_consolidation=float(x.base_range_pct)<=float(x.base_range_pct_prev)*0.85
     for label in ("30d","60d","90d"):
         coin_col=f"ret_{label}"
         coin_value=float(day.iloc[-1][coin_col]) if len(day) and ok(day.iloc[-1].get(coin_col)) else None
