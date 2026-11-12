@@ -392,7 +392,9 @@ def main() -> int:
             previous_kind=old.get("alert_kind"),
         )
         if send_now:
-            if row.get("_alert_kind") == "EARLY_WATCH":
+            if row.get("_alert_kind") == "ENTRY_READY_SETUP":
+                reason = "YENİ GİRİŞE HAZIR YAPI"
+            elif row.get("_alert_kind") == "EARLY_WATCH":
                 reason = "YENİ ERKEN İZLEME"
             else:
                 reason = "YENİ TEYİTLİ KIRILIM"
@@ -422,7 +424,9 @@ def main() -> int:
     delivered_symbols = set()
     for row, reason in ranked_alerts:
         symbol = str(row.get("symbol", ""))
-        if row.get("_alert_kind") == "EARLY_WATCH":
+        if row.get("_alert_kind") == "ENTRY_READY_SETUP":
+            caption = f"🟠 {symbol} · GİRİŞE HAZIR YAPI · KIRILIM/RETEST BÖLGESİ VE RİSK PLANI UYGUN"
+        elif row.get("_alert_kind") == "EARLY_WATCH":
             caption = f"🟡 {symbol} · SADECE ERKEN İZLEME · TEYİT OLMADAN İŞLEM YOK"
         else:
             caption = f"✅ {symbol} · TEYİTLİ SPOT KIRILIM · KAPANIŞ / HACİM TEYİDİ"
