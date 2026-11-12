@@ -763,7 +763,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and ok(ret1) and float(ret1) > 0
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
     )
-    eligible = bool(not blocked and confirmed_structure and not is_price_extended(ret1, ret4, breakout_state))
+    confirmed_eligible = bool(not blocked and confirmed_structure and not is_price_extended(ret1, ret4, breakout_state))
+    eligible = confirmed_eligible
     tier_rules=RULES.get("tier_rules",{})
     if eligible and "fundamentals_unknown" not in flags and potential_score>=tier_rules.get("tier_a_min_potential_score",80) and risk_score<=tier_rules.get("tier_a_max_risk_score",20):
         tier="A"
@@ -814,6 +815,29 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and ok(ret1) and float(ret1) > 0
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
     )
+    # A strict pre-breakout entry state bridges the gap between "interesting"
+    # preparation and a breakout that may already be moving. It still requires
+    # price structure, nearby trigger/retest, positive relative strength,
+    # valid execution data and a structural reward/risk plan.
+    tp1_for_entry = (tp_plan or {}).get("tp1_reference")
+    entry_ready_prebreakout = bool(
+        not blocked
+        and breakout_state in {"approaching", "retest_watch"}
+        and preparation_ready
+        and (bool(rising_lows["rising_lows"]) or bool(rising_highs["rising_highs"]))
+        and regime(fs["4h"])["state"] in {"bullish", "mixed"}
+        and regime(fs["1d"])["state"] != "bearish"
+        and ok(rel.get("4h")) and float(rel.get("4h")) > 0
+        and ok(vr) and float(vr) >= 1.0
+        and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
+        and ok(spread) and float(spread) <= 0.5
+        and ok(risk_pct) and 0 < float(risk_pct) <= 10.0
+        and risk > 0
+        and ok(tp1_for_entry) and float(tp1_for_entry) > float(price)
+        and ((float(tp1_for_entry) / float(price) - 1.0) * 100.0 / float(risk_pct)) >= 1.5
+        and not is_price_extended(ret1, ret4, breakout_state)
+    )
+    eligible = bool(confirmed_eligible or entry_ready_prebreakout)
     # Stage-based eligibility replaces the old raw-score threshold. A setup
     # needs at least two independent accumulation clues, or a nearby trigger /
     # confirmed breakout. Execution quality and structural invalidation remain.
@@ -843,7 +867,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,
-      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,
+      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"confirmation":confirmation,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
