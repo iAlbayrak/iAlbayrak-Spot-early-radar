@@ -493,6 +493,12 @@ def test_hourly_due_gate_preserves_three_hour_full_scan_recovery():
     assert 'SCHEDULE_STATE_UPDATED=radar_schedule_state.json' in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
 
 
+def test_gateio_config_maps_to_ccxt_gate_identifier():
+    for path in [ROOT / "scripts" / "quality_screen.py", ROOT / "scripts" / "early_radar_scan.py", ROOT / "scripts" / "build_universe.py"]:
+        source = path.read_text(encoding="utf-8")
+        assert '{"gateio": "gate"}.get(exchange_id, exchange_id)' in source
+
+
 def test_live_scan_uses_closed_hourly_four_hour_and_daily_candles_only():
     rules = __import__("json").loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     settings = __import__("json").loads((ROOT / "config" / "settings.json").read_text(encoding="utf-8"))
