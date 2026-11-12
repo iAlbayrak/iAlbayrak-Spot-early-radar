@@ -63,37 +63,43 @@ def should_send_alert(*, is_new: bool, cooldown_active: bool,
     """Allow a higher-confirmation stage through the cooldown; suppress same/lower stages."""
     if not is_new:
         return False
-    stage_rank = {"EARLY_WATCH": 1, "CONFIRMED_ENTRY_SETUP": 2}
+    stage_rank = {"EARLY_WATCH": 1, "ENTRY_READY_SETUP": 2, "CONFIRMED_ENTRY_SETUP": 3}
     current_rank = stage_rank.get(current_kind, 0)
     previous_rank = stage_rank.get(previous_kind or "", 0)
     return not cooldown_active or current_rank > previous_rank
 
 
 def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
-    """Return only confirmed, execution-screened breakouts for Telegram.
+    """Return only execution-screened confirmed or strict entry-ready setups.
 
-    Early preparation and trigger-near observations remain in research reports
-    and watchlists; they never generate Telegram trade-style notifications.
+    Routine accumulation remains report-only. A trigger-near/retest setup can
+    reach Telegram only when the scanner has already established a strict
+    entry-ready state with structure, relative strength, execution quality and
+    a supported >=1.5R structural target.
     """
     alert_rows = {}
     for row in report.get("candidates", []):
         symbol = str(row.get("symbol", ""))
         if not symbol or is_non_crypto_wrapped_symbol(symbol):
             continue
-        if row.get("breakout_state") != "confirmed" or not row.get("breakout_stage_confirmed"):
+        confirmed = bool(row.get("breakout_state") == "confirmed" and row.get("breakout_stage_confirmed"))
+        prebreakout = bool(
+            row.get("entry_ready_prebreakout")
+            and row.get("breakout_state") in {"approaching", "retest_watch"}
+        )
+        if not (confirmed or prebreakout):
             continue
         if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
             continue
         spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
         if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
             continue
-        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > 12:
+        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > (12 if confirmed else 10):
             continue
         price = row.get("price_last_closed_1h")
         invalidation = row.get("structural_invalidation_reference")
         if not _positive_number(price) or not _positive_number(invalidation) or invalidation >= price:
             continue
-        # Require a supported structural TP1 and at least 1.5R; no fixed +20% gate.
         tp1 = (row.get("take_profit_plan") or {}).get("tp1_reference")
         if not _positive_number(tp1) or tp1 <= price:
             continue
@@ -101,10 +107,10 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         reward_risk = reward_pct / float(stop_risk)
         if reward_risk < 1.5:
             continue
-        alert_rows[symbol] = {**row, "_alert_kind": "CONFIRMED_ENTRY_SETUP",
+        kind = "CONFIRMED_ENTRY_SETUP" if confirmed else "ENTRY_READY_SETUP"
+        alert_rows[symbol] = {**row, "_alert_kind": kind,
                               "_reward_risk_reference": round(reward_risk, 2)}
     return alert_rows
-
 
 def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     image = Image.new("RGB", (W, H), BG)
@@ -158,7 +164,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     # "Puan eşiği kullanılmaz · yapısal teyit ve risk kontrolleri kullanılır", 19, MUTED, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
     text(55, 488, f"{breakout_label} · 1S hacim: {fmt(row.get('relative_volume_20h'), 3)}x", 19, GREEN if row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
-    signal_kind = {"CONFIRMED_ENTRY_SETUP": "TEYİTLİ KIRILIM", "EARLY_WATCH": "ERKEN HAZIRLIK"}.get(row.get("_alert_kind"), "YAPI İZLEMESİ")
+    signal_kind = {"CONFIRMED_ENTRY_SETUP": "TEYİTLİ KIRILIM", "ENTRY_READY_SETUP": "GİRİŞE HAZIR YAPI", "EARLY_WATCH": "ERKEN HAZIRLIK"}.get(row.get("_alert_kind"), "YAPI İZLEMESİ")
     rr_label = fmt(row.get("_reward_risk_reference"), 2)
     text(55, 516, f"SİNYAL: {signal_kind} · R/R: {rr_label}R", 18, WHITE, True)
     text(55, 542, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 18, MUTED)
