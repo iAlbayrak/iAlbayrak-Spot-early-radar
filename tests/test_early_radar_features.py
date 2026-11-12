@@ -487,7 +487,7 @@ def test_live_coverage_merges_two_exchange_metadata_without_doubling_ohlcv_budge
 
 def test_hourly_due_gate_preserves_three_hour_full_scan_recovery():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert 'cron: "7 * * * *"' in workflow
+    assert 'cron: "7,22,37,52 * * * *"' in workflow
     assert 'age_seconds >= 3 * 60 * 60' in workflow
     assert 'last_successful_scan_at_utc' in workflow
     assert 'SCHEDULE_STATE_UPDATED=radar_schedule_state.json' in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
@@ -590,3 +590,18 @@ def test_only_live_scan_and_twice_weekly_performance_are_scheduled():
         manual = (workflows / name).read_text(encoding="utf-8")
         assert "workflow_dispatch:" in manual
         assert "schedule:" not in manual
+
+
+def test_strict_entry_ready_stage_is_available_but_routine_early_watch_is_not_actionable():
+    scanner = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    notifier = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
+    assert 'entry_ready_prebreakout' in scanner
+    assert 'breakout_state in {"approaching", "retest_watch"}' in scanner
+    assert '"ENTRY_READY_SETUP"' in notifier
+    assert 'reward_risk < 1.5' in notifier
+
+
+def test_heartbeat_is_dense_but_full_scan_remains_three_hour_due_gated():
+    workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
+    assert 'cron: "7,22,37,52 * * * *"' in workflow
+    assert 'age_seconds >= 3 * 60 * 60' in workflow
