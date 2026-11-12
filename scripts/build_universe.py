@@ -30,7 +30,7 @@ def main() -> int:
     primary_exchange_id = config["exchange"]
     fallback_exchange_id = config.get("fallback_exchange")
     def make_exchange(exchange_id: str):
-        return getattr(ccxt, exchange_id)({
+        return getattr(ccxt, {"gateio": "gate"}.get(exchange_id, exchange_id))({
             "enableRateLimit": True,
             "timeout": 30000,
             "options": {"defaultType": "spot"},
