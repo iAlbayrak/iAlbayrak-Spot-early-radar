@@ -1,6 +1,6 @@
 {
-  "last_successful_scan_at_utc": "2026-11-12T00:34:23.899097+00:00",
-  "symbols_scanned": 249,
+  "last_successful_scan_at_utc": "2026-11-12T08:14:29.377083+00:00",
+  "symbols_scanned": 239,
   "exchange": "okx",
   "active_exchange_sources": [
     "okx"
