@@ -1,11 +1,11 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # Wake once per hour. GitHub can delay or drop scheduled events, so the
-  # independent due gate decides whether the 3-hour full scan is actually due.
-  # This gives the next hourly heartbeat a chance to recover a missed window.
+  # Wake every 15 minutes. The full market scan is still due-gated to once
+  # every 3 hours, but the denser heartbeat sharply reduces recovery time when
+  # GitHub delays or drops an individual scheduled event.
   schedule:
-    - cron: "7 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
@@ -61,9 +61,10 @@ jobs:
                   if last.tzinfo is None:
                       last = last.replace(tzinfo=timezone.utc)
                   age_seconds = (datetime.now(timezone.utc) - last.astimezone(timezone.utc)).total_seconds()
-                  # Full market scans remain on a 3-hour cadence. The workflow wakes
-                  # hourly only to check whether a scan is due, so skipped/delayed
-                  # GitHub schedule events are recovered at the next hourly heartbeat.
+                  # Full market scans remain on a 3-hour cadence. The workflow wakes every
+                  # 15 minutes only to check whether a scan is due, so a delayed or
+                  # dropped scheduled event is normally recovered within the next
+                  # heartbeat instead of leaving multi-hour gaps.
                   due = age_seconds >= 3 * 60 * 60
                   print(f"LAST_SCAN_AGE_SECONDS={int(age_seconds)}")
           except Exception as exc:
@@ -79,7 +80,7 @@ jobs:
     needs: due_check
     if: needs.due_check.outputs.run_scan == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
