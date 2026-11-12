@@ -131,7 +131,16 @@ def main() -> int:
                         spread = (float(ask)-float(bid))/((float(ask)+float(bid))/2)*100
                     vol_class = classify_volume(qv, quality["quote_volume_usdt"])
                     spread_class = classify_spread(spread, quality["spread_percent"])
-                    quality_class = "unknown" if "unknown" in (vol_class, spread_class) else ("weak" if vol_class=="low" or spread_class=="wide" else "usable")
+                    if "unknown" in (vol_class, spread_class):
+                        quality_class = "needs_data_review"
+                    elif vol_class == "very_thin" or spread_class == "very_wide":
+                        quality_class = "high_execution_risk"
+                    elif vol_class == "thin" or spread_class == "wide":
+                        quality_class = "caution"
+                    elif vol_class == "watch" or spread_class == "acceptable":
+                        quality_class = "watchlist"
+                    else:
+                        quality_class = "liquidity_ok_for_research"
                     source_rows[exchange_id][symbol] = {
                         "symbol": symbol, "exchange_source": exchange_id,
                         "quote_volume_24h_usdt": qv, "spread_pct": spread,
