@@ -605,3 +605,11 @@ def test_heartbeat_is_dense_but_full_scan_remains_three_hour_due_gated():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     assert 'cron: "7,22,37,52 * * * *"' in workflow
     assert 'age_seconds >= 3 * 60 * 60' in workflow
+
+
+def test_quality_screen_does_not_treat_thin_or_very_wide_markets_as_usable():
+    source = (ROOT / "scripts" / "quality_screen.py").read_text(encoding="utf-8")
+    assert 'vol_class == "very_thin" or spread_class == "very_wide"' in source
+    assert 'quality_class = "high_execution_risk"' in source
+    assert 'vol_class == "thin" or spread_class == "wide"' in source
+    assert 'quality_class = "caution"' in source
