@@ -613,3 +613,10 @@ def test_quality_screen_does_not_treat_thin_or_very_wide_markets_as_usable():
     assert 'quality_class = "high_execution_risk"' in source
     assert 'vol_class == "thin" or spread_class == "wide"' in source
     assert 'quality_class = "caution"' in source
+
+
+def test_schedule_state_advances_only_after_healthy_scan_completion():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert 'completion_ratio >= 0.90' in source
+    assert 'SCAN_HEALTHY=' in source
+    assert 'SCHEDULE_STATE_NOT_UPDATED=scan_incomplete_or_unhealthy' in source
