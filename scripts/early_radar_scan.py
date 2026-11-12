@@ -960,7 +960,7 @@ def main():
 
     active_exchange_id = primary_exchange_id
     exchanges={}; markets_by_source={}; tickers_by_source={}
-    errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]
+    errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]; selected=[]
     try:
         # Open each public source once. OHLCV requests are still limited to the
         # selected max_symbols universe, not multiplied by the number of sources.
@@ -1118,18 +1118,31 @@ def main():
     with (REPORTS/"early_radar_top10_potential.csv").open("w",newline="",encoding="utf-8") as f:
         top_fields=list(top10[0].keys()) if top10 else ["symbol","score","potential_score_excluding_market_regime","alert_phase"]
         w=csv.DictWriter(f,fieldnames=top_fields,extrasaction="ignore"); w.writeheader(); w.writerows(top10)
-    # Persist scheduling state only after a usable market scan has completed.
-    if results:
+    # Persist scheduling state only after a sufficiently complete market scan.
+    # A handful of symbols may be skipped for short history, but a widespread
+    # source/API failure must not masquerade as a successful 3-hour cycle.
+    attempted_count = len(selected)
+    completed_count = len(results) + len(skipped_insufficient_history)
+    completion_ratio = (completed_count / attempted_count) if attempted_count else 0.0
+    scan_healthy = bool(results and attempted_count and completion_ratio >= 0.90)
+    print(f"SCAN_COMPLETION_RATIO={completion_ratio:.4f}")
+    print(f"SCAN_HEALTHY={str(scan_healthy).lower()}")
+    if scan_healthy:
         schedule_state_path = ROOT / "config" / "radar_schedule_state.json"
         schedule_state_path.write_text(
             json.dumps({
                 "last_successful_scan_at_utc": datetime.now(timezone.utc).isoformat(),
                 "symbols_scanned": len(results),
+                "symbols_attempted": attempted_count,
+                "symbols_completed_or_history_skipped": completed_count,
+                "completion_ratio": round(completion_ratio, 4),
                 "exchange": active_exchange_id, "active_exchange_sources": list(exchanges.keys()),
             }, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
         print("SCHEDULE_STATE_UPDATED=radar_schedule_state.json")
+    else:
+        print("SCHEDULE_STATE_NOT_UPDATED=scan_incomplete_or_unhealthy", file=sys.stderr)
     print(f"SYMBOLS_SCANNED={len(results)}"); print(f"WATCH_CANDIDATES={report['candidate_count']}")
     print(f"ERROR_COUNT={len(errors)}"); print(f"SKIPPED_INSUFFICIENT_HISTORY={len(skipped_insufficient_history)}")
     print(f"RESEARCH_WATCHLIST={len(watchlist)}")
@@ -1137,5 +1150,5 @@ def main():
     print(f"TELEGRAM_ENABLED_IN_SETTINGS={str(bool(SETTINGS.get('telegram_enabled', False))).lower()}")
     print("TELEGRAM_CREDENTIALS_CHECKED_BY=scripts/telegram_notify.py")
     print("REPORTS=reports/early_radar_report.json,reports/early_radar_candidates.csv")
-    return 0 if results else 1
+    return 0 if scan_healthy else 1
 if __name__=="__main__": raise SystemExit(main())
