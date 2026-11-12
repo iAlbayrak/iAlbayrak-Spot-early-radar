@@ -50,21 +50,60 @@ def is_non_crypto_wrapped_symbol(symbol: str, market: dict | None = None) -> boo
 
 
 def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slot: int):
-    """Keep the most liquid core on every run and rotate the rest through the universe."""
+    """Keep a source-balanced liquid core and rotate the remaining universe.
+
+    The OHLCV budget stays capped at max_symbols. When multiple exchanges are
+    healthy, the always-scanned core is shared across sources instead of letting
+    one exchange's ticker ranking crowd out the other exchange completely.
+    """
     ordered = list(rows)
     if max_symbols <= 0 or len(ordered) <= max_symbols:
         return ordered[:max_symbols]
+
     core_count = min(max(1, core_symbols), max_symbols, len(ordered))
     rotating_count = max_symbols - core_count
-    core = ordered[:core_count]
+
+    by_source = {}
+    source_order = []
+    for row in ordered:
+        source = row.get("exchange_source") or "default"
+        if source not in by_source:
+            by_source[source] = []
+            source_order.append(source)
+        by_source[source].append(row)
+
+    # If only one source is healthy this reduces to the old top-liquidity core.
+    if len(source_order) == 1:
+        core = ordered[:core_count]
+    else:
+        core = []
+        base_quota = core_count // len(source_order)
+        remainder = core_count % len(source_order)
+        for index, source in enumerate(source_order):
+            quota = base_quota + (1 if index < remainder else 0)
+            core.extend(by_source[source][:quota])
+
+        # Fill unused quota by global liquidity order without duplicates.
+        seen = {id(row) for row in core}
+        for row in ordered:
+            if len(core) >= core_count:
+                break
+            if id(row) not in seen:
+                core.append(row)
+                seen.add(id(row))
+
     if rotating_count <= 0:
-        return core
-    pool = ordered[core_count:]
+        return core[:max_symbols]
+
+    core_ids = {id(row) for row in core}
+    pool = [row for row in ordered if id(row) not in core_ids]
     if not pool:
-        return core
+        return core[:max_symbols]
+
     slots = max(1, (len(pool) + rotating_count - 1) // rotating_count)
     start = (int(slot) % slots) * rotating_count
     rotating = pool[start:start + rotating_count]
     if len(rotating) < rotating_count and len(pool) > rotating_count:
         rotating.extend(pool[:rotating_count - len(rotating)])
-    return core + rotating
+
+    return (core + rotating)[:max_symbols]
