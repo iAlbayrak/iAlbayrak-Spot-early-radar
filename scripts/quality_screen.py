@@ -90,7 +90,7 @@ def main() -> int:
     exchange_ids = list(dict.fromkeys([primary_exchange_id, fallback_exchange_id]))
 
     def make_exchange(exchange_id: str):
-        return getattr(ccxt, exchange_id)({
+        return getattr(ccxt, {"gateio": "gate"}.get(exchange_id, exchange_id))({
             "enableRateLimit": True, "timeout": 30000,
             "options": {"defaultType": "spot"},
         })
