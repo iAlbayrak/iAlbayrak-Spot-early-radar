@@ -1,12 +1,12 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # Primary fixed cadence plus a lightweight hourly recovery check.
-  # The heavy scan still runs only when the persisted 3-hour due gate is true.
-  # This avoids relying on a dense scheduled heartbeat that GitHub may coalesce.
+  # Fixed 3-hour primary cadence plus one offset recovery trigger per slot.
+  # Both triggers share a persisted UTC slot key, so scan duration can never
+  # shift the next cycle or accidentally turn a 3-hour cadence into ~4 hours.
   schedule:
     - cron: "17 */3 * * *"
-    - cron: "47 * * * *"
+    - cron: "47 1-23/3 * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
@@ -43,31 +43,29 @@ jobs:
           import os
           from datetime import datetime, timezone
 
-          # Manual runs always execute. Scheduled backup runs execute only when
-          # the previous successful scan state is stale or missing.
+          # Manual runs always execute. Scheduled runs are keyed by the current
+          # UTC 3-hour slot rather than by "time since the previous scan finished".
+          # This prevents scan duration or GitHub start delays from blocking the
+          # next scheduled cycle.
           if os.environ.get("EVENT_NAME") != "schedule":
               print("run_scan=true")
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
                   f.write("run_scan=true\n")
               raise SystemExit(0)
 
+          now = datetime.now(timezone.utc)
+          slot_seconds = 3 * 60 * 60
+          current_slot = int(now.timestamp() // slot_seconds)
           path = "config/radar_schedule_state.json"
           due = True
           try:
               with open(path, encoding="utf-8") as f:
                   state = json.load(f)
-              stamp = state.get("last_successful_scan_at_utc")
-              if stamp:
-                  last = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-                  if last.tzinfo is None:
-                      last = last.replace(tzinfo=timezone.utc)
-                  age_seconds = (datetime.now(timezone.utc) - last.astimezone(timezone.utc)).total_seconds()
-                  # Full market scans remain on a 3-hour cadence. A fixed off-peak
-                  # 3-hour trigger is supplemented by an hourly recovery check, so a
-                  # delayed or dropped primary event is retried without running the
-                  # heavy scan on every scheduled wake.
-                  due = age_seconds >= 3 * 60 * 60
-                  print(f"LAST_SCAN_AGE_SECONDS={int(age_seconds)}")
+              previous_slot = state.get("last_successful_scan_slot")
+              if previous_slot is not None:
+                  due = int(previous_slot) != current_slot
+              print(f"SCHEDULE_SLOT_CURRENT={current_slot}")
+              print(f"SCHEDULE_SLOT_PREVIOUS={previous_slot}")
           except Exception as exc:
               print(f"DUE_CHECK_STATE_UNAVAILABLE={exc}")
               due = True
