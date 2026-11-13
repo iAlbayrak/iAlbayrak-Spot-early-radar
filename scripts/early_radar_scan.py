@@ -1,6 +1,6 @@
 """Read-only technical screening for spot early-move research; never places orders."""
 from __future__ import annotations
-import csv, json, math, sys
+import csv, json, math, os, sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -1225,10 +1225,14 @@ def main():
     print(f"SCAN_HEALTHY={str(scan_healthy).lower()}")
     if scan_healthy:
         schedule_state_path = ROOT / "config" / "radar_schedule_state.json"
+        try:
+            approved_slot = int(os.environ.get("SCHEDULE_SLOT_UTC", "").strip())
+        except ValueError:
+            approved_slot = int(datetime.now(timezone.utc).timestamp() // (3 * 60 * 60))
         schedule_state_path.write_text(
             json.dumps({
                 "last_successful_scan_at_utc": datetime.now(timezone.utc).isoformat(),
-                "last_successful_scan_slot": int(datetime.now(timezone.utc).timestamp() // (3 * 60 * 60)),
+                "last_successful_scan_slot": approved_slot,
                 "scan_rotation_counter": int(scan_rotation_slot) + 1,
                 "symbols_scanned": len(results),
                 "symbols_attempted": attempted_count,
