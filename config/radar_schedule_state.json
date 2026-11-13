@@ -1,5 +1,7 @@
 {
-  "last_successful_scan_at_utc": "2026-11-13T15:22:28.733299+00:00",
+  "last_successful_scan_at_utc": "2026-11-13T22:19:09.871637+00:00",
+  "last_successful_scan_slot": 166167,
+  "scan_rotation_counter": 1,
   "symbols_scanned": 249,
   "symbols_attempted": 250,
   "symbols_completed_or_history_skipped": 250,
