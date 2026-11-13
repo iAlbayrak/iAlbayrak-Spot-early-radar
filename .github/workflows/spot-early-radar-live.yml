@@ -5,7 +5,10 @@ on:
   # every 3 hours, but the denser heartbeat sharply reduces recovery time when
   # GitHub delays or drops an individual scheduled event.
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7 * * * *"
+    - cron: "22 * * * *"
+    - cron: "37 * * * *"
+    - cron: "52 * * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
