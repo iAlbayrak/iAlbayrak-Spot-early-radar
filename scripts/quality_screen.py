@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import ccxt
+import pandas as pd
 
 from market_universe import is_non_crypto_wrapped_symbol
 
@@ -122,9 +123,11 @@ def main() -> int:
                 for symbol, market in eligible.items():
                     ticker = tickers.get(symbol) or {}
                     last, qv, bv = ticker.get("last"), ticker.get("quoteVolume"), ticker.get("baseVolume")
+                    change_24h = ticker.get("percentage")
                     if qv is None and last is not None and bv is not None:
                         qv = float(last) * float(bv)
                     qv = float(qv) if qv is not None else None
+                    change_24h = float(change_24h) if change_24h is not None and math.isfinite(float(change_24h)) else None
                     bid, ask = ticker.get("bid"), ticker.get("ask")
                     spread = None
                     if bid is not None and ask is not None and float(bid) > 0 and float(ask) >= float(bid):
@@ -141,9 +144,14 @@ def main() -> int:
                         quality_class = "watchlist"
                     else:
                         quality_class = "liquidity_ok_for_research"
+                    priority_scan = bool(
+                        change_24h is not None and change_24h >= float(config.get("priority_mover_min_change_24h_pct", 6.0))
+                        and quality_class not in {"high_execution_risk", "needs_data_review"}
+                    )
                     source_rows[exchange_id][symbol] = {
                         "symbol": symbol, "exchange_source": exchange_id,
-                        "quote_volume_24h_usdt": qv, "spread_pct": spread,
+                        "quote_volume_24h_usdt": qv, "change_24h_pct": change_24h,
+                        "priority_scan": priority_scan, "spread_pct": spread,
                         "volume_class": vol_class, "spread_class": spread_class,
                         "quality_class": quality_class,
                     }
@@ -209,7 +217,7 @@ def main() -> int:
         "history_rows": history_rows, "errors": errors,
     }
     (REPORT_DIR/"spot_quality_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
-    fieldnames=["symbol","exchange_source","quote_volume_24h_usdt","spread_pct","volume_class","spread_class","quality_class"]
+    fieldnames=["symbol","exchange_source","quote_volume_24h_usdt","change_24h_pct","priority_scan","spread_pct","volume_class","spread_class","quality_class"]
     with (REPORT_DIR/"spot_quality_universe.csv").open("w",newline="",encoding="utf-8") as handle:
         writer=csv.DictWriter(handle,fieldnames=fieldnames); writer.writeheader(); writer.writerows(market_rows)
     print(f"ACTIVE_EXCHANGE_SOURCES={','.join(successful_sources)}")
