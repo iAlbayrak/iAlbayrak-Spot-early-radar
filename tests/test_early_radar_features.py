@@ -489,10 +489,8 @@ def test_live_coverage_merges_two_exchange_metadata_without_doubling_ohlcv_budge
 
 def test_hourly_due_gate_preserves_three_hour_full_scan_recovery():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert 'cron: "7 * * * *"' in workflow
-    assert 'cron: "22 * * * *"' in workflow
-    assert 'cron: "37 * * * *"' in workflow
-    assert 'cron: "52 * * * *"' in workflow
+    assert 'cron: "17 */3 * * *"' in workflow
+    assert 'cron: "47 * * * *"' in workflow
     assert 'age_seconds >= 3 * 60 * 60' in workflow
     assert 'last_successful_scan_at_utc' in workflow
     assert 'SCHEDULE_STATE_UPDATED=radar_schedule_state.json' in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
