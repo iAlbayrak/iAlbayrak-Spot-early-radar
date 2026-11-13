@@ -611,11 +611,10 @@ def test_strict_entry_ready_stage_is_available_but_routine_early_watch_is_not_ac
 
 def test_fixed_three_hour_slot_schedule_has_offset_recovery():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert 'cron: "7 * * * *"' in workflow
-    assert 'cron: "22 * * * *"' in workflow
-    assert 'cron: "37 * * * *"' in workflow
-    assert 'cron: "52 * * * *"' in workflow
-    assert 'age_seconds >= 3 * 60 * 60' in workflow
+    assert 'cron: "17 */3 * * *"' in workflow
+    assert 'cron: "47 1-23/3 * * *"' in workflow
+    assert 'last_successful_scan_slot' in workflow
+    assert 'current_slot' in workflow
 
 
 def test_quality_screen_does_not_treat_thin_or_very_wide_markets_as_usable():
