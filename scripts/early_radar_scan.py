@@ -331,6 +331,8 @@ def assess_recent_breakout_window(frame, lookback=4):
                 return {
                     **state, "age_bars": age_bars, "resistance": resistance,
                     "support": support, "breakout_index": idx,
+                    "confirmation_volume_ratio": float(row["vr"]) if ok(row.get("vr")) else None,
+                    "confirmation_return_1h": ret1,
                     "reasons": state.get("reasons", []) + [f"breakout_detected_within_last_{age_bars + 1}_closed_1h_bars"],
                 }
     return {"state": "not_ready", "age_bars": None, "resistance": None, "reasons": []}
@@ -821,10 +823,12 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],tp_flags,breakout_state,support_1h=support)
     # A confirmed structural breakout is not vetoed merely because a +20%
     # target is absent. Targets remain optional evidence on the Telegram card.
+    breakout_vr = breakout.get("confirmation_volume_ratio", vr)
+    breakout_ret1 = breakout.get("confirmation_return_1h", ret1)
     confirmed_structure = bool(
         breakout_state == "confirmed"
-        and ok(vr) and float(vr) >= float(RULES.get("breakout_min_volume_ratio_1h", 1.5))
-        and ok(ret1) and float(ret1) > 0
+        and ok(breakout_vr) and float(breakout_vr) >= float(RULES.get("breakout_min_volume_ratio_1h", 1.5))
+        and ok(breakout_ret1) and float(breakout_ret1) > 0
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
     )
     confirmed_eligible = bool(not blocked and confirmed_structure and not is_price_extended(ret1, ret4, breakout_state))
@@ -889,8 +893,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     )
     breakout_confirmed = bool(
         breakout_state == "confirmed"
-        and ok(vr) and float(vr) >= float(RULES.get("breakout_min_volume_ratio_1h", 1.5))
-        and ok(ret1) and float(ret1) > 0
+        and ok(breakout_vr) and float(breakout_vr) >= float(RULES.get("breakout_min_volume_ratio_1h", 1.5))
+        and ok(breakout_ret1) and float(breakout_ret1) > 0
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
     )
     # A strict pre-breakout entry state bridges the gap between "interesting"
@@ -947,7 +951,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,
-      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),
+      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"confirmation":confirmation,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
