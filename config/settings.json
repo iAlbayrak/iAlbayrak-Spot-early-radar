@@ -16,5 +16,6 @@
   "telegram_enabled": true,
   "trade_execution_enabled": false,
   "fallback_exchange": "gateio",
-  "data_source_policy": "primary_then_fallback"
+  "data_source_policy": "primary_then_fallback",
+  "priority_mover_min_change_24h_pct": 6
 }
