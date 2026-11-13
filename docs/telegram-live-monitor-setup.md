@@ -1,6 +1,6 @@
 # Telegram setup and live monitoring
 
-The **Spot Early Radar Live Monitor** is a read-only research workflow. It scans public MEXC spot market data every three hours using closed candles. The 100 highest-liquidity crypto pairs are checked each run; a rotating slice of another 150 pairs broadens discovery without increasing per-run scan size. It does not place orders, use exchange trading credentials, or share secrets with the exchange.
+The **Spot Early Radar Live Monitor** is a read-only research workflow. It scans public OKX and Gate.io spot market data on a fixed three-hour slot cadence using closed candles. The 100 highest-liquidity crypto pairs are checked each run; a rotating slice of another 150 pairs broadens discovery without increasing per-run scan size. It does not place orders, use exchange trading credentials, or share secrets with the exchange.
 
 ## 1. Create a separate Telegram destination
 
@@ -23,15 +23,15 @@ If either secret is absent, the scan report is still uploaded, but the Telegram 
 
 ## 4. Live behavior
 
-- Scheduled scan: every three hours at minute 7 UTC (00:07, 03:07, 06:07 UTC, etc.). This is seven minutes after each matching 1h candle close. In Türkiye time the schedule is 03:07, 06:07, 09:07, etc.
+- Scheduled scan: fixed UTC 3-hour slots with a primary trigger at minute 17 and one offset recovery trigger at minute 47 in the middle of each slot. Both use the same persisted slot key, so scan duration cannot delay the next cycle.
 - The live scanner fetches only closed 1h, 4h and daily candles. It does not fetch a separate 15m timeframe because a 3-hour schedule cannot reliably monitor transient 15m events.
 - The live workflow refreshes the crypto-only ticker universe but skips the optional 60-symbol multi-timeframe history sample; that deeper quality sample remains available in the manual quality-screen workflow.
-- Confirmed-breakout cards require a closed 1h resistance break, at least 1.5x relative volume, positive 1h return, positive 4h relative strength versus BTC, acceptable spread, a valid structural invalidation, and a supported TP1 at a minimum 1.5R reward/risk. No fixed +20% target is required; TP2/TP3 are later structural levels. No percentage target is fabricated when no valid resistance exists.
+- Confirmed-breakout cards can recognize a valid break from the newest four closed 1h candles, require the breakout candle to have at least 1.5x relative volume and positive return, require the current price to hold the breakout area, plus positive 4h relative strength versus BTC, acceptable spread, valid structural invalidation, and a TP1 plan at minimum 1.5R reward/risk. No fixed +20% target is required; TP2/TP3 are later structural levels. No percentage target is fabricated when no valid resistance exists.
 - Early preparation and trigger-near observations remain in scan reports and research watchlists only. They do not generate Telegram notifications, preserving early discovery without presenting unconfirmed setups as trade signals.
 - At most three new confirmed-breakout cards are sent per scan. Unchanged observations are deduplicated. A confirmed breakout can bypass the cooldown after an earlier internal early-watch observation; unconfirmed observations never consume Telegram alert slots.
 - Scores remain in research reports for diagnostics only. No score threshold or score-based upgrade is used to send Telegram alerts.
-- Tokenized equities, ETFs and commodity wrappers are excluded before liquidity ranking. MEXC's `ON` wrapper suffix is blocked by default, with a small explicit allowlist for genuine crypto tickers such as NEON, ELON, SOON and AUCTION.
-- The 250-symbol scan budget is split into a 100-symbol high-liquidity core plus 150 rotating symbols from the rest of the crypto universe. With roughly 1,200 eligible pairs, the rotating section cycles in about 24 hours without increasing API calls per run.
+- Tokenized equities, ETFs and commodity wrappers are excluded before ranking; known crypto symbols are preserved through explicit guards.
+- The 250-symbol scan budget keeps a liquid core and rotating discovery slice, while a bounded set of strong 24h ticker movers can be promoted inside the same fixed 250-symbol budget; no extra OHLCV scan budget is created. With roughly 1,200 eligible pairs, the rotating section cycles in about 24 hours without increasing API calls per run.
 - Early preparation is recorded internally when at least two independent clues among compression, rising 1h lows, rising 1h highs and OBV-style accumulation appear near resistance, subject to risk checks. It is not sent to Telegram. Confirmed breakout requires a closed 1h resistance break, >=1.5x volume, positive 1h return and positive 4h relative strength versus BTC.
 - No orders, trading APIs, or automated buying/selling are present.
 
