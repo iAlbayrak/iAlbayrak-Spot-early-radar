@@ -819,7 +819,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     blocking_flags=set(RULES["blocking_flags"])
     # Nearby resistance is expected in an imminent-breakout/retest setup; it is not
     # an automatic veto when the breakout classifier explicitly identifies that setup.
-    if breakout_state in {"approaching","confirmed","retest_watch"}:
+    if breakout_state in {"approaching","confirmed","confirmed_extended","retest_watch"}:
         blocking_flags.discard("limited_resistance_room")
     # Wide stop remains visible as risk context; do not silently veto a potential mover.
     blocked=any(a in flags for a in blocking_flags) or severe_quality or "invalid_structural_risk" in flags
