@@ -191,7 +191,7 @@ def main() -> int:
         history_rows: list[dict[str, Any]] = []
         if os.environ.get("SPOT_QUALITY_SKIP_HISTORY") != "1":
             # Optional history checks remain bounded and use each row's source.
-            for row in select_history_sample(market_rows, quality):
+            for row in select_stratified_sample(market_rows, int(quality.get("ohlcv_sample_size", 60))):
                 try:
                     ex = make_exchange(row["exchange_source"])
                     frame = pd.DataFrame(ex.fetch_ohlcv(row["symbol"], timeframe="1h", limit=80),
