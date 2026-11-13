@@ -1,14 +1,12 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # Wake every 15 minutes. The full market scan is still due-gated to once
-  # every 3 hours, but the denser heartbeat sharply reduces recovery time when
-  # GitHub delays or drops an individual scheduled event.
+  # Primary fixed cadence plus a lightweight hourly recovery check.
+  # The heavy scan still runs only when the persisted 3-hour due gate is true.
+  # This avoids relying on a dense scheduled heartbeat that GitHub may coalesce.
   schedule:
-    - cron: "7 * * * *"
-    - cron: "22 * * * *"
-    - cron: "37 * * * *"
-    - cron: "52 * * * *"
+    - cron: "17 */3 * * *"
+    - cron: "47 * * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
@@ -64,10 +62,10 @@ jobs:
                   if last.tzinfo is None:
                       last = last.replace(tzinfo=timezone.utc)
                   age_seconds = (datetime.now(timezone.utc) - last.astimezone(timezone.utc)).total_seconds()
-                  # Full market scans remain on a 3-hour cadence. The workflow wakes every
-                  # 15 minutes only to check whether a scan is due, so a delayed or
-                  # dropped scheduled event is normally recovered within the next
-                  # heartbeat instead of leaving multi-hour gaps.
+                  # Full market scans remain on a 3-hour cadence. A fixed off-peak
+                  # 3-hour trigger is supplemented by an hourly recovery check, so a
+                  # delayed or dropped primary event is retried without running the
+                  # heavy scan on every scheduled wake.
                   due = age_seconds >= 3 * 60 * 60
                   print(f"LAST_SCAN_AGE_SECONDS={int(age_seconds)}")
           except Exception as exc:
