@@ -525,8 +525,9 @@ def test_live_scan_uses_closed_hourly_four_hour_and_daily_candles_only():
 
 def test_high_volume_alone_is_not_treated_as_an_extended_price_move():
     assert MODULE.is_price_extended(1.2, 3.0, "confirmed") is False
-    assert MODULE.is_price_extended(8.1, 3.0, "confirmed") is True
-    assert MODULE.is_price_extended(1.0, 16.0, "confirmed") is True
+    assert MODULE.is_price_extended(8.1, 3.0, "confirmed") is False
+    assert MODULE.is_price_extended(12.1, 3.0, "confirmed") is True
+    assert MODULE.is_price_extended(1.0, 20.1, "confirmed") is True
     assert MODULE.is_price_extended(1.0, 2.0, "confirmed_extended") is True
 
 
@@ -630,3 +631,35 @@ def test_schedule_state_advances_only_after_healthy_scan_completion():
     assert 'completion_ratio >= 0.90' in source
     assert 'SCAN_HEALTHY=' in source
     assert 'SCHEDULE_STATE_NOT_UPDATED=scan_incomplete_or_unhealthy' in source
+
+
+def test_priority_movers_fit_inside_fixed_scan_budget():
+    from market_universe import select_rotating_scan_universe
+    rows = [
+        {"symbol": f"C{i}/USDT", "exchange_source": "okx", "priority_scan": i < 3}
+        for i in range(12)
+    ]
+    selected = select_rotating_scan_universe(rows, max_symbols=6, core_symbols=3, slot=0, priority_symbols=3)
+    assert len(selected) == 6
+    assert sum(bool(row.get("priority_scan")) for row in selected) == 3
+
+
+def test_recent_breakout_window_keeps_a_breakout_visible_between_scans():
+    import pandas as pd
+    closes = [100 + i * 0.05 for i in range(55)]
+    highs = [c + 0.5 for c in closes]
+    lows = [c - 0.5 for c in closes]
+    # Break resistance on the penultimate candle, then hold above it.
+    highs[-4] = 103.0
+    highs[-3] = 110.0
+    closes[-3] = 109.5
+    closes[-2] = 110.2
+    closes[-1] = 110.5
+    frame = pd.DataFrame({
+        "open": closes, "high": highs, "low": lows, "close": closes,
+        "volume": [100] * 55, "vr": [1.0] * 52 + [2.0, 1.0, 1.0],
+        "atr": [1.0] * 55, "upperwick": [0.2] * 55,
+    })
+    result = MODULE.assess_recent_breakout_window(frame, lookback=4)
+    assert result["state"] == "confirmed"
+    assert result["age_bars"] in {1, 2}
