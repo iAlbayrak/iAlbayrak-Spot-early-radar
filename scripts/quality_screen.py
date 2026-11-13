@@ -127,7 +127,12 @@ def main() -> int:
                     if qv is None and last is not None and bv is not None:
                         qv = float(last) * float(bv)
                     qv = float(qv) if qv is not None else None
-                    change_24h = float(change_24h) if change_24h is not None and math.isfinite(float(change_24h)) else None
+                    try:
+                        change_24h = float(change_24h)
+                        if not math.isfinite(change_24h):
+                            change_24h = None
+                    except (TypeError, ValueError):
+                        change_24h = None
                     bid, ask = ticker.get("bid"), ticker.get("ask")
                     spread = None
                     if bid is not None and ask is not None and float(bid) > 0 and float(ask) >= float(bid):
