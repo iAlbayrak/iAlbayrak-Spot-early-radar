@@ -1,11 +1,11 @@
 # Spot Early Radar
 
-MEXC spot piyasası için, yükseliş başlamadan önce oluşan birikim/sıkışma yapılarını ve kapanmış mumlarla teyit edilen kırılımları araştıran, salt-okunur bir kripto radar sistemi.
+OKX ve Gate.io kamu spot verisi üzerinde, yükseliş başlamadan önce oluşan birikim/sıkışma yapılarını ve kapanmış mumlarla teyit edilen kırılımları araştıran, salt-okunur bir kripto radar sistemi.
 
 ## Kapsam ve güvenlik
 
 - Yalnızca spot kripto pariteleri; vadeli işlemler, kaldıraç ve emir gönderimi yok.
-- Tarama herkese açık MEXC piyasa verisini kullanır. Borsaya işlem API anahtarı gönderilmez.
+- Ana kaynak OKX, ek kaynak Gate.io'dur; borsaya işlem API anahtarı gönderilmez.
 - Telegram bildirimleri araştırma/izleme amaçlıdır; otomatik alım-satım talimatı değildir.
 - Tokenize hisse/ETF ve emtia ürünleri kripto evreninden çıkarılır. MEXC'nin `ON` uzantılı hisse-wrapper ailesi varsayılan olarak engellenir; bilinen gerçek kripto sembolleri için açık istisnalar vardır.
 - Temel veri, haber, token kilit açılımı, holder yoğunluğu ve on-chain akış entegrasyonu henüz yoktur. Eksik veri pozitif kanıt sayılmaz.
@@ -13,7 +13,7 @@ MEXC spot piyasası için, yükseliş başlamadan önce oluşan birikim/sıkış
 ## Canlı tarama düzeni
 
 - Workflow: `.github/workflows/spot-early-radar-live.yml`
-- Zamanlama: UTC saatine göre her 3 saatte bir, dakika 7'de (`00:07, 03:07, 06:07...`). Böylece her tarama, o saate ait kapanmış 1 saatlik mumdan 7 dakika sonra başlar. Türkiye saati UTC+3'tür.
+- Zamanlama: sabit UTC 3 saatlik slotları kullanır. Ana tetikleyici `:17`, aynı slot için ofsetli recovery tetikleyicisi `:47` (01/04/07... UTC) çalışır. Slot anahtarı kullanıldığı için taramanın bitiş süresi bir sonraki 3 saatlik çevrimi kaydıramaz.
 - Canlı tarama yalnızca kapanmış **1h, 4h ve 1d** mumlarını kullanır. 15m modülü kaldırıldı; 3 saatlik tarama aralığında geçici 15m olayları tutarlı izleyemiyordu.
 - Her çalışmada en yüksek likiditeli 100 kripto parite taranır; 150 parite de kalan evrenden dönüşümlü seçilir. 250 sembol sınırı ve 3 saatlik aralık korunur.
 - Yaklaşık 1.200 uygun sembollük evrende dönüşümlü bölümün tamamı yaklaşık 24 saatte dolaşır. Evren büyüklüğü değiştikçe süre de değişir.
@@ -23,9 +23,9 @@ MEXC spot piyasası için, yükseliş başlamadan önce oluşan birikim/sıkış
 
 **Puan eşiği yoktur.** Araştırma raporlarında kalan skorlar yalnızca teşhis/sıralama amaçlıdır; Telegram sinyalini açıp kapatmaz.
 
-1. **Erken hazırlık:** Son kapanmış 1h mumlarda sıkışma, yükselen dipler, yükselen tepeler ve OBV-benzeri hacim akışı işaretlerinden en az ikisi aranır. Yakın direnç alanı, fiyatın uzamamış olması, spread ve yapısal stop riski kontrol edilir.
+1. **Erken hazırlık:** Son kapanmış 1h yapı içinde sıkışma, yükselen dipler, yükselen tepeler ve OBV-benzeri hacim akışı işaretlerinden en az ikisi aranır. Yakın direnç alanı, fiyatın uzamamış olması, spread ve yapısal stop riski kontrol edilir.
 2. **Tetik yakını / retest:** 1h direnç bölgesine yaklaşan veya kırılım sonrası retest izleyen yapı, likidite ve stop koşullarıyla birlikte değerlendirilir.
-3. **Teyitli kırılım:** Kapanmış 1h mumda önceki direnç kırılımı, en az 1.5x göreceli hacim, pozitif 1h getiri ve BTC'ye karşı pozitif 4h göreceli güç aranır. Ayrıca spread, kalite ve yapısal geçersizlik seviyesi kontrol edilir.
+3. **Teyitli kırılım:** En yeni 4 kapanmış 1h mum içinde önceki direncin geçerli kırılımı aranır; kırılım mumunda en az 1.5x göreceli hacim ve pozitif getiri, ayrıca BTC'ye karşı pozitif 4h göreceli güç aranır. Güncel fiyatın kırılım alanını tutması gerekir. Ayrıca spread, kalite ve yapısal geçersizlik seviyesi kontrol edilir.
 
 - Telegram tarama başına en fazla 3 yeni kart gönderir; teyitli kırılımlar önceliklidir.
 - Aynı aşama tekrar tekrar gönderilmez. Erken izleme sonrasında teyitli kırılıma geçiş, 24 saatlik tekrar süresini aşabilir; böylece önemli teyit bildirimi kaybolmaz.
@@ -33,7 +33,7 @@ MEXC spot piyasası için, yükseliş başlamadan önce oluşan birikim/sıkış
 
 ## TP ve risk referansları
 
-- **TP1:** Fiyatın önündeki en yakın desteklenen yapısal direnç hedefidir; %5, %10 veya başka bir mesafede olabilir. Sabit %20 tabanı yoktur.
+- **TP1:** Fiyatın önündeki en yakın desteklenen yapısal direnç hedefidir; %5, %10 veya başka bir mesafede olabilir. Geçerli teyitli kırılımda yapısal direnç yoksa açıkça etiketlenmiş ATR/risk tabanlı fallback kullanılabilir. Sabit %20 tabanı yoktur.
 - **TP2/TP3:** Sonraki ayrı yapısal seviyelerdir. Yeterli direnç verisi yoksa hedef uydurulmaz.
 - %20 ve üzeri yapısal alan bulunup bulunmadığı ayrıca raporlanır; sinyal şartı değildir.
 - Stop/geçersizlik seviyesi yapısal destek ve ATR tamponuyla hesaplanır. Spread ve yapısal stop riski Telegram uygunluğunda kontrol edilir.
@@ -55,7 +55,7 @@ Actions dakikalarının kesin hesabı GitHub faturalandırma ekranından kontrol
 - İleri sonuç ölçümü yalnızca 1d/3d/7d/14d/30d ufukları olgunlaştığında veri ister; aynı sembol için tek OHLCV isteğini paylaşır ve tamamlanmış ufukları tekrar çekmez.
 - Canlı algoritmanın tamamını geçmişte aynı evren ve aynı zaman damgasıyla yeniden oynatan noktasal backtest henüz tamamlanmadı. Mevcut basit 1h backtest, canlı aşama mantığının doğrulaması değildir.
 - 3 saatlik tarama kısa ömürlü hareketleri kaçırabilir. Bu, kota sınırını korumak için kabul edilen bir değiş tokuştur.
-- Dönüşümlü evren düşük hacimli coinleri daha sık görünür kılar; ancak MEXC'de listeli olmayan veya yeterli likidite/veri kalitesi taşımayan pariteler sinyal alamaz.
+- Dönüşümlü evren geniş coin kapsaması sağlar; ayrıca mevcut ticker verisindeki güçlü 24s hareketliler, ek OHLCV çağrısı artırmadan sınırlı bir öncelik kontenjanına alınır. Yalnızca OKX/Gate.io kapsamındaki ve yeterli veri kalitesindeki pariteler analiz edilebilir.
 - Fibonacci, SAR, mum formasyonları ve Libra benzeri desenler raporda yardımcı/heuristik açıklamalardır; bağımsız sinyal kapısı değildir.
 
 ## İlgili dosyalar
