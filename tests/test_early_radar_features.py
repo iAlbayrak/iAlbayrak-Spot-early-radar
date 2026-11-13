@@ -585,7 +585,8 @@ def test_only_live_scan_and_twice_weekly_performance_are_scheduled():
     workflows = ROOT / ".github" / "workflows"
     live = (workflows / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     performance = (workflows / "spot-early-radar-performance.yml").read_text(encoding="utf-8")
-    assert 'cron: "7,22,37,52 * * * *"' in live
+    assert 'cron: "17 */3 * * *"' in live
+    assert 'cron: "47 * * * *"' in live
     assert 'cron: "17 1 * * 1,4"' in performance
     for name in (
         "spot-data-check.yml",
