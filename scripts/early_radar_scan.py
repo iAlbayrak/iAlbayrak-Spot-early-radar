@@ -258,8 +258,8 @@ def is_price_extended(return_1h, return_4h, breakout_state="not_ready"):
     """Detect price extension from price movement/structure, never from high volume alone."""
     return bool(
         breakout_state == "confirmed_extended"
-        or (ok(return_1h) and abs(float(return_1h)) > 7.0)
-        or (ok(return_4h) and float(return_4h) >= 15.0)
+        or (ok(return_1h) and abs(float(return_1h)) > 12.0)
+        or (ok(return_4h) and float(return_4h) >= 20.0)
     )
 
 
@@ -290,6 +290,50 @@ def assess_breakout(price, resistance, prior_high, volume_ratio, return_1h, retu
     return {"state": state, "score": score, "distance_to_resistance_pct": round(distance, 2),
             "confirmed": confirmed, "approaching": approaching, "retest": retest,
             "reasons": reasons}
+
+
+def assess_recent_breakout_window(frame, lookback=4):
+    """Find the newest valid breakout among recent closed 1h candles.
+
+    A 3-hour scanner must not require the breakout to occur on the single most
+    recent 1h candle. Each candidate candle is evaluated only against information
+    available before that candle, then the current price must still be holding the
+    breakout area.
+    """
+    if frame is None or len(frame) < 55:
+        return {"state": "not_ready", "age_bars": None, "resistance": None,
+                "reasons": ["recent_breakout_history_insufficient"]}
+    d = frame.reset_index(drop=True)
+    start = max(1, len(d) - int(max(1, lookback)))
+    for idx in range(len(d) - 1, start - 1, -1):
+        prior = d.iloc[max(0, idx - 48):idx]
+        if len(prior) < 20:
+            continue
+        resistance = float(prior["high"].max())
+        support = float(prior["low"].min())
+        row = d.iloc[idx]
+        previous_close = float(d.iloc[idx - 1]["close"])
+        ret1 = (float(row["close"]) / previous_close - 1.0) * 100.0 if previous_close > 0 else None
+        state = assess_breakout(
+            float(row["close"]), resistance,
+            float(prior["high"].tail(20).max()),
+            float(row["vr"]) if ok(row.get("vr")) else None,
+            ret1, None,
+            float(row["atr"]) if ok(row.get("atr")) else float(row["close"]) * 0.03,
+            float(row["upperwick"]) if ok(row.get("upperwick")) else None,
+        )
+        if state["state"] in {"confirmed", "confirmed_extended"}:
+            age_bars = len(d) - 1 - idx
+            current_close = float(d.iloc[-1]["close"])
+            # Do not revive a breakout that has already failed back through the
+            # level. A small tolerance allows normal post-breakout retests.
+            if current_close >= resistance * 0.985:
+                return {
+                    **state, "age_bars": age_bars, "resistance": resistance,
+                    "support": support, "breakout_index": idx,
+                    "reasons": state.get("reasons", []) + [f"breakout_detected_within_last_{age_bars + 1}_closed_1h_bars"],
+                }
+    return {"state": "not_ready", "age_bars": None, "resistance": None, "reasons": []}
 
 
 def rising_lows_assessment(lows, min_rises=3, tolerance_pct=0.35):
@@ -424,6 +468,19 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
                 "target": projected_target,
                 "timeframes": ["1h measured move"],
                 "source": "MEASURED_MOVE_1H_BREAKOUT",
+            })
+
+    # If a clean breakout has no mapped overhead resistance, do not discard
+    # the setup solely because TP1 would otherwise be None. Use a conservative
+    # ATR/risk projection as an explicitly labelled fallback.
+    if not raw_levels and breakout_state == "confirmed":
+        fallback_distance = max(2.0 * atr_value, 1.5 * float(risk) if ok(risk) and float(risk) > 0 else 0.0)
+        projected_level = price + fallback_distance
+        if projected_level > price + min_clearance:
+            raw_levels.append({
+                "level": projected_level, "target": projected_level,
+                "timeframes": ["1h ATR fallback"],
+                "source": "ATR_BREAKOUT_EXTENSION",
             })
 
     raw_levels.sort(key=lambda item: item["target"])
@@ -600,6 +657,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     above=(price/support-1)*100 if support>0 else 999
     breakout_confirmed=bool(price>resistance and ok(x.vr) and float(x.vr)>=1.5 and ret1>0)
     breakout=assess_breakout(price, resistance, float(x.priorhigh) if ok(x.priorhigh) else None, vr, ret1, ret4, atr, float(x.upperwick) if ok(x.upperwick) else None)
+    recent_breakout = assess_recent_breakout_window(h, int(RULES.get("breakout_lookback_closed_bars", 4)))
+    if breakout["state"] not in {"confirmed", "confirmed_extended"} and recent_breakout["state"] in {"confirmed", "confirmed_extended"}:
+        breakout = recent_breakout
+        breakout_confirmed = recent_breakout["state"] == "confirmed"
+        resistance = float(recent_breakout["resistance"]) if ok(recent_breakout.get("resistance")) else resistance
     breakout_state=breakout["state"]
     patterns=technical_pattern_assessment(h)
     libra=libra_pattern_assessment(h, atr)
@@ -766,7 +828,21 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
     )
     confirmed_eligible = bool(not blocked and confirmed_structure and not is_price_extended(ret1, ret4, breakout_state))
-    eligible = confirmed_eligible
+    # Strong early continuation is tracked separately from normal entry-ready
+    # breakouts. It is a high-chase-risk momentum observation, not a replacement
+    # for the stricter structural entry logic.
+    momentum_ignition = bool(
+        not blocked
+        and breakout_state in {"confirmed", "confirmed_extended"}
+        and ok(vr) and float(vr) >= float(RULES.get("momentum_min_volume_ratio", 3.0))
+        and ok(ret4) and float(ret4) >= float(RULES.get("momentum_min_return_4h_pct", 6.0))
+        and ok(rel.get("4h")) and float(rel.get("4h")) > 0
+        and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
+        and ok(spread) and float(spread) <= 0.5
+        and not (ok(ret1) and float(ret1) > 12.0)
+        and not (ok(ret4) and float(ret4) > 25.0)
+    )
+    eligible = bool(confirmed_eligible or momentum_ignition)
     tier_rules=RULES.get("tier_rules",{})
     if eligible and "fundamentals_unknown" not in flags and potential_score>=tier_rules.get("tier_a_min_potential_score",80) and risk_score<=tier_rules.get("tier_a_max_risk_score",20):
         tier="A"
@@ -839,7 +915,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and ((float(tp1_for_entry) / float(price) - 1.0) * 100.0 / float(risk_pct)) >= 1.5
         and not is_price_extended(ret1, ret4, breakout_state)
     )
-    eligible = bool(confirmed_eligible or entry_ready_prebreakout)
+    eligible = bool(confirmed_eligible or entry_ready_prebreakout or momentum_ignition)
     # Stage-based eligibility replaces the old raw-score threshold. A setup
     # needs at least two independent accumulation clues, or a nearby trigger /
     # confirmed breakout. Execution quality and structural invalidation remain.
@@ -854,7 +930,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and not ("volume_without_price_progress" in flags and not obv_accumulation_watch)
     )
     extended_move = ("extended_move" in flags or is_price_extended(ret1, ret4, breakout_state))
-    if extended_move:
+    if momentum_ignition:
+        alert_phase = "MOMENTUM_IGNITION_WATCH"
+    elif extended_move:
         alert_phase = "ALREADY_MOVING_WAIT_FOR_RETEST"
     elif breakout_state == "confirmed":
         alert_phase = "CONFIRMED_BREAKOUT"
@@ -869,7 +947,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,
-      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,
+      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"confirmation":confirmation,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
@@ -1024,8 +1102,12 @@ def main():
                 continue
             eligible_rows.append(row)
 
-        rotation_hours=max(1,int(RULES.get("scan_rotation_interval_hours",3)))
-        scan_rotation_slot=int(datetime.now(timezone.utc).timestamp()//(rotation_hours*3600))
+        rotation_state_path = ROOT / "config" / "radar_schedule_state.json"
+        try:
+            rotation_state = json.loads(rotation_state_path.read_text(encoding="utf-8"))
+        except Exception:
+            rotation_state = {}
+        scan_rotation_slot = int(rotation_state.get("scan_rotation_counter", 0))
         selected=select_rotating_scan_universe(
             eligible_rows,max_symbols=int(RULES["max_symbols"]),
             core_symbols=int(RULES.get("scan_core_symbols",150)),slot=scan_rotation_slot,
@@ -1134,6 +1216,8 @@ def main():
         schedule_state_path.write_text(
             json.dumps({
                 "last_successful_scan_at_utc": datetime.now(timezone.utc).isoformat(),
+                "last_successful_scan_slot": int(datetime.now(timezone.utc).timestamp() // (3 * 60 * 60)),
+                "scan_rotation_counter": int(scan_rotation_slot) + 1,
                 "symbols_scanned": len(results),
                 "symbols_attempted": attempted_count,
                 "symbols_completed_or_history_skipped": completed_count,
