@@ -491,7 +491,8 @@ def test_hourly_due_gate_preserves_three_hour_full_scan_recovery():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     assert 'cron: "17 */3 * * *"' in workflow
     assert 'cron: "47 * * * *"' in workflow
-    assert 'age_seconds >= 3 * 60 * 60' in workflow
+    assert 'cron: "17 */3 * * *"' in workflow
+    assert 'cron: "47 1-23/3 * * *"' in workflow
     assert 'last_successful_scan_at_utc' in workflow
     assert 'SCHEDULE_STATE_UPDATED=radar_schedule_state.json' in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
 
@@ -510,11 +511,11 @@ def test_live_scan_uses_closed_hourly_four_hour_and_daily_candles_only():
     assert 'TFS=["1h","4h","1d"]' in source
     assert "15m" not in rules["minimum_closed_candles"]
     assert settings["timeframes"] == ["1h", "4h", "1d"]
-    assert "momentum_ignition_assessment" not in source
-    assert 'cron: "7 * * * *"' in workflow
-    assert 'cron: "22 * * * *"' in workflow
-    assert 'cron: "37 * * * *"' in workflow
-    assert 'cron: "52 * * * *"' in workflow
+    assert "assess_recent_breakout_window" in source
+    assert "momentum_ignition" in source
+    assert "ATR_BREAKOUT_EXTENSION" in source
+    assert 'cron: "17 */3 * * *"' in workflow
+    assert 'cron: "47 1-23/3 * * *"' in workflow
     assert 'SPOT_QUALITY_SKIP_HISTORY: "1"' in workflow
     assert "Run regression tests" not in workflow
     assert "alert_outcome_tracker.py" not in workflow
@@ -608,7 +609,7 @@ def test_strict_entry_ready_stage_is_available_but_routine_early_watch_is_not_ac
     assert 'reward_risk < 1.5' in notifier
 
 
-def test_heartbeat_is_dense_but_full_scan_remains_three_hour_due_gated():
+def test_fixed_three_hour_slot_schedule_has_offset_recovery():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     assert 'cron: "7 * * * *"' in workflow
     assert 'cron: "22 * * * *"' in workflow
