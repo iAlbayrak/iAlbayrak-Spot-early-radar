@@ -15,8 +15,8 @@ OKX ve Gate.io kamu spot verisi üzerinde, yükseliş başlamadan önce oluşan 
 - Workflow: `.github/workflows/spot-early-radar-live.yml`
 - Zamanlama: sabit UTC 3 saatlik slotları kullanır. Ana tetikleyici `:17`, aynı slot için ofsetli recovery tetikleyicisi `:47` (01/04/07... UTC) çalışır. Slot anahtarı kullanıldığı için taramanın bitiş süresi bir sonraki 3 saatlik çevrimi kaydıramaz.
 - Canlı tarama yalnızca kapanmış **1h, 4h ve 1d** mumlarını kullanır. 15m modülü kaldırıldı; 3 saatlik tarama aralığında geçici 15m olayları tutarlı izleyemiyordu.
-- Her çalışmada en yüksek likiditeli 100 kripto parite taranır; 150 parite de kalan evrenden dönüşümlü seçilir. 250 sembol sınırı ve 3 saatlik aralık korunur.
-- Yaklaşık 1.200 uygun sembollük evrende dönüşümlü bölümün tamamı yaklaşık 24 saatte dolaşır. Evren büyüklüğü değiştikçe süre de değişir.
+- Her çalışmada toplam OHLCV taraması 250 sembolle sınırlıdır: likidite çekirdeği, mevcut ticker verisinden seçilen sınırlı güçlü hareketliler ve kalan evrenden dönüşümlü keşif dilimi birlikte kullanılır.
+- Dönüşümlü dilimin sırası saat damgasından değil başarılı tam tarama sayacından ilerler; geciken GitHub çalışmaları belirli coin gruplarını sistematik olarak atlamaz.
 - Canlı kalite yenilemesi ticker/spread/likidite verisini günceller; isteğe bağlı 60 sembollük tarihsel kalite örneklemesini atlar. Bu örnekleme manuel kalite workflow'unda bulunur.
 
 ## Sinyal mantığı
