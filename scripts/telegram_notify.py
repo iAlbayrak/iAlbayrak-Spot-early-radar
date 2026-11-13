@@ -63,7 +63,7 @@ def should_send_alert(*, is_new: bool, cooldown_active: bool,
     """Allow a higher-confirmation stage through the cooldown; suppress same/lower stages."""
     if not is_new:
         return False
-    stage_rank = {"EARLY_WATCH": 1, "ENTRY_READY_SETUP": 2, "CONFIRMED_ENTRY_SETUP": 3}
+    stage_rank = {"EARLY_WATCH": 1, "MOMENTUM_IGNITION": 2, "ENTRY_READY_SETUP": 3, "CONFIRMED_ENTRY_SETUP": 4}
     current_rank = stage_rank.get(current_kind, 0)
     previous_rank = stage_rank.get(previous_kind or "", 0)
     return not cooldown_active or current_rank > previous_rank
@@ -83,18 +83,19 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         if not symbol or is_non_crypto_wrapped_symbol(symbol):
             continue
         confirmed = bool(row.get("breakout_state") == "confirmed" and row.get("breakout_stage_confirmed"))
+        momentum = bool(row.get("momentum_ignition"))
         prebreakout = bool(
             row.get("entry_ready_prebreakout")
             and row.get("breakout_state") in {"approaching", "retest_watch"}
         )
-        if not (confirmed or prebreakout):
+        if not (confirmed or prebreakout or momentum):
             continue
         if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
             continue
         spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
         if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
             continue
-        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > (12 if confirmed else 10):
+        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > (12 if (confirmed or momentum) else 10):
             continue
         price = row.get("price_last_closed_1h")
         invalidation = row.get("structural_invalidation_reference")
@@ -107,7 +108,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         reward_risk = reward_pct / float(stop_risk)
         if reward_risk < 1.5:
             continue
-        kind = "CONFIRMED_ENTRY_SETUP" if confirmed else "ENTRY_READY_SETUP"
+        kind = "CONFIRMED_ENTRY_SETUP" if confirmed else "MOMENTUM_IGNITION" if momentum else "ENTRY_READY_SETUP"
         alert_rows[symbol] = {**row, "_alert_kind": kind,
                               "_reward_risk_reference": round(reward_risk, 2)}
     return alert_rows
@@ -157,6 +158,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         "ACCUMULATION_COMPRESSION_WATCH": "BİRİKİM / SIKIŞMA",
         "TRIGGER_NEAR": "KIRILIM TETİĞİ YAKIN",
         "CONFIRMED_BREAKOUT": "TEYİTLİ KIRILIM",
+        "MOMENTUM_IGNITION_WATCH": "MOMENTUM HAREKETİ",
     }.get(str(row.get("alert_phase")), "YAPI İZLEMESİ")
     text(55, 416, phase_label, 34, GREEN if row.get("_alert_kind") != "EARLY_WATCH" else AMBER, True)
     text(55, 458, reason.upper(), 23, AMBER, True)
@@ -164,7 +166,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     # "Puan eşiği kullanılmaz · yapısal teyit ve risk kontrolleri kullanılır", 19, MUTED, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
     text(55, 488, f"{breakout_label} · 1S hacim: {fmt(row.get('relative_volume_20h'), 3)}x", 19, GREEN if row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
-    signal_kind = {"CONFIRMED_ENTRY_SETUP": "TEYİTLİ KIRILIM", "ENTRY_READY_SETUP": "GİRİŞE HAZIR YAPI", "EARLY_WATCH": "ERKEN HAZIRLIK"}.get(row.get("_alert_kind"), "YAPI İZLEMESİ")
+    signal_kind = {"CONFIRMED_ENTRY_SETUP": "TEYİTLİ KIRILIM", "MOMENTUM_IGNITION": "MOMENTUM TAKİP", "ENTRY_READY_SETUP": "GİRİŞE HAZIR YAPI", "EARLY_WATCH": "ERKEN HAZIRLIK"}.get(row.get("_alert_kind"), "YAPI İZLEMESİ")
     rr_label = fmt(row.get("_reward_risk_reference"), 2)
     text(55, 516, f"SİNYAL: {signal_kind} · R/R: {rr_label}R", 18, WHITE, True)
     text(55, 542, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 18, MUTED)
@@ -212,6 +214,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
             "STRUCTURE_TARGET_2": "Sonraki yapısal seviye",
             "STRUCTURE_TARGET_3": "İleri yapısal seviye",
             "MEASURED_MOVE_TARGET": "Kırılım ölçülü hareket hedefi",
+            "ATR_BREAKOUT_EXTENSION": "ATR/risk tabanlı kırılım hedefi",
             "NO_STRUCTURAL_TARGET": "Yapısal hedef bulunamadı",
             "NO_STRUCTURAL_EXTENSION": "Desteklenen ek hedef yok",
             "TREND_NOT_SUPPORTIVE_FOR_TARGET": "4S trendi hedefi desteklemiyor",
@@ -392,7 +395,9 @@ def main() -> int:
             previous_kind=old.get("alert_kind"),
         )
         if send_now:
-            if row.get("_alert_kind") == "ENTRY_READY_SETUP":
+            if row.get("_alert_kind") == "MOMENTUM_IGNITION":
+                reason = "YENİ MOMENTUM HAREKETİ · GEÇ KALMA RİSKİYLE TAKİP"
+            elif row.get("_alert_kind") == "ENTRY_READY_SETUP":
                 reason = "YENİ GİRİŞE HAZIR YAPI"
             elif row.get("_alert_kind") == "EARLY_WATCH":
                 reason = "YENİ ERKEN İZLEME"
@@ -424,7 +429,9 @@ def main() -> int:
     delivered_symbols = set()
     for row, reason in ranked_alerts:
         symbol = str(row.get("symbol", ""))
-        if row.get("_alert_kind") == "ENTRY_READY_SETUP":
+        if row.get("_alert_kind") == "MOMENTUM_IGNITION":
+            caption = f"🟣 {symbol} · MOMENTUM TAKİP · GÜÇLÜ HAREKET, GEÇ KALMA RİSKİ VAR"
+        elif row.get("_alert_kind") == "ENTRY_READY_SETUP":
             caption = f"🟠 {symbol} · GİRİŞE HAZIR YAPI · KIRILIM/RETEST BÖLGESİ VE RİSK PLANI UYGUN"
         elif row.get("_alert_kind") == "EARLY_WATCH":
             caption = f"🟡 {symbol} · SADECE ERKEN İZLEME · TEYİT OLMADAN İŞLEM YOK"
