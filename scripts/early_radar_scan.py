@@ -75,7 +75,9 @@ def calculate_score(structure, confirmation, entry, regime_score):
     buying from selling pressure.
     """
     raw = structure * 1.7 + confirmation + entry + regime_score
-    return round(max(0, min(100, raw / 52 * 100)), 1)
+    # Keep the diagnostic ranking score below saturation for normal setups so
+    # bullish/bearish regime context can still change the ordering.
+    return round(max(0, min(100, raw / 70 * 100)), 1)
 
 
 def technical_pattern_assessment(frame):
