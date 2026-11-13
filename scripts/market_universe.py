@@ -49,23 +49,34 @@ def is_non_crypto_wrapped_symbol(symbol: str, market: dict | None = None) -> boo
     return False
 
 
-def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slot: int):
-    """Keep a source-balanced liquid core and rotate the remaining universe.
+def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slot: int, priority_symbols: int = 0):
+    """Keep a source-balanced liquid core, reserve a bounded momentum priority set,
+    and rotate the remaining universe without increasing the OHLCV budget.
 
     The OHLCV budget stays capped at max_symbols. When multiple exchanges are
     healthy, the always-scanned core is shared across sources instead of letting
     one exchange's ticker ranking crowd out the other exchange completely.
     """
     ordered = list(rows)
-    if max_symbols <= 0 or len(ordered) <= max_symbols:
+    if max_symbols <= 0 or not ordered:
+        return []
+    if len(ordered) <= max_symbols:
         return ordered[:max_symbols]
 
-    core_count = min(max(1, core_symbols), max_symbols, len(ordered))
-    rotating_count = max_symbols - core_count
+    # Lightweight ticker metadata can flag active movers without any additional
+    # OHLCV calls. Reserve only a bounded number so momentum does not crowd out
+    # the stable liquid core or the rotating discovery pool.
+    priority_limit = min(max(0, int(priority_symbols)), max_symbols)
+    priority = [row for row in ordered if str(row.get("priority_scan", "")).lower() in {"1", "true", "yes"}][:priority_limit]
+    priority_ids = {id(row) for row in priority}
+    remaining_ordered = [row for row in ordered if id(row) not in priority_ids]
+
+    core_count = min(max(1, core_symbols), max(0, max_symbols - len(priority)), len(remaining_ordered))
+    rotating_count = max_symbols - len(priority) - core_count
 
     by_source = {}
     source_order = []
-    for row in ordered:
+    for row in remaining_ordered:
         source = row.get("exchange_source") or "default"
         if source not in by_source:
             by_source[source] = []
@@ -74,7 +85,7 @@ def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slo
 
     # If only one source is healthy this reduces to the old top-liquidity core.
     if len(source_order) == 1:
-        core = ordered[:core_count]
+        core = remaining_ordered[:core_count]
     else:
         core = []
         base_quota = core_count // len(source_order)
@@ -85,7 +96,7 @@ def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slo
 
         # Fill unused quota by global liquidity order without duplicates.
         seen = {id(row) for row in core}
-        for row in ordered:
+        for row in remaining_ordered:
             if len(core) >= core_count:
                 break
             if id(row) not in seen:
@@ -93,12 +104,12 @@ def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slo
                 seen.add(id(row))
 
     if rotating_count <= 0:
-        return core[:max_symbols]
+        return (priority + core)[:max_symbols]
 
     core_ids = {id(row) for row in core}
-    pool = [row for row in ordered if id(row) not in core_ids]
+    pool = [row for row in remaining_ordered if id(row) not in core_ids]
     if not pool:
-        return core[:max_symbols]
+        return (priority + core)[:max_symbols]
 
     slots = max(1, (len(pool) + rotating_count - 1) // rotating_count)
     start = (int(slot) % slots) * rotating_count
@@ -106,4 +117,4 @@ def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slo
     if len(rotating) < rotating_count and len(pool) > rotating_count:
         rotating.extend(pool[:rotating_count - len(rotating)])
 
-    return (core + rotating)[:max_symbols]
+    return (priority + core + rotating)[:max_symbols]
