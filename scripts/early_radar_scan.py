@@ -1111,12 +1111,14 @@ def main():
         selected=select_rotating_scan_universe(
             eligible_rows,max_symbols=int(RULES["max_symbols"]),
             core_symbols=int(RULES.get("scan_core_symbols",150)),slot=scan_rotation_slot,
+            priority_symbols=int(RULES.get("priority_mover_symbols", 30)),
         )
         source_counts={}
         for row in selected: source_counts[row.get("exchange_source") or active_exchange_id]=source_counts.get(row.get("exchange_source") or active_exchange_id,0)+1
         print(f"CRYPTO_ELIGIBLE_UNIVERSE={len(eligible_rows)}")
         print(f"SCAN_SOURCE_COUNTS={json.dumps(source_counts,sort_keys=True)}")
         print(f"SCAN_ROTATION_SLOT={scan_rotation_slot}")
+        print(f"PRIORITY_MOVERS_SELECTED={sum(str(row.get('priority_scan', '')).lower() in {'1','true','yes'} for row in selected)}")
         print(f"SCAN_CORE_SYMBOLS={min(int(RULES.get('scan_core_symbols',150)),len(selected))}")
         print(f"SCAN_ROTATING_SYMBOLS={max(0,len(selected)-int(RULES.get('scan_core_symbols',150)))}")
 
