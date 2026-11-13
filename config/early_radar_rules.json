@@ -60,7 +60,7 @@
     "Rising-lows/highs structure uses the last 72 closed 1h candles so multi-day spot bases are visible; it remains pre-move context and never independently triggers an alert.",
     "A simple 72h-versus-prior-72h range contraction is tracked as multi-day consolidation evidence alongside the existing short compression; neither can independently trigger an alert.",
     "Preparation requires at least two independent clues among range compression, rising 1h lows, rising 1h highs and OBV-style flow, plus nearby overhead resistance and risk checks. Confirmed breakout requires a closed 1h resistance break, >=1.5x 1h volume, positive 1h return and positive 4h relative strength versus BTC.",
-    "The full market scan remains due-gated to every 3 hours. GitHub receives a fixed off-peak 3-hour trigger plus an hourly lightweight recovery check; the recovery wake does not run the heavy scan unless the 3-hour due gate is true. Each run scans the 100 highest-liquidity crypto pairs plus a rotating 150-symbol slice of the remaining eligible crypto universe.",
+    "The full market scan is keyed to fixed UTC 3-hour slots. A primary trigger and one offset recovery trigger share the same slot key, so scan duration cannot shift the cadence. Each run remains capped at 250 symbols: a liquid core, a bounded ticker-priority mover set and a rotating discovery slice.",
     "The rotating universe broadens pre-breakout coverage without increasing OHLCV calls per run. The 100-symbol core is checked every run; the remaining universe is revisited over successive 3-hour slots.",
     "Accumulation alerts use at least two independent clues among range compression, rising 1h lows, rising 1h highs and OBV-style accumulation, plus nearby overhead resistance and execution-risk checks. Raw scores do not gate alerts.",
     "Confirmed breakout alerts use closed 1h resistance break, at least 1.5x relative volume, positive 1h return and positive 4h relative strength versus BTC. A +20% target is not required to notify; unsupported TP levels remain blank.",
@@ -74,7 +74,11 @@
     "Volume and liquidity remain required confirmation and execution-quality inputs, but raw candle volume alone is not treated as directional proof because both buying and selling contribute to turnover.",
     "BTC and ETH are soft market-context modifiers. Bearish benchmark conditions reduce confidence but do not veto a strong coin-specific setup; relative strength versus BTC remains positive evidence.",
     "Candlestick and bullish structural-pattern evidence are modest supporting inputs to the live ranking, not standalone trade triggers.",
-    "Cross-exchange coverage remains bounded by the 250-symbol scan budget: the primary exchange supplies the current live universe and fallback is used on source failure. Coverage expansion must be benchmarked against Actions runtime before increasing OHLCV calls."
+    "Cross-exchange coverage remains bounded by the 250-symbol scan budget: the primary exchange supplies the current live universe and fallback is used on source failure. Coverage expansion must be benchmarked against Actions runtime before increasing OHLCV calls.",
+    "Recent-breakout detection reviews the newest four closed 1h candles so a 3-hour scan can still recognize a valid breakout that occurred between scans; the current price must still hold the breakout area.",
+    "Ticker-priority movers are selected from already-fetched public 24h metadata and remain inside the fixed 250-symbol OHLCV budget; this expands timely coverage without doubling OHLCV calls.",
+    "Momentum ignition is a separately labelled high-chase-risk follow-up observation requiring strong 4h movement and >=3x relative volume; it does not weaken the stricter entry-ready structural rules.",
+    "When a confirmed breakout has no mapped overhead resistance, an explicitly labelled ATR/risk fallback target may be used rather than discarding the setup solely because TP1 is absent."
   ],
   "research_watchlist_size": 20,
   "backtest_max_symbols": 15,
@@ -91,5 +95,9 @@
   "preparation_max_resistance_distance_pct": 8,
   "breakout_min_volume_ratio_1h": 1.5,
   "scan_core_symbols": 100,
-  "scan_rotation_interval_hours": 3
+  "scan_rotation_interval_hours": 3,
+  "breakout_lookback_closed_bars": 4,
+  "priority_mover_symbols": 30,
+  "momentum_min_volume_ratio": 3,
+  "momentum_min_return_4h_pct": 6
 }
