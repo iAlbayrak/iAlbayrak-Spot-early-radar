@@ -287,7 +287,9 @@ def test_telegram_card_uses_confirmation_and_structural_target_labels():
 
 def test_telegram_sends_only_confirmed_execution_screened_breakouts():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert 'row.get("breakout_state") != "confirmed" or not row.get("breakout_stage_confirmed")' in source
+    assert 'confirmed = bool(row.get("breakout_state") == "confirmed" and row.get("breakout_stage_confirmed"))' in source
+    assert 'prebreakout = bool(' in source
+    assert 'row.get("entry_ready_prebreakout")' in source
     assert "early_candidate" not in source
     assert "momentum_candidate" not in source
     assert 'if reward_risk < 1.5:' in source
@@ -487,7 +489,10 @@ def test_live_coverage_merges_two_exchange_metadata_without_doubling_ohlcv_budge
 
 def test_hourly_due_gate_preserves_three_hour_full_scan_recovery():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert 'cron: "7,22,37,52 * * * *"' in workflow
+    assert 'cron: "7 * * * *"' in workflow
+    assert 'cron: "22 * * * *"' in workflow
+    assert 'cron: "37 * * * *"' in workflow
+    assert 'cron: "52 * * * *"' in workflow
     assert 'age_seconds >= 3 * 60 * 60' in workflow
     assert 'last_successful_scan_at_utc' in workflow
     assert 'SCHEDULE_STATE_UPDATED=radar_schedule_state.json' in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
@@ -508,7 +513,10 @@ def test_live_scan_uses_closed_hourly_four_hour_and_daily_candles_only():
     assert "15m" not in rules["minimum_closed_candles"]
     assert settings["timeframes"] == ["1h", "4h", "1d"]
     assert "momentum_ignition_assessment" not in source
-    assert 'cron: "7,22,37,52 * * * *"' in workflow
+    assert 'cron: "7 * * * *"' in workflow
+    assert 'cron: "22 * * * *"' in workflow
+    assert 'cron: "37 * * * *"' in workflow
+    assert 'cron: "52 * * * *"' in workflow
     assert 'SPOT_QUALITY_SKIP_HISTORY: "1"' in workflow
     assert "Run regression tests" not in workflow
     assert "alert_outcome_tracker.py" not in workflow
@@ -603,7 +611,10 @@ def test_strict_entry_ready_stage_is_available_but_routine_early_watch_is_not_ac
 
 def test_heartbeat_is_dense_but_full_scan_remains_three_hour_due_gated():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert 'cron: "7,22,37,52 * * * *"' in workflow
+    assert 'cron: "7 * * * *"' in workflow
+    assert 'cron: "22 * * * *"' in workflow
+    assert 'cron: "37 * * * *"' in workflow
+    assert 'cron: "52 * * * *"' in workflow
     assert 'age_seconds >= 3 * 60 * 60' in workflow
 
 
