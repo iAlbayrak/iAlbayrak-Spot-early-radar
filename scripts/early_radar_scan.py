@@ -547,13 +547,19 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
         tp1_status = "BREAKOUT_CONFIRMATION_REQUIRED"
     elif intermediate:
         tp1_status = "STRUCTURE_TARGET_WITH_INTERMEDIATE_RESISTANCE"
+    elif tp1 is not None and tp1.get("source") == "ATR_BREAKOUT_EXTENSION":
+        tp1_status = "ATR_BREAKOUT_EXTENSION"
     else:
         tp1_status = "STRUCTURE_TARGET_CONFIRMED"
 
     def status_for(item, level_no):
         if item is None:
             return "NO_STRUCTURAL_EXTENSION"
-        return "MEASURED_MOVE_TARGET" if item["source"] == "MEASURED_MOVE_1H_BREAKOUT" else f"STRUCTURE_TARGET_{level_no}"
+        if item["source"] == "MEASURED_MOVE_1H_BREAKOUT":
+            return "MEASURED_MOVE_TARGET"
+        if item["source"] == "ATR_BREAKOUT_EXTENSION":
+            return "ATR_BREAKOUT_EXTENSION"
+        return f"STRUCTURE_TARGET_{level_no}"
 
     evidence_source = " + ".join(tp1["timeframes"]) if tp1 else "no qualifying structural level"
     return {
