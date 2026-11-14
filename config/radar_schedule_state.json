@@ -1,11 +1,11 @@
 {
-  "last_successful_scan_at_utc": "2026-11-14T06:24:56.161889+00:00",
-  "last_successful_scan_slot": 166170,
-  "scan_rotation_counter": 3,
-  "symbols_scanned": 250,
+  "last_successful_scan_at_utc": "2026-11-14T11:51:49.665898+00:00",
+  "last_successful_scan_slot": 166171,
+  "scan_rotation_counter": 4,
+  "symbols_scanned": 248,
   "symbols_attempted": 250,
-  "symbols_completed_or_history_skipped": 250,
-  "completion_ratio": 1.0,
+  "symbols_completed_or_history_skipped": 249,
+  "completion_ratio": 0.996,
   "exchange": "okx",
   "active_exchange_sources": [
     "okx",
