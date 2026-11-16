@@ -42,7 +42,7 @@ def test_tracker_fetches_once_per_symbol_and_uses_only_full_post_alert_candles(t
     stamp = datetime.now(timezone.utc) - timedelta(hours=25)
     alerts = [
         {
-            "symbol": "BTC/USDT", "entry_reference_price": 100,
+            "symbol": "BTC/USDT", "exchange_source": "mexc", "entry_reference_price": 100,
             "alerted_at_utc": stamp.isoformat(),
             "take_profit_plan": {"tp1_reference": 108, "tp1_upside_pct": 8},
             "outcomes": {},
@@ -82,5 +82,6 @@ def test_tracker_fetches_once_per_symbol_and_uses_only_full_post_alert_candles(t
     saved = json.loads(path.read_text(encoding="utf-8"))
     for alert in saved["alerts"]:
         assert alert["outcomes"]["1d"]["observed_bars"] == 24
+        assert alert["outcomes"]["1d"]["exchange_source"] == "mexc"
         assert alert["outcomes"]["1d"]["mfe_pct"] == 10.0
         assert alert["outcomes"]["1d"]["structural_tp_hits"]["tp1"]["hit_by_high_within_horizon"] is True
