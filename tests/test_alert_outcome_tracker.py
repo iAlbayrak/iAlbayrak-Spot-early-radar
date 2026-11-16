@@ -18,7 +18,7 @@ def test_tracker_skips_alerts_before_first_horizon_and_when_all_horizons_are_don
     now = datetime.now(timezone.utc)
     path.write_text(json.dumps({"alerts": [
         {
-            "symbol": "BTC/USDT", "entry_reference_price": 100,
+            "symbol": "BTC/USDT", "exchange_source": "mexc", "entry_reference_price": 100,
             "alerted_at_utc": (now - timedelta(hours=4)).isoformat(),
             "outcomes": {},
         },
@@ -48,7 +48,7 @@ def test_tracker_fetches_once_per_symbol_and_uses_only_full_post_alert_candles(t
             "outcomes": {},
         },
         {
-            "symbol": "BTC/USDT", "entry_reference_price": 100,
+            "symbol": "BTC/USDT", "exchange_source": "mexc", "entry_reference_price": 100,
             "alerted_at_utc": stamp.isoformat(),
             "take_profit_plan": {"tp1_reference": 108, "tp1_upside_pct": 8},
             "outcomes": {},
