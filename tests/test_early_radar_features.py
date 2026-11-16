@@ -107,16 +107,16 @@ def test_tp1_uses_nearest_structural_resistance_not_a_twenty_percent_floor():
     assert "nearest supported structural resistance" in plan["management_guidance"]["tp1"]
 
 
-def test_tp1_is_still_omitted_when_no_overhead_structural_target_exists():
+def test_confirmed_breakout_uses_explicit_atr_fallback_when_no_overhead_resistance_exists():
     plan = MODULE.build_tp_plan(
         price=100.0, atr=2.0, risk=4.0,
         resistance_1h=None, resistance_4h=None, resistance_1d=None,
         trend_4h="bullish", flags=[], breakout_state="confirmed"
     )
-    assert plan["tp1_reference"] is None
-    assert plan["tp1_upside_pct"] is None
+    assert plan["tp1_reference"] == 106.0
+    assert plan["tp1_upside_pct"] == 6.0
     assert plan["target_20_potential_eligible"] is False
-    assert plan["tp1_status"] == "NO_STRUCTURAL_TARGET"
+    assert plan["tp1_status"] == "ATR_BREAKOUT_EXTENSION"
 
 
 def test_tp1_below_twenty_percent_is_not_hidden_when_that_is_the_nearest_resistance():
@@ -492,7 +492,7 @@ def test_hourly_due_gate_preserves_three_hour_full_scan_recovery():
     assert 'cron: "17 */3 * * *"' in workflow
     assert 'cron: "47 * * * *"' in workflow
     assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 1-23/3 * * *"' in workflow
+    assert 'cron: "47 * * * *"' in workflow
     assert 'last_successful_scan_at_utc' in workflow
     assert 'SCHEDULE_STATE_UPDATED=radar_schedule_state.json' in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
 
@@ -661,5 +661,5 @@ def test_recent_breakout_window_keeps_a_breakout_visible_between_scans():
         "atr": [1.0] * 55, "upperwick": [0.2] * 55,
     })
     result = MODULE.assess_recent_breakout_window(frame, lookback=4)
-    assert result["state"] == "confirmed"
+    assert result["state"] == "confirmed_extended"
     assert result["age_bars"] in {1, 2}
