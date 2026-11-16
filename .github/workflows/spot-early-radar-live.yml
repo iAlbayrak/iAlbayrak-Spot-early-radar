@@ -1,12 +1,12 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # Fixed 3-hour primary cadence plus one offset recovery trigger per slot.
-  # Both triggers share a persisted UTC slot key, so scan duration can never
-  # shift the next cycle or accidentally turn a 3-hour cadence into ~4 hours.
+  # Fixed 3-hour primary cadence plus hourly lightweight due checks. The persisted
+  # UTC slot gate allows at most one full scan per 3-hour slot while recovering
+  # when GitHub delays or drops the primary scheduled event.
   schedule:
     - cron: "17 */3 * * *"
-    - cron: "47 1-23/3 * * *"
+    - cron: "47 * * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
@@ -119,10 +119,10 @@ jobs:
         if: always() && inputs.test_telegram != true
         run: |
           # Older runs may not have created the optional outcomes file yet.
-          if [ -n "$(git status --porcelain -- config/radar_schedule_state.json config/telegram_alert_state.json config/telegram_alert_outcomes.json)" ]; then
+          if [ -n "$(git status --porcelain -- config/radar_schedule_state.json config/telegram_alert_state.json config/telegram_alert_outcomes.json config/telegram_early_watch_state.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A -- config/radar_schedule_state.json config/telegram_alert_state.json
+            git add -A -- config/radar_schedule_state.json config/telegram_alert_state.json config/telegram_early_watch_state.json
             if [ -f config/telegram_alert_outcomes.json ]; then
               git add -A -- config/telegram_alert_outcomes.json
             fi
