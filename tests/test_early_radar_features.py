@@ -663,3 +663,34 @@ def test_recent_breakout_window_keeps_a_breakout_visible_between_scans():
     result = MODULE.assess_recent_breakout_window(frame, lookback=4)
     assert result["state"] == "confirmed_extended"
     assert result["age_bars"] in {1, 2}
+
+
+
+def test_priority_mover_slice_ranks_liquid_rebounds_by_strength():
+    from market_universe import select_rotating_scan_universe
+    rows = [
+        {"symbol": "LOW/USDT", "exchange_source": "okx", "priority_scan": True,
+         "priority_score": 3.0, "quote_volume_24h_usdt": 900000},
+        {"symbol": "REBOUND/USDT", "exchange_source": "okx", "priority_scan": True,
+         "priority_score": 8.0, "quote_volume_24h_usdt": 300000},
+        {"symbol": "CORE/USDT", "exchange_source": "okx", "priority_scan": False,
+         "quote_volume_24h_usdt": 2000000},
+    ]
+    selected = select_rotating_scan_universe(
+        rows, max_symbols=3, core_symbols=1, slot=0, priority_symbols=2
+    )
+    assert [row["symbol"] for row in selected[:2]] == ["REBOUND/USDT", "LOW/USDT"]
+
+
+def test_quality_screen_prioritizes_rebounds_from_the_24h_low():
+    source = (ROOT / "scripts" / "quality_screen.py").read_text(encoding="utf-8")
+    assert "rebound_from_24h_low_pct" in source
+    assert "priority_mover_min_rebound_pct" in source
+    assert "priority_score" in source
+
+
+def test_telegram_has_separate_informational_early_watch_lane():
+    source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
+    assert "EARLY_STATE_PATH" in source
+    assert "TELEGRAM_EARLY_WATCH_SENT" in source
+    assert "İşlem sinyali değildir" in source
