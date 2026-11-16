@@ -149,13 +149,35 @@ def main() -> int:
                         quality_class = "watchlist"
                     else:
                         quality_class = "liquidity_ok_for_research"
+                    low_24h = ticker.get("low")
+                    rebound_24h_pct = None
+                    try:
+                        if last is not None and low_24h is not None and float(low_24h) > 0:
+                            rebound_24h_pct = (float(last) / float(low_24h) - 1.0) * 100.0
+                            if not math.isfinite(rebound_24h_pct):
+                                rebound_24h_pct = None
+                    except (TypeError, ValueError):
+                        rebound_24h_pct = None
+                    priority_score = max(
+                        float(change_24h) if change_24h is not None else -999.0,
+                        (float(rebound_24h_pct) * 0.75) if rebound_24h_pct is not None else -999.0,
+                    )
+                    rebound_priority = bool(
+                        rebound_24h_pct is not None
+                        and rebound_24h_pct >= float(config.get("priority_mover_min_rebound_pct", 4.0))
+                        and qv is not None
+                        and qv >= float(config.get("priority_mover_min_quote_volume_usdt", 250000))
+                    )
                     priority_scan = bool(
-                        change_24h is not None and change_24h >= float(config.get("priority_mover_min_change_24h_pct", 6.0))
+                        ((change_24h is not None and change_24h >= float(config.get("priority_mover_min_change_24h_pct", 6.0)))
+                         or rebound_priority)
                         and quality_class not in {"high_execution_risk", "needs_data_review"}
                     )
                     source_rows[exchange_id][symbol] = {
                         "symbol": symbol, "exchange_source": exchange_id,
                         "quote_volume_24h_usdt": qv, "change_24h_pct": change_24h,
+                        "rebound_from_24h_low_pct": round(rebound_24h_pct, 3) if rebound_24h_pct is not None else None,
+                        "priority_score": round(priority_score, 3) if priority_scan else None,
                         "priority_scan": priority_scan, "spread_pct": spread,
                         "volume_class": vol_class, "spread_class": spread_class,
                         "quality_class": quality_class,
@@ -222,7 +244,7 @@ def main() -> int:
         "history_rows": history_rows, "errors": errors,
     }
     (REPORT_DIR/"spot_quality_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
-    fieldnames=["symbol","exchange_source","quote_volume_24h_usdt","change_24h_pct","priority_scan","spread_pct","volume_class","spread_class","quality_class"]
+    fieldnames=["symbol","exchange_source","quote_volume_24h_usdt","change_24h_pct","rebound_from_24h_low_pct","priority_score","priority_scan","spread_pct","volume_class","spread_class","quality_class"]
     with (REPORT_DIR/"spot_quality_universe.csv").open("w",newline="",encoding="utf-8") as handle:
         writer=csv.DictWriter(handle,fieldnames=fieldnames); writer.writeheader(); writer.writerows(market_rows)
     print(f"ACTIVE_EXCHANGE_SOURCES={','.join(successful_sources)}")

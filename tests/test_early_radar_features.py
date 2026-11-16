@@ -107,16 +107,16 @@ def test_tp1_uses_nearest_structural_resistance_not_a_twenty_percent_floor():
     assert "nearest supported structural resistance" in plan["management_guidance"]["tp1"]
 
 
-def test_tp1_is_still_omitted_when_no_overhead_structural_target_exists():
+def test_confirmed_breakout_uses_explicit_atr_fallback_when_no_overhead_resistance_exists():
     plan = MODULE.build_tp_plan(
         price=100.0, atr=2.0, risk=4.0,
         resistance_1h=None, resistance_4h=None, resistance_1d=None,
         trend_4h="bullish", flags=[], breakout_state="confirmed"
     )
-    assert plan["tp1_reference"] is None
-    assert plan["tp1_upside_pct"] is None
+    assert plan["tp1_reference"] == 106.0
+    assert plan["tp1_upside_pct"] == 6.0
     assert plan["target_20_potential_eligible"] is False
-    assert plan["tp1_status"] == "NO_STRUCTURAL_TARGET"
+    assert plan["tp1_status"] == "ATR_BREAKOUT_EXTENSION"
 
 
 def test_tp1_below_twenty_percent_is_not_hidden_when_that_is_the_nearest_resistance():
@@ -492,8 +492,8 @@ def test_hourly_due_gate_preserves_three_hour_full_scan_recovery():
     assert 'cron: "17 */3 * * *"' in workflow
     assert 'cron: "47 * * * *"' in workflow
     assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 1-23/3 * * *"' in workflow
-    assert 'last_successful_scan_at_utc' in workflow
+    assert 'cron: "47 * * * *"' in workflow
+    assert 'last_successful_scan_slot' in workflow
     assert 'SCHEDULE_STATE_UPDATED=radar_schedule_state.json' in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
 
 
@@ -515,7 +515,7 @@ def test_live_scan_uses_closed_hourly_four_hour_and_daily_candles_only():
     assert "momentum_ignition" in source
     assert "ATR_BREAKOUT_EXTENSION" in source
     assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 1-23/3 * * *"' in workflow
+    assert 'cron: "47 * * * *"' in workflow
     assert 'SPOT_QUALITY_SKIP_HISTORY: "1"' in workflow
     assert "Run regression tests" not in workflow
     assert "alert_outcome_tracker.py" not in workflow
@@ -613,7 +613,7 @@ def test_strict_entry_ready_stage_is_available_but_routine_early_watch_is_not_ac
 def test_fixed_three_hour_slot_schedule_has_offset_recovery():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 1-23/3 * * *"' in workflow
+    assert 'cron: "47 * * * *"' in workflow
     assert 'last_successful_scan_slot' in workflow
     assert 'current_slot' in workflow
 
@@ -661,5 +661,36 @@ def test_recent_breakout_window_keeps_a_breakout_visible_between_scans():
         "atr": [1.0] * 55, "upperwick": [0.2] * 55,
     })
     result = MODULE.assess_recent_breakout_window(frame, lookback=4)
-    assert result["state"] == "confirmed"
+    assert result["state"] == "confirmed_extended"
     assert result["age_bars"] in {1, 2}
+
+
+
+def test_priority_mover_slice_ranks_liquid_rebounds_by_strength():
+    from market_universe import select_rotating_scan_universe
+    rows = [
+        {"symbol": "LOW/USDT", "exchange_source": "okx", "priority_scan": True,
+         "priority_score": 3.0, "quote_volume_24h_usdt": 900000},
+        {"symbol": "REBOUND/USDT", "exchange_source": "okx", "priority_scan": True,
+         "priority_score": 8.0, "quote_volume_24h_usdt": 300000},
+        {"symbol": "CORE/USDT", "exchange_source": "okx", "priority_scan": False,
+         "quote_volume_24h_usdt": 2000000},
+    ]
+    selected = select_rotating_scan_universe(
+        rows, max_symbols=2, core_symbols=0, slot=0, priority_symbols=2
+    )
+    assert [row["symbol"] for row in selected[:2]] == ["REBOUND/USDT", "LOW/USDT"]
+
+
+def test_quality_screen_prioritizes_rebounds_from_the_24h_low():
+    source = (ROOT / "scripts" / "quality_screen.py").read_text(encoding="utf-8")
+    assert "rebound_from_24h_low_pct" in source
+    assert "priority_mover_min_rebound_pct" in source
+    assert "priority_score" in source
+
+
+def test_telegram_has_separate_informational_early_watch_lane():
+    source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
+    assert "EARLY_STATE_PATH" in source
+    assert "TELEGRAM_EARLY_WATCH_SENT" in source
+    assert "İşlem sinyali değildir" in source
