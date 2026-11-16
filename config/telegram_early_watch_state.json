@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-11-16T19:40:17.401860+00:00",
+  "updated_at_utc": "2026-11-16T23:54:46.413024+00:00",
   "symbols": {
     "XDC/USDT": {
       "last_seen_utc": "2026-11-16T19:40:17.401860+00:00",
@@ -14,7 +14,7 @@
       "last_sent_utc": null
     },
     "MSFTG/USDT": {
-      "last_seen_utc": "2026-11-16T19:40:17.401860+00:00",
+      "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
       "last_sent_utc": "2026-11-16T19:40:17.401860+00:00"
     },
     "ADA/USDT": {
@@ -22,11 +22,11 @@
       "last_sent_utc": null
     },
     "LLYG/USDT": {
-      "last_seen_utc": "2026-11-16T19:40:17.401860+00:00",
+      "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
       "last_sent_utc": null
     },
     "KOG/USDT": {
-      "last_seen_utc": "2026-11-16T19:40:17.401860+00:00",
+      "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
       "last_sent_utc": null
     },
     "XSPCX/USDT": {
@@ -39,6 +39,26 @@
     },
     "ONDO/USDT": {
       "last_seen_utc": "2026-11-16T19:40:17.401860+00:00",
+      "last_sent_utc": null
+    },
+    "QNT/USDT": {
+      "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
+      "last_sent_utc": "2026-11-16T23:54:46.413024+00:00"
+    },
+    "ZEC/USDT": {
+      "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
+      "last_sent_utc": "2026-11-16T23:54:46.413024+00:00"
+    },
+    "UNHG/USDT": {
+      "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
+      "last_sent_utc": "2026-11-16T23:54:46.413024+00:00"
+    },
+    "WPAY/USDT": {
+      "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
+      "last_sent_utc": null
+    },
+    "GRAM/USDT": {
+      "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
       "last_sent_utc": null
     }
   }
