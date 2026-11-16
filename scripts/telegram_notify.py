@@ -518,7 +518,7 @@ def main() -> int:
         early_current[symbol]["last_sent_utc"] = now.isoformat()
         EARLY_STATE_PATH.write_text(json.dumps({
             "updated_at_utc": now.isoformat(), "symbols": early_current
-        }, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"TELEGRAM_EARLY_WATCH_SENT={early_sent}")
     print(f"TELEGRAM_EARLY_WATCH_QUEUED={len(early_rows)}")
 
