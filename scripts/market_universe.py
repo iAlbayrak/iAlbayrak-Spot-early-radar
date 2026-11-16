@@ -67,7 +67,8 @@ def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slo
     # OHLCV calls. Reserve only a bounded number so momentum does not crowd out
     # the stable liquid core or the rotating discovery pool.
     priority_limit = min(max(0, int(priority_symbols)), max_symbols)
-    priority_rows = [row for row in ordered if str(row.get("priority_scan", "")).lower() in {"1", "true", "yes"}]\n    priority = sorted(priority_rows, key=lambda row: (float(row.get("priority_score") or row.get("change_24h_pct") or 0), float(row.get("quote_volume_24h_usdt") or 0)), reverse=True)[:priority_limit]
+    priority_rows = [row for row in ordered if str(row.get("priority_scan", "")).lower() in {"1", "true", "yes"}]
+    priority = sorted(priority_rows, key=lambda row: (float(row.get("priority_score") or row.get("change_24h_pct") or 0), float(row.get("quote_volume_24h_usdt") or 0)), reverse=True)[:priority_limit]
     priority_ids = {id(row) for row in priority}
     remaining_ordered = [row for row in ordered if id(row) not in priority_ids]
 
