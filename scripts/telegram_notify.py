@@ -499,17 +499,11 @@ def main() -> int:
     early_sent = 0
     for row in early_rows[:3]:
         symbol = str(row.get("symbol"))
-        msg = (
-            f"🟡 ERKEN İZLEME · {symbol}\n"
-            f"Son kapanış: {fmt(row.get('price_last_closed_1h'))} USDT\n"
-            f"1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))} · "
-            f"Hacim: {fmt(row.get('relative_volume_20h'), 2)}x\n"
-            f"Aşama: {str(row.get('alert_phase') or 'YAPI İZLEMESİ')}\n"
-            f"İşaretler: {str(row.get('early_watch_reasons') or 'Yapı gelişiyor')[:220]}\n"
-            "Bu yalnızca erken takip bildirimidir; kırılım/giriş teyidi değildir. İşlem sinyali değildir."
-        )
+        caption = f"🟡 {symbol} · ERKEN İZLEME · BİRİKİM / SIKIŞMA TAKİBİ"
         try:
-            send_message(token, chat_id, msg)
+            # Keep early-watch informational, but use the same Turkish image-card
+            # layout as every other radar notification. Never expose raw reason IDs.
+            send_card(token, chat_id, row, "ERKEN İZLEME · KIRILIM ÖNCESİ YAPI", report.get("regimes", {}), caption=caption)
         except Exception as exc:
             print(f"TELEGRAM_EARLY_WATCH_DELIVERY_FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
             delivery_failed = True
