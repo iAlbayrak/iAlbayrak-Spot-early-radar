@@ -1169,7 +1169,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:19.443693+00:00"
         }
-      }
+      },
+      "outcome_fetch_error": "BadSymbol"
     },
     {
       "alert_id": "BSV/USDT|2026-10-15T16:38:09.687405+00:00",
@@ -12340,6 +12341,20 @@
             }
           },
           "measured_at_utc": "2026-11-09T08:04:51.439472+00:00"
+        },
+        "14d": {
+          "observed_bars": 336,
+          "end_close_return_pct": -14.866,
+          "mfe_pct": 3.9805,
+          "mae_pct": -19.6588,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 1.579910714286,
+              "target_upside_pct": 28.34,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-11-16T08:03:26.036879+00:00"
         }
       }
     },
@@ -12480,6 +12495,20 @@
             }
           },
           "measured_at_utc": "2026-11-09T08:04:51.439472+00:00"
+        },
+        "14d": {
+          "observed_bars": 336,
+          "end_close_return_pct": -22.5289,
+          "mfe_pct": 10.9083,
+          "mae_pct": -25.512,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.308105357143,
+              "target_upside_pct": 37.18,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-11-16T08:03:26.036879+00:00"
         }
       }
     },
@@ -12965,8 +12994,9 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {},
+      "outcome_fetch_error": "BadSymbol"
     }
   ],
-  "updated_at_utc": "2026-11-12T08:25:22.038313+00:00"
+  "updated_at_utc": "2026-11-16T08:03:26.036879+00:00"
 }
