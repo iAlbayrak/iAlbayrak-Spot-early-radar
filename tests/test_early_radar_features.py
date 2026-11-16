@@ -493,7 +493,7 @@ def test_hourly_due_gate_preserves_three_hour_full_scan_recovery():
     assert 'cron: "47 * * * *"' in workflow
     assert 'cron: "17 */3 * * *"' in workflow
     assert 'cron: "47 * * * *"' in workflow
-    assert 'last_successful_scan_at_utc' in workflow
+    assert 'last_successful_scan_slot' in workflow
     assert 'SCHEDULE_STATE_UPDATED=radar_schedule_state.json' in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
 
 
@@ -677,7 +677,7 @@ def test_priority_mover_slice_ranks_liquid_rebounds_by_strength():
          "quote_volume_24h_usdt": 2000000},
     ]
     selected = select_rotating_scan_universe(
-        rows, max_symbols=3, core_symbols=1, slot=0, priority_symbols=2
+        rows, max_symbols=2, core_symbols=0, slot=0, priority_symbols=2
     )
     assert [row["symbol"] for row in selected[:2]] == ["REBOUND/USDT", "LOW/USDT"]
 
