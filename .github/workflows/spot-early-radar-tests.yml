@@ -1,6 +1,8 @@
 name: Spot Early Radar Tests
 
 on:
+  push:
+    branches: ["**"]
   # Full regression suite is intentionally limited to once per day to conserve
   # GitHub Actions minutes. Use workflow_dispatch for an explicit manual check.
   schedule:
