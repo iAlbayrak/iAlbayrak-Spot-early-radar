@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports" / "early_radar_report.json"
 STATE_PATH = ROOT / "config" / "telegram_alert_state.json"
 OUTCOME_PATH = ROOT / "config" / "telegram_alert_outcomes.json"
+EARLY_STATE_PATH = ROOT / "config" / "telegram_early_watch_state.json"
 # Alert eligibility is stage-based; scores are retained only as diagnostic report fields.
 W, H = 1080, 1250
 BG = "#0b101a"
@@ -447,7 +448,7 @@ def main() -> int:
         delivered_symbols.add(symbol)
         current[symbol]["last_alert_utc"] = now.isoformat()
         outcome_data = json.loads(OUTCOME_PATH.read_text(encoding="utf-8")) if OUTCOME_PATH.exists() else {"alerts": []}
-        outcome_data.setdefault("alerts", []).append({"alert_id": f"{symbol}|{now.isoformat()}", "symbol": symbol, "alerted_at_utc": now.isoformat(), "alert_kind": row.get("_alert_kind"), "entry_reference_price": row.get("price_last_closed_1h"), "phase": row.get("alert_phase"), "breakout_state": row.get("breakout_state"), "tradability_label": row.get("tradability_label"), "take_profit_plan": row.get("take_profit_plan", {}), "outcomes": {}})
+        outcome_data.setdefault("alerts", []).append({"alert_id": f"{symbol}|{now.isoformat()}", "symbol": symbol, "alerted_at_utc": now.isoformat(), "alert_kind": row.get("_alert_kind"), "exchange_source": row.get("exchange_source"), "entry_reference_price": row.get("price_last_closed_1h"), "phase": row.get("alert_phase"), "breakout_state": row.get("breakout_state"), "tradability_label": row.get("tradability_label"), "take_profit_plan": row.get("take_profit_plan", {}), "outcomes": {}})
         OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         # Persist each successful delivery immediately so later failures cannot resend it.
         persisted_symbols[symbol] = current[symbol]
@@ -461,6 +462,65 @@ def main() -> int:
         if symbol not in delivered_symbols and symbol in current:
             current[symbol]["active"] = False
             current[symbol]["last_alert_utc"] = previous.get(symbol, {}).get("last_alert_utc")
+
+    # Separate, informational early-watch lane: it surfaces developing bases
+    # without weakening the strict actionable-alert gates above.
+    early_state = json.loads(EARLY_STATE_PATH.read_text(encoding="utf-8")) if EARLY_STATE_PATH.exists() else {"symbols": {}}
+    early_previous = early_state.get("symbols", {})
+    early_current = dict(early_previous)
+    early_rows = []
+    actionable_symbols = set(alert_rows)
+    for row in report.get("early_watchlist", []):
+        symbol = str(row.get("symbol", ""))
+        if not symbol or symbol in actionable_symbols or not row.get("early_watch_candidate"):
+            continue
+        if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
+            continue
+        spread = row.get("spread_pct")
+        if not isinstance(spread, (int, float)) or spread > 0.75:
+            continue
+        price = row.get("price_last_closed_1h")
+        if not _positive_number(price):
+            continue
+        old = early_previous.get(symbol, {})
+        last_sent = old.get("last_sent_utc")
+        cooling = False
+        if last_sent:
+            try:
+                last_dt = datetime.fromisoformat(str(last_sent).replace("Z", "+00:00"))
+                cooling = (now - last_dt).total_seconds() < 24 * 3600
+            except (TypeError, ValueError):
+                cooling = False
+        early_current[symbol] = {"last_seen_utc": now.isoformat(), "last_sent_utc": last_sent}
+        if not cooling:
+            early_rows.append(row)
+    early_rows.sort(key=lambda r: (float(r.get("early_watch_score") or 0),
+                                   float(r.get("relative_volume_20h") or 0)), reverse=True)
+    early_sent = 0
+    for row in early_rows[:3]:
+        symbol = str(row.get("symbol"))
+        msg = (
+            f"🟡 ERKEN İZLEME · {symbol}\n"
+            f"Son kapanış: {fmt(row.get('price_last_closed_1h'))} USDT\n"
+            f"1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))} · "
+            f"Hacim: {fmt(row.get('relative_volume_20h'), 2)}x\n"
+            f"Aşama: {str(row.get('alert_phase') or 'YAPI İZLEMESİ')}\n"
+            f"İşaretler: {str(row.get('early_watch_reasons') or 'Yapı gelişiyor')[:220]}\n"
+            "Bu yalnızca erken takip bildirimidir; kırılım/giriş teyidi değildir. İşlem sinyali değildir."
+        )
+        try:
+            send_message(token, chat_id, msg)
+        except Exception as exc:
+            print(f"TELEGRAM_EARLY_WATCH_DELIVERY_FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
+            delivery_failed = True
+            break
+        early_sent += 1
+        early_current[symbol]["last_sent_utc"] = now.isoformat()
+        EARLY_STATE_PATH.write_text(json.dumps({
+            "updated_at_utc": now.isoformat(), "symbols": early_current
+        }, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    print(f"TELEGRAM_EARLY_WATCH_SENT={early_sent}")
+    print(f"TELEGRAM_EARLY_WATCH_QUEUED={len(early_rows)}")
 
     print(f"TELEGRAM_ALERTS_SENT={sent}")
     print(f"TELEGRAM_ACTIONABLE_CANDIDATES={len(alert_rows)}")
