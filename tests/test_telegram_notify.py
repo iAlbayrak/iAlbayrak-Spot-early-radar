@@ -160,3 +160,26 @@ def test_missing_telegram_secrets_are_a_visible_failure(monkeypatch):
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
     assert NOTIFIER.main() == 2
+
+
+def test_early_watch_notification_uses_the_standard_turkish_image_card(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        NOTIFIER, "send_card",
+        lambda token, chat_id, row, reason, regimes, caption=None:
+            calls.append((token, chat_id, row, reason, regimes, caption)),
+    )
+    row = early_watch("CARD/USDT", early_watch_reasons=(
+        "successive_higher_highs;positive_obv_style_flow_with_contained_price"
+    ))
+    regimes = {"BTC/USDT": {"1h": {"state": "bullish"}}}
+
+    NOTIFIER.send_early_watch_card("token", "chat", row, regimes)
+
+    assert len(calls) == 1
+    token, chat_id, card_row, reason, passed_regimes, caption = calls[0]
+    assert (token, chat_id) == ("token", "chat")
+    assert card_row["_alert_kind"] == "EARLY_WATCH"
+    assert reason == "ERKEN İZLEME · KIRILIM ÖNCESİ YAPI"
+    assert caption == "🟡 CARD/USDT · ERKEN İZLEME · BİRİKİM / SIKIŞMA TAKİBİ"
+    assert passed_regimes == regimes
