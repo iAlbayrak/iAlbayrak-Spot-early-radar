@@ -537,7 +537,7 @@ def main() -> int:
             "take_profit_plan": row.get("take_profit_plan", {}),
             "outcomes": {},
         })
-        OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
         EARLY_STATE_PATH.write_text(json.dumps({
             "updated_at_utc": now.isoformat(), "symbols": early_current
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
