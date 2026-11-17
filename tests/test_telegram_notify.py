@@ -183,3 +183,17 @@ def test_early_watch_notification_uses_the_standard_turkish_image_card(monkeypat
     assert reason == "ERKEN İZLEME · KIRILIM ÖNCESİ YAPI"
     assert caption == "🟡 CARD/USDT · ERKEN İZLEME · BİRİKİM / SIKIŞMA TAKİBİ"
     assert passed_regimes == regimes
+
+
+def test_legacy_plain_text_early_watch_is_reissued_once_as_a_card():
+    from datetime import datetime, timezone, timedelta
+
+    now = datetime.now(timezone.utc)
+    legacy = {"last_sent_utc": (now - timedelta(minutes=10)).isoformat()}
+    migrated = {
+        "last_sent_utc": (now - timedelta(minutes=10)).isoformat(),
+        "delivery_format": "turkish_image_card_v1",
+    }
+
+    assert NOTIFIER.early_watch_cooldown_active(legacy, now) is False
+    assert NOTIFIER.early_watch_cooldown_active(migrated, now) is True
