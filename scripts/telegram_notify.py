@@ -280,6 +280,8 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     if current: lines.append(current)
     for i, line in enumerate(lines[:2]):
         text(48, 1190+i*22, line, 16, MUTED)
+    if row.get("_alert_kind") == "EARLY_WATCH":
+        text(48, 1226, "ERKEN TAKİP · İşlem sinyali değildir", 14, AMBER, True)
     # Compact footer: hide low-value raw pattern diagnostics.
     
     out = io.BytesIO()
@@ -335,6 +337,16 @@ def send_card(token: str, chat_id: str, row: dict, reason: str, regimes: dict, c
     image = draw_card(row, reason, regimes)
     caption = caption or f"🟢 {row.get('symbol', '?')} · SPOT RADAR"
     telegram_request(token, "sendPhoto", {"chat_id": chat_id, "caption": caption}, image)
+
+def send_early_watch_card(token: str, chat_id: str, row: dict, regimes: dict) -> None:
+    """Send informational early-watch observations using the standard Turkish image card."""
+    card_row = {**row, "_alert_kind": "EARLY_WATCH"}
+    caption = f"🟡 {row.get('symbol', '?')} · ERKEN İZLEME · BİRİKİM / SIKIŞMA TAKİBİ"
+    send_card(
+        token, chat_id, card_row,
+        "ERKEN İZLEME · KIRILIM ÖNCESİ YAPI",
+        regimes, caption=caption,
+    )
 
 def main() -> int:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
@@ -499,23 +511,33 @@ def main() -> int:
     early_sent = 0
     for row in early_rows[:3]:
         symbol = str(row.get("symbol"))
-        msg = (
-            f"🟡 ERKEN İZLEME · {symbol}\n"
-            f"Son kapanış: {fmt(row.get('price_last_closed_1h'))} USDT\n"
-            f"1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))} · "
-            f"Hacim: {fmt(row.get('relative_volume_20h'), 2)}x\n"
-            f"Aşama: {str(row.get('alert_phase') or 'YAPI İZLEMESİ')}\n"
-            f"İşaretler: {str(row.get('early_watch_reasons') or 'Yapı gelişiyor')[:220]}\n"
-            "Bu yalnızca erken takip bildirimidir; kırılım/giriş teyidi değildir. İşlem sinyali değildir."
-        )
         try:
-            send_message(token, chat_id, msg)
+            # The early-watch lane is informational, but its delivery format must
+            # match the established Spot Radar image card, never raw English text.
+            send_early_watch_card(token, chat_id, row, report.get("regimes", {}))
         except Exception as exc:
             print(f"TELEGRAM_EARLY_WATCH_DELIVERY_FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
             delivery_failed = True
             break
         early_sent += 1
         early_current[symbol]["last_sent_utc"] = now.isoformat()
+        # Include informational early-watch alerts in the same forward-outcome
+        # dataset as actionable cards, preserving the originating exchange.
+        outcome_data = json.loads(OUTCOME_PATH.read_text(encoding="utf-8")) if OUTCOME_PATH.exists() else {"alerts": []}
+        outcome_data.setdefault("alerts", []).append({
+            "alert_id": f"{symbol}|{now.isoformat()}",
+            "symbol": symbol,
+            "alerted_at_utc": now.isoformat(),
+            "alert_kind": "EARLY_WATCH",
+            "exchange_source": row.get("exchange_source"),
+            "entry_reference_price": row.get("price_last_closed_1h"),
+            "phase": row.get("alert_phase"),
+            "breakout_state": row.get("breakout_state"),
+            "tradability_label": row.get("tradability_label"),
+            "take_profit_plan": row.get("take_profit_plan", {}),
+            "outcomes": {},
+        })
+        OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
         EARLY_STATE_PATH.write_text(json.dumps({
             "updated_at_utc": now.isoformat(), "symbols": early_current
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
