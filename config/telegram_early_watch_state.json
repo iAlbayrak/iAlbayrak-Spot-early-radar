@@ -1,12 +1,12 @@
 {
-  "updated_at_utc": "2026-11-16T23:54:46.413024+00:00",
+  "updated_at_utc": "2026-11-17T03:56:00.612423+00:00",
   "symbols": {
     "XDC/USDT": {
       "last_seen_utc": "2026-11-16T19:40:17.401860+00:00",
       "last_sent_utc": "2026-11-16T19:40:17.401860+00:00"
     },
     "SPCXG/USDT": {
-      "last_seen_utc": "2026-11-16T19:40:17.401860+00:00",
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
       "last_sent_utc": "2026-11-16T19:40:17.401860+00:00"
     },
     "BEAT/USDT": {
@@ -14,7 +14,7 @@
       "last_sent_utc": null
     },
     "MSFTG/USDT": {
-      "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
       "last_sent_utc": "2026-11-16T19:40:17.401860+00:00"
     },
     "ADA/USDT": {
@@ -22,7 +22,7 @@
       "last_sent_utc": null
     },
     "LLYG/USDT": {
-      "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
       "last_sent_utc": null
     },
     "KOG/USDT": {
@@ -30,7 +30,7 @@
       "last_sent_utc": null
     },
     "XSPCX/USDT": {
-      "last_seen_utc": "2026-11-16T19:40:17.401860+00:00",
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
       "last_sent_utc": null
     },
     "DELLG/USDT": {
@@ -54,11 +54,87 @@
       "last_sent_utc": "2026-11-16T23:54:46.413024+00:00"
     },
     "WPAY/USDT": {
-      "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
-      "last_sent_utc": null
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": "2026-11-17T03:56:00.612423+00:00"
     },
     "GRAM/USDT": {
       "last_seen_utc": "2026-11-16T23:54:46.413024+00:00",
+      "last_sent_utc": null
+    },
+    "IRYS/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": "2026-11-17T03:56:00.612423+00:00"
+    },
+    "SKHYG/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": "2026-11-17T03:56:00.612423+00:00"
+    },
+    "QCOMG/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "MEGA/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "XSKHY/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "COSTG/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "STOC/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "HDG/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "ZBCN/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "ATOM/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "NBISG/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "CT/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "AMATG/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "XMSTR/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "LAT/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "MSTRG/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "BEG/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "CRWVG/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
+      "last_sent_utc": null
+    },
+    "EWYG/USDT": {
+      "last_seen_utc": "2026-11-17T03:56:00.612423+00:00",
       "last_sent_utc": null
     }
   }
