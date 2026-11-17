@@ -348,6 +348,23 @@ def send_early_watch_card(token: str, chat_id: str, row: dict, regimes: dict) ->
         regimes, caption=caption,
     )
 
+def early_watch_cooldown_active(old: dict, now: datetime, cooldown_hours: float = 24) -> bool:
+    """Only card-format deliveries count toward the early-watch cooldown.
+
+    Legacy plain-text deliveries have no delivery_format marker and must be
+    reissued once as image cards after the format migration.
+    """
+    if old.get("delivery_format") != "turkish_image_card_v1":
+        return False
+    last_sent = old.get("last_sent_utc")
+    if not last_sent:
+        return False
+    try:
+        last_dt = datetime.fromisoformat(str(last_sent).replace("Z", "+00:00"))
+        return (now - last_dt).total_seconds() < cooldown_hours * 3600
+    except (TypeError, ValueError):
+        return False
+
 def main() -> int:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
@@ -496,14 +513,12 @@ def main() -> int:
             continue
         old = early_previous.get(symbol, {})
         last_sent = old.get("last_sent_utc")
-        cooling = False
-        if last_sent:
-            try:
-                last_dt = datetime.fromisoformat(str(last_sent).replace("Z", "+00:00"))
-                cooling = (now - last_dt).total_seconds() < 24 * 3600
-            except (TypeError, ValueError):
-                cooling = False
-        early_current[symbol] = {"last_seen_utc": now.isoformat(), "last_sent_utc": last_sent}
+        cooling = early_watch_cooldown_active(old, now)
+        early_current[symbol] = {
+            "last_seen_utc": now.isoformat(),
+            "last_sent_utc": last_sent,
+            "delivery_format": old.get("delivery_format"),
+        }
         if not cooling:
             early_rows.append(row)
     early_rows.sort(key=lambda r: (float(r.get("early_watch_score") or 0),
@@ -521,6 +536,7 @@ def main() -> int:
             break
         early_sent += 1
         early_current[symbol]["last_sent_utc"] = now.isoformat()
+        early_current[symbol]["delivery_format"] = "turkish_image_card_v1"
         # Include informational early-watch alerts in the same forward-outcome
         # dataset as actionable cards, preserving the originating exchange.
         outcome_data = json.loads(OUTCOME_PATH.read_text(encoding="utf-8")) if OUTCOME_PATH.exists() else {"alerts": []}
