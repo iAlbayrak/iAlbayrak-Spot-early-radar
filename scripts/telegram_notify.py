@@ -280,6 +280,8 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     if current: lines.append(current)
     for i, line in enumerate(lines[:2]):
         text(48, 1190+i*22, line, 16, MUTED)
+    if row.get("_alert_kind") == "EARLY_WATCH":
+        text(48, 1226, "ERKEN TAKİP · İşlem sinyali değildir", 14, AMBER, True)
     # Compact footer: hide low-value raw pattern diagnostics.
     
     out = io.BytesIO()
@@ -519,6 +521,23 @@ def main() -> int:
             break
         early_sent += 1
         early_current[symbol]["last_sent_utc"] = now.isoformat()
+        # Include informational early-watch alerts in the same forward-outcome
+        # dataset as actionable cards, preserving the originating exchange.
+        outcome_data = json.loads(OUTCOME_PATH.read_text(encoding="utf-8")) if OUTCOME_PATH.exists() else {"alerts": []}
+        outcome_data.setdefault("alerts", []).append({
+            "alert_id": f"{symbol}|{now.isoformat()}",
+            "symbol": symbol,
+            "alerted_at_utc": now.isoformat(),
+            "alert_kind": "EARLY_WATCH",
+            "exchange_source": row.get("exchange_source"),
+            "entry_reference_price": row.get("price_last_closed_1h"),
+            "phase": row.get("alert_phase"),
+            "breakout_state": row.get("breakout_state"),
+            "tradability_label": row.get("tradability_label"),
+            "take_profit_plan": row.get("take_profit_plan", {}),
+            "outcomes": {},
+        })
+        OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
         EARLY_STATE_PATH.write_text(json.dumps({
             "updated_at_utc": now.isoformat(), "symbols": early_current
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
