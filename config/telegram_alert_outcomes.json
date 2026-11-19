@@ -52,7 +52,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:15.972623+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "RED/USDT|2026-10-13T15:43:39.691607+00:00",
@@ -106,7 +107,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:16.159025+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "USD/USDT|2026-10-13T15:43:39.691607+00:00",
@@ -160,7 +162,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:16.472789+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "UNI/USDT|2026-10-13T16:27:36.140563+00:00",
@@ -214,7 +217,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:16.653613+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "MET/USDT|2026-10-13T16:27:36.140563+00:00",
@@ -268,7 +272,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:16.830296+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "SBETON/USDT|2026-10-13T16:27:36.140563+00:00",
@@ -322,7 +327,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:17.014368+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "DEP/USDT|2026-10-13T17:24:06.031403+00:00",
@@ -376,7 +382,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:17.203136+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "VR/USDT|2026-10-13T18:30:15.514876+00:00",
@@ -430,7 +437,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:17.390495+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "BICO/USDT|2026-10-13T18:30:15.514876+00:00",
@@ -484,7 +492,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:17.563469+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "SUSHI/USDT|2026-10-13T19:36:41.857065+00:00",
@@ -538,7 +547,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:17.747058+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "ZYLO/USDT|2026-10-13T19:36:41.857065+00:00",
@@ -592,7 +602,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:17.932214+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "FIL/USDT|2026-10-13T20:36:26.462156+00:00",
@@ -646,7 +657,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:18.118392+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "AERO/USDT|2026-10-13T20:36:26.462156+00:00",
@@ -700,7 +712,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:18.305730+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "ARX/USDT|2026-10-13T20:36:26.462156+00:00",
@@ -754,7 +767,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:18.491137+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "ICP/USDT|2026-10-13T20:49:34.523193+00:00",
@@ -808,7 +822,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:18.681224+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "AAVE/USDT|2026-10-13T20:49:34.523193+00:00",
@@ -862,7 +877,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:18.857656+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "HBAR/USDT|2026-10-13T20:49:34.523193+00:00",
@@ -916,7 +932,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-02T15:41:19.046372+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "XEF/USDT|2026-10-14T02:34:08.816430+00:00",
@@ -1051,7 +1068,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:19.256386+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "COCA/USDT|2026-10-15T06:42:43.135169+00:00",
@@ -1170,7 +1188,8 @@
           "measured_at_utc": "2026-11-02T15:41:19.443693+00:00"
         }
       },
-      "outcome_fetch_error": "BadSymbol"
+      "outcome_fetch_error": "BadSymbol",
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "BSV/USDT|2026-10-15T16:38:09.687405+00:00",
@@ -1321,7 +1340,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:19.636104+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "BCH/USDT|2026-10-16T09:37:35.275284+00:00",
@@ -1472,7 +1492,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:19.825468+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "LDO/USDT|2026-10-16T11:34:08.339321+00:00",
@@ -1623,7 +1644,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:20.008641+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "ONDO/USDT|2026-10-16T12:43:34.073901+00:00",
@@ -1774,7 +1796,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:20.200510+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "RUNE/USDT|2026-10-16T12:43:34.073901+00:00",
@@ -1925,7 +1948,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:20.391517+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "ZEN/USDT|2026-10-16T12:43:34.073901+00:00",
@@ -2076,7 +2100,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:20.569896+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "WIF/USDT|2026-10-16T14:38:22.956284+00:00",
@@ -2227,7 +2252,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:20.750906+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "HYPE/USDT|2026-10-16T14:38:22.956284+00:00",
@@ -2378,7 +2404,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:20.935049+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "LINK/USDT|2026-10-16T14:38:22.956284+00:00",
@@ -2529,7 +2556,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:21.132539+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "XTZ/USDT|2026-10-17T02:33:17.397072+00:00",
@@ -2680,7 +2708,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:21.312634+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "SPX/USDT|2026-10-17T02:33:17.397072+00:00",
@@ -2831,7 +2860,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:21.493867+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "HBAR/USDT|2026-10-17T21:28:39.398708+00:00",
@@ -2982,7 +3012,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:21.685258+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "SOON/USDT|2026-10-17T21:28:39.398708+00:00",
@@ -3117,7 +3148,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:21.868534+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "SPCM/USDT|2026-10-18T17:28:40.298137+00:00",
@@ -3252,7 +3284,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:22.049506+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "BEON/USDT|2026-10-19T01:41:30.832025+00:00",
@@ -3403,7 +3436,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:22.227889+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "AMATON/USDT|2026-10-19T04:38:41.323258+00:00",
@@ -3554,7 +3588,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:22.417311+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "VRTON/USDT|2026-10-19T05:38:14.550078+00:00",
@@ -3705,7 +3740,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:22.595690+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "UNI/USDT|2026-10-19T08:45:00.922110+00:00",
@@ -3856,7 +3892,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:22.779716+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "DGAI/USDT|2026-10-19T08:45:00.922110+00:00",
@@ -4007,7 +4044,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:22.964982+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "PENDLE/USDT|2026-10-19T13:53:35.793064+00:00",
@@ -4158,7 +4196,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:23.147793+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "GEOD/USDT|2026-10-19T14:43:47.524009+00:00",
@@ -4309,7 +4348,8 @@
           },
           "measured_at_utc": "2026-11-02T15:41:23.331058+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "PEPE/USDT|2026-10-19T19:38:22.910086+00:00",
@@ -4460,7 +4500,8 @@
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "KITE/USDT|2026-10-19T22:35:14.974037+00:00",
@@ -4611,7 +4652,8 @@
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "GRAM/USDT|2026-10-20T00:46:10.031811+00:00",
@@ -4762,7 +4804,8 @@
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "SUI/USDT|2026-10-20T00:46:10.031811+00:00",
@@ -4913,7 +4956,8 @@
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "WIF/USDT|2026-10-20T00:46:10.031811+00:00",
@@ -5064,7 +5108,8 @@
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "BCH/USDT|2026-10-20T02:35:27.723441+00:00",
@@ -5199,7 +5244,8 @@
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "ZEN/USDT|2026-10-20T02:35:27.723441+00:00",
@@ -5350,7 +5396,8 @@
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "ONDO/USDT|2026-10-20T04:35:53.336475+00:00",
@@ -5485,7 +5532,8 @@
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "ELON/USDT|2026-10-20T04:35:53.336475+00:00",
@@ -5636,7 +5684,8 @@
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "FOXSY/USDT|2026-10-20T05:35:44.966580+00:00",
@@ -5754,7 +5803,8 @@
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "CLANKER/USDT|2026-10-20T07:47:18.229625+00:00",
@@ -5905,7 +5955,8 @@
           },
           "measured_at_utc": "2026-11-05T07:57:16.865080+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "SEDA/USDT|2026-10-20T11:36:03.433605+00:00",
@@ -12650,7 +12701,8 @@
           },
           "measured_at_utc": "2026-11-09T08:04:51.439472+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "KII/USDT|2026-11-02T20:10:26.283318+00:00",
@@ -12732,7 +12784,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-12T08:25:22.038313+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "XMR/USDT|2026-11-02T20:10:26.283318+00:00",
@@ -12855,7 +12908,8 @@
           },
           "measured_at_utc": "2026-11-12T08:25:22.038313+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "BRL/USDT|2026-11-02T20:10:26.283318+00:00",
@@ -12945,7 +12999,8 @@
           "structural_tp_hits": {},
           "measured_at_utc": "2026-11-12T08:25:22.038313+00:00"
         }
-      }
+      },
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "UNHG/USDT|2026-11-13T22:19:10.153817+00:00",
@@ -12995,7 +13050,8 @@
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
       "outcomes": {},
-      "outcome_fetch_error": "BadSymbol"
+      "outcome_fetch_error": "BadSymbol",
+      "outcome_source_status": "unknown_legacy_source_not_measured"
     },
     {
       "alert_id": "XBOT/USDT|2026-11-17T16:02:01.244803+00:00",
@@ -13061,7 +13117,18 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "okx",
+          "observed_bars": 24,
+          "end_close_return_pct": 0.0566,
+          "mfe_pct": 8.489,
+          "mae_pct": -0.3962,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-11-19T08:52:41.029639+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:okx"
     },
     {
       "alert_id": "PYUSD/USDT|2026-11-17T16:02:01.244803+00:00",
@@ -13102,7 +13169,18 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "okx",
+          "observed_bars": 24,
+          "end_close_return_pct": 0.01,
+          "mfe_pct": 0.04,
+          "mae_pct": -0.03,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-11-19T08:52:41.029639+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:okx"
     },
     {
       "alert_id": "SPCXX/USDT|2026-11-17T16:02:01.244803+00:00",
@@ -13168,7 +13246,34 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "gateio",
+          "observed_bars": 24,
+          "end_close_return_pct": 2.8331,
+          "mfe_pct": 4.296,
+          "mae_pct": -0.1142,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 144.053214285714,
+              "target_upside_pct": 2.8,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 145.443214285714,
+              "target_upside_pct": 3.79,
+              "hit_by_high_within_horizon": true
+            },
+            "tp3": {
+              "target_price": 165.903214285714,
+              "target_upside_pct": 18.39,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-11-19T08:52:41.029639+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:gateio"
     },
     {
       "alert_id": "AAVE/USDT|2026-11-18T01:01:44.474129+00:00",
@@ -13234,7 +13339,29 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "okx",
+          "observed_bars": 24,
+          "end_close_return_pct": -3.2124,
+          "mfe_pct": -0.0266,
+          "mae_pct": -5.6349,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 113.998392857143,
+              "target_upside_pct": 1.16,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 115.078392857143,
+              "target_upside_pct": 2.12,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-11-19T08:52:41.029639+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:okx"
     },
     {
       "alert_id": "XGOOGL/USDT|2026-11-18T01:01:44.474129+00:00",
@@ -13300,7 +13427,18 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "okx",
+          "observed_bars": 24,
+          "end_close_return_pct": 0.8996,
+          "mfe_pct": 1.4112,
+          "mae_pct": -1.1854,
+          "structural_tp_hits": {},
+          "measured_at_utc": "2026-11-19T08:52:41.029639+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:okx"
     },
     {
       "alert_id": "AI/USDT|2026-11-18T01:01:44.474129+00:00",
@@ -13366,7 +13504,29 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "okx",
+          "observed_bars": 24,
+          "end_close_return_pct": 2.3511,
+          "mfe_pct": 6.348,
+          "mae_pct": -1.2539,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.013012142857,
+              "target_upside_pct": 1.98,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 0.014112142857,
+              "target_upside_pct": 10.6,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-11-19T08:52:41.029639+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:okx"
     },
     {
       "alert_id": "FLIP/USDT|2026-11-18T09:18:09.071895+00:00",
@@ -14089,5 +14249,5 @@
       "outcomes": {}
     }
   ],
-  "updated_at_utc": "2026-11-16T08:03:26.036879+00:00"
+  "updated_at_utc": "2026-11-19T08:52:41.029639+00:00"
 }
