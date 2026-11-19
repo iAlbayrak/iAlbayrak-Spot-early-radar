@@ -14776,6 +14776,188 @@
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
       "outcomes": {}
+    },
+    {
+      "alert_id": "TAO/USDT|2026-11-19T23:57:59.438455+00:00",
+      "symbol": "TAO/USDT",
+      "alerted_at_utc": "2026-11-19T23:57:59.438455+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "exchange_source": "okx",
+      "entry_reference_price": 192.01,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "tradability_label": "RESEARCH_LIQUIDITY_OK",
+      "take_profit_plan": {
+        "tp1_reference": null,
+        "tp1_upside_pct": null,
+        "tp1_r_multiple_gross": null,
+        "tp1_status": "TREND_NOT_SUPPORTIVE_FOR_TARGET",
+        "tp1_source": null,
+        "tp1_evidence": "No valid overhead structural target; TP1 intentionally omitted.",
+        "tp2_reference": null,
+        "tp2_upside_pct": null,
+        "tp2_r_multiple_gross": null,
+        "tp2_status": "NO_STRUCTURAL_EXTENSION",
+        "tp2_source": null,
+        "tp3_reference": null,
+        "tp3_upside_pct": null,
+        "tp3_r_multiple_gross": null,
+        "tp3_status": "NO_STRUCTURAL_EXTENSION",
+        "tp3_source": null,
+        "tp100_reference": null,
+        "tp100_status": "NOT_ISSUED_NO_VALIDATED_100_PERCENT_TARGET",
+        "target_20_potential_eligible": false,
+        "overhead_resistance_levels": [
+          {
+            "timeframe": "1h + 4h",
+            "price": 200.73,
+            "target_price": 200.022857142857,
+            "distance_pct": 4.54,
+            "target_upside_pct": 4.17,
+            "source": "RESISTANCE_1H"
+          },
+          {
+            "timeframe": "1d",
+            "price": 281.4,
+            "target_price": 280.692857142857,
+            "distance_pct": 46.55,
+            "target_upside_pct": 46.19,
+            "source": "RESISTANCE_1D"
+          }
+        ],
+        "intermediate_resistance_levels": [],
+        "management_guidance": {
+          "tp1": "TP1 is the nearest supported structural resistance target; it may be below or above +20%. No percentage target is fabricated when no valid resistance exists.",
+          "after_tp1": "TP2/TP3 are later structural levels, not fixed percentage extensions; retain them only while breakout/support structure holds.",
+          "invalidation": "If price closes below structural invalidation/support, the original setup is invalidated; do not keep targets unchanged."
+        },
+        "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
+      },
+      "outcomes": {}
+    },
+    {
+      "alert_id": "USELESS/USDT|2026-11-19T23:57:59.438455+00:00",
+      "symbol": "USELESS/USDT",
+      "alerted_at_utc": "2026-11-19T23:57:59.438455+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "exchange_source": "gateio",
+      "entry_reference_price": 0.09918,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "tradability_label": "RESEARCH_LIQUIDITY_OK",
+      "take_profit_plan": {
+        "tp1_reference": null,
+        "tp1_upside_pct": null,
+        "tp1_r_multiple_gross": null,
+        "tp1_status": "TREND_NOT_SUPPORTIVE_FOR_TARGET",
+        "tp1_source": null,
+        "tp1_evidence": "No valid overhead structural target; TP1 intentionally omitted.",
+        "tp2_reference": null,
+        "tp2_upside_pct": null,
+        "tp2_r_multiple_gross": null,
+        "tp2_status": "NO_STRUCTURAL_EXTENSION",
+        "tp2_source": null,
+        "tp3_reference": null,
+        "tp3_upside_pct": null,
+        "tp3_r_multiple_gross": null,
+        "tp3_status": "NO_STRUCTURAL_EXTENSION",
+        "tp3_source": null,
+        "tp100_reference": null,
+        "tp100_status": "NOT_ISSUED_NO_VALIDATED_100_PERCENT_TARGET",
+        "target_20_potential_eligible": false,
+        "overhead_resistance_levels": [
+          {
+            "timeframe": "1h + 4h",
+            "price": 0.10685,
+            "target_price": 0.106237857143,
+            "distance_pct": 7.73,
+            "target_upside_pct": 7.12,
+            "source": "RESISTANCE_1H"
+          },
+          {
+            "timeframe": "1d",
+            "price": 0.1874,
+            "target_price": 0.186787857143,
+            "distance_pct": 88.95,
+            "target_upside_pct": 88.33,
+            "source": "RESISTANCE_1D"
+          }
+        ],
+        "intermediate_resistance_levels": [],
+        "management_guidance": {
+          "tp1": "TP1 is the nearest supported structural resistance target; it may be below or above +20%. No percentage target is fabricated when no valid resistance exists.",
+          "after_tp1": "TP2/TP3 are later structural levels, not fixed percentage extensions; retain them only while breakout/support structure holds.",
+          "invalidation": "If price closes below structural invalidation/support, the original setup is invalidated; do not keep targets unchanged."
+        },
+        "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
+      },
+      "outcomes": {}
+    },
+    {
+      "alert_id": "BEAT/USDT|2026-11-19T23:57:59.438455+00:00",
+      "symbol": "BEAT/USDT",
+      "alerted_at_utc": "2026-11-19T23:57:59.438455+00:00",
+      "alert_kind": "EARLY_WATCH",
+      "exchange_source": "gateio",
+      "entry_reference_price": 0.08349,
+      "phase": "ACCUMULATION_COMPRESSION_WATCH",
+      "breakout_state": "not_ready",
+      "tradability_label": "CAUTION",
+      "take_profit_plan": {
+        "tp1_reference": 0.084092142857,
+        "tp1_upside_pct": 0.72,
+        "tp1_r_multiple_gross": 0.1,
+        "tp1_status": "BREAKOUT_CONFIRMATION_REQUIRED",
+        "tp1_source": "RESISTANCE_1H",
+        "tp1_evidence": "TP1 derives from 1h; targets are placed before resistance. 0 intermediate resistance level(s) are shown separately.",
+        "tp2_reference": 0.085412142857,
+        "tp2_upside_pct": 2.3,
+        "tp2_r_multiple_gross": 0.31,
+        "tp2_status": "STRUCTURE_TARGET_2",
+        "tp2_source": "RESISTANCE_4H",
+        "tp3_reference": null,
+        "tp3_upside_pct": null,
+        "tp3_r_multiple_gross": null,
+        "tp3_status": "NO_STRUCTURAL_EXTENSION",
+        "tp3_source": null,
+        "tp100_reference": null,
+        "tp100_status": "NOT_ISSUED_NO_VALIDATED_100_PERCENT_TARGET",
+        "target_20_potential_eligible": true,
+        "overhead_resistance_levels": [
+          {
+            "timeframe": "1h",
+            "price": 0.08453,
+            "target_price": 0.084092142857,
+            "distance_pct": 1.25,
+            "target_upside_pct": 0.72,
+            "source": "RESISTANCE_1H"
+          },
+          {
+            "timeframe": "4h",
+            "price": 0.08585,
+            "target_price": 0.085412142857,
+            "distance_pct": 2.83,
+            "target_upside_pct": 2.3,
+            "source": "RESISTANCE_4H"
+          },
+          {
+            "timeframe": "1d",
+            "price": 0.11883,
+            "target_price": 0.118392142857,
+            "distance_pct": 42.33,
+            "target_upside_pct": 41.8,
+            "source": "RESISTANCE_1D"
+          }
+        ],
+        "intermediate_resistance_levels": [],
+        "management_guidance": {
+          "tp1": "TP1 is the nearest supported structural resistance target; it may be below or above +20%. No percentage target is fabricated when no valid resistance exists.",
+          "after_tp1": "TP2/TP3 are later structural levels, not fixed percentage extensions; retain them only while breakout/support structure holds.",
+          "invalidation": "If price closes below structural invalidation/support, the original setup is invalidated; do not keep targets unchanged."
+        },
+        "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
+      },
+      "outcomes": {}
     }
   ],
   "updated_at_utc": "2026-11-19T08:52:41.029639+00:00"
