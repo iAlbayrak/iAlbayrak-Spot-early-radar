@@ -9,7 +9,7 @@ def test_performance_summary_tracks_meaningful_moves_and_tp_hits():
             "end_close_return_pct": 12.0, "mfe_pct": 15.0, "mae_pct": -2.0,
             "structural_tp_hits": {"tp1": {"hit_by_high_within_horizon": True}}
         }}},
-        {"alert_phase": "CONFIRMED_BREAKOUT", "outcomes": {"1d": {
+        {"alert_phase": "CONFIRMED_BREAKOUT", "exchange_source": "okx", "outcome_source_status": "measured_on:okx", "outcomes": {"1d": {
             "end_close_return_pct": -3.0, "mfe_pct": 1.0, "mae_pct": -5.0,
             "structural_tp_hits": {"tp1": {"hit_by_high_within_horizon": False}}
         }}},
