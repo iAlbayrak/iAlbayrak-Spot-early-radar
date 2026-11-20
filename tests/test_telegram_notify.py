@@ -162,38 +162,34 @@ def test_missing_telegram_secrets_are_a_visible_failure(monkeypatch):
     assert NOTIFIER.main() == 2
 
 
-def test_early_watch_notification_uses_the_standard_turkish_image_card(monkeypatch):
-    calls = []
-    monkeypatch.setattr(
-        NOTIFIER, "send_card",
-        lambda token, chat_id, row, reason, regimes, caption=None:
-            calls.append((token, chat_id, row, reason, regimes, caption)),
-    )
-    row = early_watch("CARD/USDT", early_watch_reasons=(
-        "successive_higher_highs;positive_obv_style_flow_with_contained_price"
-    ))
-    regimes = {"BTC/USDT": {"1h": {"state": "bullish"}}}
-
-    NOTIFIER.send_early_watch_card("token", "chat", row, regimes)
-
-    assert len(calls) == 1
-    token, chat_id, card_row, reason, passed_regimes, caption = calls[0]
-    assert (token, chat_id) == ("token", "chat")
-    assert card_row["_alert_kind"] == "EARLY_WATCH"
-    assert reason == "ERKEN İZLEME · KIRILIM ÖNCESİ YAPI"
-    assert caption == "🟡 CARD/USDT · ERKEN İZLEME · BİRİKİM / SIKIŞMA TAKİBİ"
-    assert passed_regimes == regimes
+def test_early_watch_is_report_only_and_never_becomes_a_telegram_alert():
+    report = {"candidates": [], "all_results": [early_watch("BASE/USDT")],
+              "early_watchlist": [early_watch("BASE/USDT")]}
+    assert NOTIFIER.build_alert_rows(report, {}) == {}
 
 
-def test_legacy_plain_text_early_watch_is_reissued_once_as_a_card():
-    from datetime import datetime, timezone, timedelta
+def test_momentum_ignition_is_research_only_not_a_telegram_alert():
+    row = confirmed("CHASE/USDT", momentum_ignition=True, breakout_state="approaching",
+                    breakout_stage_confirmed=False, trend_4h="bullish", trend_1d="mixed")
+    assert NOTIFIER.build_alert_rows({"candidates": [row], "regimes": {}}, {}) == {}
 
-    now = datetime.now(timezone.utc)
-    legacy = {"last_sent_utc": (now - timedelta(minutes=10)).isoformat()}
-    migrated = {
-        "last_sent_utc": (now - timedelta(minutes=10)).isoformat(),
-        "delivery_format": "turkish_image_card_v1",
+
+def test_synchronized_btc_eth_bear_market_requires_coin_specific_bullish_divergence():
+    regimes = {
+        "BTC/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
+        "ETH/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
     }
+    weak = confirmed("WEAK/USDT", trend_4h="bearish", trend_1d="bearish")
+    divergent = confirmed("DIVERGENT/USDT", trend_4h="bullish", trend_1d="mixed")
+    selected = NOTIFIER.build_alert_rows({"candidates": [weak, divergent], "regimes": regimes}, {})
+    assert set(selected) == {"DIVERGENT/USDT"}
 
-    assert NOTIFIER.early_watch_cooldown_active(legacy, now) is False
-    assert NOTIFIER.early_watch_cooldown_active(migrated, now) is True
+
+def test_btc_eth_regime_is_not_a_global_veto_when_benchmarks_are_not_both_bearish():
+    regimes = {
+        "BTC/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
+        "ETH/USDT": {"4h": {"state": "mixed"}, "1d": {"state": "bearish"}},
+    }
+    row = confirmed("ALT/USDT", trend_4h="mixed", trend_1d="bearish")
+    selected = NOTIFIER.build_alert_rows({"candidates": [row], "regimes": regimes}, {})
+    assert set(selected) == {"ALT/USDT"}
