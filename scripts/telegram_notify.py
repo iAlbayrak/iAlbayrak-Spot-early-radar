@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports" / "early_radar_report.json"
 STATE_PATH = ROOT / "config" / "telegram_alert_state.json"
 OUTCOME_PATH = ROOT / "config" / "telegram_alert_outcomes.json"
-EARLY_STATE_PATH = ROOT / "config" / "telegram_early_watch_state.json"
 # Alert eligibility is stage-based; scores are retained only as diagnostic report fields.
 W, H = 1080, 1250
 BG = "#0b101a"
@@ -64,7 +63,7 @@ def should_send_alert(*, is_new: bool, cooldown_active: bool,
     """Allow a higher-confirmation stage through the cooldown; suppress same/lower stages."""
     if not is_new:
         return False
-    stage_rank = {"EARLY_WATCH": 1, "MOMENTUM_IGNITION": 2, "ENTRY_READY_SETUP": 3, "CONFIRMED_ENTRY_SETUP": 4}
+    stage_rank = {"MOMENTUM_IGNITION": 1, "ENTRY_READY_SETUP": 2, "CONFIRMED_ENTRY_SETUP": 3}
     current_rank = stage_rank.get(current_kind, 0)
     previous_rank = stage_rank.get(previous_kind or "", 0)
     return not cooldown_active or current_rank > previous_rank
@@ -79,24 +78,33 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
     a supported >=1.5R structural target.
     """
     alert_rows = {}
+    regimes = report.get("regimes", {})
+    btc = regimes.get("BTC/USDT", {})
+    eth = regimes.get("ETH/USDT", {})
+    broad_risk_off = all(
+        benchmark.get(tf, {}).get("state") == "bearish"
+        for benchmark in (btc, eth) for tf in ("4h", "1d")
+    )
     for row in report.get("candidates", []):
         symbol = str(row.get("symbol", ""))
         if not symbol or is_non_crypto_wrapped_symbol(symbol):
             continue
         confirmed = bool(row.get("breakout_state") == "confirmed" and row.get("breakout_stage_confirmed"))
-        momentum = bool(row.get("momentum_ignition"))
         prebreakout = bool(
             row.get("entry_ready_prebreakout")
             and row.get("breakout_state") in {"approaching", "retest_watch"}
         )
-        if not (confirmed or prebreakout or momentum):
+        if not (confirmed or prebreakout):
+            continue
+        # In synchronized BTC+ETH weakness, require coin-specific bullish divergence.
+        if broad_risk_off and not (row.get("trend_4h") == "bullish" and row.get("trend_1d") in {"bullish", "mixed"}):
             continue
         if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
             continue
         spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
         if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
             continue
-        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > (12 if (confirmed or momentum) else 10):
+        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > (12 if confirmed else 10):
             continue
         price = row.get("price_last_closed_1h")
         invalidation = row.get("structural_invalidation_reference")
@@ -109,7 +117,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         reward_risk = reward_pct / float(stop_risk)
         if reward_risk < 1.5:
             continue
-        kind = "CONFIRMED_ENTRY_SETUP" if confirmed else "MOMENTUM_IGNITION" if momentum else "ENTRY_READY_SETUP"
+        kind = "CONFIRMED_ENTRY_SETUP" if confirmed else "ENTRY_READY_SETUP"
         alert_rows[symbol] = {**row, "_alert_kind": kind,
                               "_reward_risk_reference": round(reward_risk, 2)}
     return alert_rows
@@ -338,33 +346,6 @@ def send_card(token: str, chat_id: str, row: dict, reason: str, regimes: dict, c
     caption = caption or f"🟢 {row.get('symbol', '?')} · SPOT RADAR"
     telegram_request(token, "sendPhoto", {"chat_id": chat_id, "caption": caption}, image)
 
-def send_early_watch_card(token: str, chat_id: str, row: dict, regimes: dict) -> None:
-    """Send informational early-watch observations using the standard Turkish image card."""
-    card_row = {**row, "_alert_kind": "EARLY_WATCH"}
-    caption = f"🟡 {row.get('symbol', '?')} · ERKEN İZLEME · BİRİKİM / SIKIŞMA TAKİBİ"
-    send_card(
-        token, chat_id, card_row,
-        "ERKEN İZLEME · KIRILIM ÖNCESİ YAPI",
-        regimes, caption=caption,
-    )
-
-def early_watch_cooldown_active(old: dict, now: datetime, cooldown_hours: float = 24) -> bool:
-    """Only card-format deliveries count toward the early-watch cooldown.
-
-    Legacy plain-text deliveries have no delivery_format marker and must be
-    reissued once as image cards after the format migration.
-    """
-    if old.get("delivery_format") != "turkish_image_card_v1":
-        return False
-    last_sent = old.get("last_sent_utc")
-    if not last_sent:
-        return False
-    try:
-        last_dt = datetime.fromisoformat(str(last_sent).replace("Z", "+00:00"))
-        return (now - last_dt).total_seconds() < cooldown_hours * 3600
-    except (TypeError, ValueError):
-        return False
-
 def main() -> int:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
@@ -425,9 +406,7 @@ def main() -> int:
             previous_kind=old.get("alert_kind"),
         )
         if send_now:
-            if row.get("_alert_kind") == "MOMENTUM_IGNITION":
-                reason = "YENİ MOMENTUM HAREKETİ · GEÇ KALMA RİSKİYLE TAKİP"
-            elif row.get("_alert_kind") == "ENTRY_READY_SETUP":
+            if row.get("_alert_kind") == "ENTRY_READY_SETUP":
                 reason = "YENİ GİRİŞE HAZIR YAPI"
             elif row.get("_alert_kind") == "EARLY_WATCH":
                 reason = "YENİ ERKEN İZLEME"
@@ -459,9 +438,7 @@ def main() -> int:
     delivered_symbols = set()
     for row, reason in ranked_alerts:
         symbol = str(row.get("symbol", ""))
-        if row.get("_alert_kind") == "MOMENTUM_IGNITION":
-            caption = f"🟣 {symbol} · MOMENTUM TAKİP · GÜÇLÜ HAREKET, GEÇ KALMA RİSKİ VAR"
-        elif row.get("_alert_kind") == "ENTRY_READY_SETUP":
+        if row.get("_alert_kind") == "ENTRY_READY_SETUP":
             caption = f"🟠 {symbol} · GİRİŞE HAZIR YAPI · KIRILIM/RETEST BÖLGESİ VE RİSK PLANI UYGUN"
         elif row.get("_alert_kind") == "EARLY_WATCH":
             caption = f"🟡 {symbol} · SADECE ERKEN İZLEME · TEYİT OLMADAN İŞLEM YOK"
@@ -492,74 +469,8 @@ def main() -> int:
             current[symbol]["active"] = False
             current[symbol]["last_alert_utc"] = previous.get(symbol, {}).get("last_alert_utc")
 
-    # Separate, informational early-watch lane: it surfaces developing bases
-    # without weakening the strict actionable-alert gates above.
-    early_state = json.loads(EARLY_STATE_PATH.read_text(encoding="utf-8")) if EARLY_STATE_PATH.exists() else {"symbols": {}}
-    early_previous = early_state.get("symbols", {})
-    early_current = dict(early_previous)
-    early_rows = []
-    actionable_symbols = set(alert_rows)
-    for row in report.get("early_watchlist", []):
-        symbol = str(row.get("symbol", ""))
-        if not symbol or symbol in actionable_symbols or not row.get("early_watch_candidate"):
-            continue
-        if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
-            continue
-        spread = row.get("spread_pct")
-        if not isinstance(spread, (int, float)) or spread > 0.75:
-            continue
-        price = row.get("price_last_closed_1h")
-        if not _positive_number(price):
-            continue
-        old = early_previous.get(symbol, {})
-        last_sent = old.get("last_sent_utc")
-        cooling = early_watch_cooldown_active(old, now)
-        early_current[symbol] = {
-            "last_seen_utc": now.isoformat(),
-            "last_sent_utc": last_sent,
-            "delivery_format": old.get("delivery_format"),
-        }
-        if not cooling:
-            early_rows.append(row)
-    early_rows.sort(key=lambda r: (float(r.get("early_watch_score") or 0),
-                                   float(r.get("relative_volume_20h") or 0)), reverse=True)
-    early_sent = 0
-    for row in early_rows[:3]:
-        symbol = str(row.get("symbol"))
-        try:
-            # The early-watch lane is informational, but its delivery format must
-            # match the established Spot Radar image card, never raw English text.
-            send_early_watch_card(token, chat_id, row, report.get("regimes", {}))
-        except Exception as exc:
-            print(f"TELEGRAM_EARLY_WATCH_DELIVERY_FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
-            delivery_failed = True
-            break
-        early_sent += 1
-        early_current[symbol]["last_sent_utc"] = now.isoformat()
-        early_current[symbol]["delivery_format"] = "turkish_image_card_v1"
-        # Include informational early-watch alerts in the same forward-outcome
-        # dataset as actionable cards, preserving the originating exchange.
-        outcome_data = json.loads(OUTCOME_PATH.read_text(encoding="utf-8")) if OUTCOME_PATH.exists() else {"alerts": []}
-        outcome_data.setdefault("alerts", []).append({
-            "alert_id": f"{symbol}|{now.isoformat()}",
-            "symbol": symbol,
-            "alerted_at_utc": now.isoformat(),
-            "alert_kind": "EARLY_WATCH",
-            "exchange_source": row.get("exchange_source"),
-            "entry_reference_price": row.get("price_last_closed_1h"),
-            "phase": row.get("alert_phase"),
-            "breakout_state": row.get("breakout_state"),
-            "tradability_label": row.get("tradability_label"),
-            "take_profit_plan": row.get("take_profit_plan", {}),
-            "outcomes": {},
-        })
-        OUTCOME_PATH.write_text(json.dumps(outcome_data, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
-        EARLY_STATE_PATH.write_text(json.dumps({
-            "updated_at_utc": now.isoformat(), "symbols": early_current
-        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"TELEGRAM_EARLY_WATCH_SENT={early_sent}")
-    print(f"TELEGRAM_EARLY_WATCH_QUEUED={len(early_rows)}")
-
+    # Accumulation/early-preparation stays in research reports only.
+    print(f"TELEGRAM_RESEARCH_EARLY_WATCH_NOT_SENT={early_watch_count}")
     print(f"TELEGRAM_ALERTS_SENT={sent}")
     print(f"TELEGRAM_ACTIONABLE_CANDIDATES={len(alert_rows)}")
     print(f"TELEGRAM_CONFIRMED_CANDIDATES={confirmed_count}")

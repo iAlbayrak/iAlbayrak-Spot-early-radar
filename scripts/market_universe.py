@@ -1,7 +1,7 @@
-"""Shared MEXC spot-universe guards for a crypto-only radar."""
+"""Shared exchange spot-universe guards for a crypto-only radar."""
 from __future__ import annotations
 
-# MEXC lists tokenized stocks, ETFs and commodities as spot pairs. Most share
+# Some exchanges list tokenized stocks, ETFs and commodities as spot pairs. Most share
 # wrappers use the *ON suffix. Block that product family by default, while
 # explicitly preserving known crypto tickers that happen to end in ON.
 CRYPTO_ON_SUFFIX_ALLOWLIST = {
@@ -13,6 +13,8 @@ NON_CRYPTO_WRAPPED_BASES = {
     "METAX", "SHARE", "PAXG", "XAUT", "GOLD(PAXG)", "GOLD(XAUT)",
     # Explicitly observed tokenized-stock wrappers that do not follow the ON suffix.
     "AMZNX", "AAPLX", "GOOGLX", "MSFTX", "NVDAX", "TSLAX",
+    # Equity-linked Gate.io tickers observed in the live crypto scan universe.
+    "JNJG", "WMTG", "AAPLG", "AMATG", "ORCLG", "MSFTG", "XGOOGL",
 }
 FIAT_BASES = {
     "USD", "EUR", "TRY", "GBP", "JPY", "CNY", "HKD", "KRW", "AUD", "CAD",
