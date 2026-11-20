@@ -31,7 +31,14 @@ def summarize_alerts(alerts):
     """Pure aggregation used by the scheduled report and regression tests."""
     by_horizon = {}
     by_phase = defaultdict(lambda: defaultdict(list))
+    source_matched = []
     for alert in alerts:
+        source = str(alert.get("exchange_source") or "").strip().lower()
+        status = str(alert.get("outcome_source_status") or "").strip().lower()
+        if source not in {"okx", "gateio"} or status != f"measured_on:{source}":
+            continue
+        source_matched.append(alert)
+    for alert in source_matched:
         phase = str(alert.get("phase") or alert.get("alert_phase") or "UNKNOWN")
         for horizon, outcome in (alert.get("outcomes") or {}).items():
             if horizon not in HORIZONS or not isinstance(outcome, dict):
@@ -74,6 +81,8 @@ def summarize_alerts(alerts):
         by_horizon[horizon] = metrics(rows)
 
     return {
+        "source_matched_alert_count": len(source_matched),
+        "excluded_unmatched_source_alert_count": len(alerts) - len(source_matched),
         "all_alerts": by_horizon,
         "by_alert_phase": {
             phase: {horizon: metrics(rows.get(horizon, [])) for horizon in HORIZONS}
@@ -102,8 +111,10 @@ def main():
             "tp_hit": "recorded target price touched by candle high within the horizon",
         },
         "alerts_logged": len(alerts),
+        "source_matched_alerts": sum(1 for a in alerts if str(a.get("exchange_source") or "").strip().lower() in {"okx", "gateio"} and str(a.get("outcome_source_status") or "").strip().lower() == "measured_on:" + str(a.get("exchange_source") or "").strip().lower()),
         "metrics": summarize_alerts(alerts),
         "limitations": [
+            "Only outcomes measured on the same exchange recorded in each alert are included. Legacy alerts without a verified exchange match are excluded.",
             "Forward outcomes use exchange OHLCV and do not reconstruct fills, fees, spread or market impact.",
             "A high win rate alone is not the objective; meaningful-move rates and missed-mover diagnostics must also be reviewed.",
             "The report does not claim or guarantee a 70-80% success rate.",
