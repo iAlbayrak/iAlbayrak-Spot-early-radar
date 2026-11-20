@@ -90,7 +90,6 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         if not symbol or is_non_crypto_wrapped_symbol(symbol):
             continue
         confirmed = bool(row.get("breakout_state") == "confirmed" and row.get("breakout_stage_confirmed"))
-        momentum = False  # Already-moving bursts remain report-only; do not chase.
         prebreakout = bool(
             row.get("entry_ready_prebreakout")
             and row.get("breakout_state") in {"approaching", "retest_watch"}
@@ -105,7 +104,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
         if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
             continue
-        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > (12 if (confirmed or momentum) else 10):
+        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > (12 if confirmed else 10):
             continue
         price = row.get("price_last_closed_1h")
         invalidation = row.get("structural_invalidation_reference")
