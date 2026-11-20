@@ -689,8 +689,9 @@ def test_quality_screen_prioritizes_rebounds_from_the_24h_low():
     assert "priority_score" in source
 
 
-def test_telegram_has_separate_informational_early_watch_lane():
+def test_telegram_keeps_early_watch_report_only():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert "EARLY_STATE_PATH" in source
-    assert "TELEGRAM_EARLY_WATCH_SENT" in source
-    assert "İşlem sinyali değildir" in source
+    assert "EARLY_STATE_PATH" not in source
+    assert "send_early_watch_card" not in source
+    assert "TELEGRAM_EARLY_WATCH_SENT" not in source
+    assert "TELEGRAM_RESEARCH_EARLY_WATCH_NOT_SENT" in source
