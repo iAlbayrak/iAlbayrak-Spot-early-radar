@@ -63,7 +63,7 @@
     "Telegram confirmed-breakout cards require structural close/volume/relative-strength confirmation, valid spread and invalidation data, plus a supported TP1 at minimum 1.5R; TP2/TP3 remain optional structural extensions.",
     "Breakout states use closed 1h candles. Confirmed Telegram signals require a closed resistance break, 1.5x volume, positive 1h return, positive 4h relative strength versus BTC, acceptable spread and valid structural invalidation; TP levels are optional when the chart does not support them.",
     "The 250-symbol live scan cap is split into a 100-symbol high-liquidity core plus a rotating 150-symbol slice from the remaining crypto universe.",
-    "Telegram sends at most three new actionable cards per scan. Routine preparation remains research-only; strict entry-ready pre-breakout or confirmed-breakout setups require a supported structural TP1 with at least 1.5R reward/risk; no fixed +20% target is required.",
+    "Telegram sends at most two new actionable cards per scan. Preparation remains internal/report-only; a pre-breakout trigger/retest or a non-extended confirmed break can produce one unified entry-plan card with valid execution data and at least 1.5R reward/risk.",
     "TP1 is the nearest supported overhead structural resistance target, even when its upside is below +20%. TP2/TP3 are later structural levels. The existence of a +20% structural target is reported separately for research and never gates an alert.",
     "Live analysis hierarchy is 1h trigger, 4h market structure, daily trend and optional weekly context when sufficient history exists. Monthly, quarterly and yearly states are excluded from live ranking.",
     "Price structure is the dominant evidence family: successive higher lows/highs, 4h alignment, daily context, compression and defined breakout/retest zones carry more weight than raw volume.",
@@ -91,7 +91,7 @@
   "backtest_min_signal_gap_bars": 24,
   "fundamentals_integrated": false,
   "backtest_history_days": 1095,
-  "alert_budget_per_scan": 3,
+  "alert_budget_per_scan": 2,
   "alert_cooldown_hours": 24,
   "rising_lows_lookback_1h": 72,
   "rising_lows_score": 8,
@@ -102,5 +102,6 @@
   "breakout_lookback_closed_bars": 4,
   "priority_mover_symbols": 30,
   "momentum_min_volume_ratio": 3,
-  "momentum_min_return_4h_pct": 6
+  "momentum_min_return_4h_pct": 6,
+  "swing_pivot_min_prominence_pct": 0.6
 }
