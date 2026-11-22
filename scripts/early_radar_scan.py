@@ -893,7 +893,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     early_entry_ready = bool(
         not blocked
         and preparation_ready
-        and breakout_state not in {"confirmed", "confirmed_extended", "approaching", "retest_watch"}
+        and breakout_state == "not_ready"
         and (bool(rising_lows["rising_lows"]) or bool(rising_highs["rising_highs"]) or bool(rising_lows_4h["rising_lows"]) or bool(rising_highs_4h["rising_highs"]))
         and regime(fs["4h"])["state"] in {"bullish", "mixed"}
         and regime(fs["1d"])["state"] != "bearish"
