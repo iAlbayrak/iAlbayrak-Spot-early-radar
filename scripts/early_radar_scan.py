@@ -953,7 +953,6 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         not blocked
         and breakout_state in {"approaching", "retest_watch"}
         and preparation_ready
-        # swing structure is one of the independent preparation evidence families
         and four_hour_context_ok
         and daily_context_ok
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
@@ -972,9 +971,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         not blocked
         and preparation_ready
         and breakout_state == "not_ready"
-        # swing structure is one of the independent preparation evidence families
-        and regime(fs["4h"])["state"] in {"bullish", "mixed"}
-        and regime(fs["1d"])["state"] != "bearish"
+        and four_hour_context_ok
+        and daily_context_ok
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
         and ((ok(vr) and float(vr) >= 0.8) or obv_accumulation_watch)
         and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
