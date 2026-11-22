@@ -45,6 +45,7 @@
     "Large-move target scenarios (20%/30%+) must be assessed separately from setup score using resistance room, volatility, liquidity and forward outcome tracking; the score itself does not forecast a specific return.",
     "TP references must display both price and percentage distance from the last closed price. Missing TP2/TP3 is explicitly labelled with the reason; targets are not forced when structure/confirmation does not support them.",
     "Market-cap rank is not a direct score bonus or penalty. Score is based on point-in-time technical structure, breakout readiness, entry quality, volume, relative strength and risk.",
+    "A separate 4h structure-health check runs at entry time: confirmed lower swing lows or a close below the latest confirmed swing low invalidate fresh entries; persistent volume-without-progress, repeated resistance rejection and simultaneous 4h/daily relative weakness are warnings, with multiple independent warnings suppressing new entries. One isolated warning is not an automatic veto.",
     "Verified news, fundamentals, token supply/unlocks, holder concentration and exchange-flow coverage remain unintegrated and must be reported as unknown rather than silently assumed positive.",
     "Breakout proximity uses prior 48h resistance and closed-candle volume. It is a heuristic and requires walk-forward historical validation.",
     "Prior 30-day highs are informational breakout references, not hard +20% target vetoes; resistance distance is reported for review.",
