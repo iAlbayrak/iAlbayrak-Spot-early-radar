@@ -63,7 +63,7 @@ def should_send_alert(*, is_new: bool, cooldown_active: bool,
     """Allow a higher-confirmation stage through the cooldown; suppress same/lower stages."""
     if not is_new:
         return False
-    stage_rank = {"MOMENTUM_IGNITION": 1, "ENTRY_READY_SETUP": 2, "CONFIRMED_ENTRY_SETUP": 3}
+    stage_rank = {"EARLY_ENTRY_SETUP": 1, "ENTRY_READY_SETUP": 2, "CONFIRMED_ENTRY_SETUP": 3}
     current_rank = stage_rank.get(current_kind, 0)
     previous_rank = stage_rank.get(previous_kind or "", 0)
     return not cooldown_active or current_rank > previous_rank
@@ -72,10 +72,9 @@ def should_send_alert(*, is_new: bool, cooldown_active: bool,
 def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
     """Return only execution-screened confirmed or strict entry-ready setups.
 
-    Routine accumulation remains report-only. A trigger-near/retest setup can
-    reach Telegram only when the scanner has already established a strict
-    entry-ready state with structure, relative strength, execution quality and
-    a supported >=1.5R structural target.
+    Routine low-confidence observations remain report-only. Confirmed breakouts,
+    strict trigger/retest entries, and qualified pre-breakout entries can reach
+    Telegram only with structure, relative strength, execution quality and >=1.5R.
     """
     alert_rows = {}
     regimes = report.get("regimes", {})
@@ -94,7 +93,8 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
             row.get("entry_ready_prebreakout")
             and row.get("breakout_state") in {"approaching", "retest_watch"}
         )
-        if not (confirmed or prebreakout):
+        early_entry = bool(row.get("early_entry_ready") and row.get("alert_phase") == "EARLY_ENTRY_READY")
+        if not (confirmed or prebreakout or early_entry):
             continue
         # In synchronized BTC+ETH weakness, require coin-specific bullish divergence.
         if broad_risk_off and not (row.get("trend_4h") == "bullish" and row.get("trend_1d") in {"bullish", "mixed"}):
@@ -117,7 +117,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         reward_risk = reward_pct / float(stop_risk)
         if reward_risk < 1.5:
             continue
-        kind = "CONFIRMED_ENTRY_SETUP" if confirmed else "ENTRY_READY_SETUP"
+        kind = "CONFIRMED_ENTRY_SETUP" if confirmed else "EARLY_ENTRY_SETUP" if early_entry else "ENTRY_READY_SETUP"
         alert_rows[symbol] = {**row, "_alert_kind": kind,
                               "_reward_risk_reference": round(reward_risk, 2)}
     return alert_rows
@@ -155,11 +155,11 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     rounded((28, 225, 525, 340), fill=PANEL2)
     rounded((555, 225, W-28, 340), fill=PANEL2)
     text(52, 244, "BTC", 23, MUTED, True)
-    text(52, 282, "1S", 20, MUTED); text(130, 277, trend_label(regimes, "BTC/USDT", "1h"), 25, GREEN if trend_label(regimes, "BTC/USDT", "1h") == "YUKARI" else RED if trend_label(regimes, "BTC/USDT", "1h") == "AŞAĞI" else WHITE, True)
-    text(52, 312, "4S", 20, MUTED); text(130, 307, trend_label(regimes, "BTC/USDT", "4h"), 25, GREEN if trend_label(regimes, "BTC/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "BTC/USDT", "4h") == "AŞAĞI" else WHITE, True)
+    text(52, 282, "4S", 20, MUTED); text(130, 277, trend_label(regimes, "BTC/USDT", "4h"), 25, GREEN if trend_label(regimes, "BTC/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "BTC/USDT", "4h") == "AŞAĞI" else WHITE, True)
+    text(52, 312, "1G", 20, MUTED); text(130, 307, trend_label(regimes, "BTC/USDT", "1d"), 25, GREEN if trend_label(regimes, "BTC/USDT", "1d") == "YUKARI" else RED if trend_label(regimes, "BTC/USDT", "1d") == "AŞAĞI" else WHITE, True)
     text(580, 244, "ETH", 23, MUTED, True)
-    text(580, 282, "1S", 20, MUTED); text(658, 277, trend_label(regimes, "ETH/USDT", "1h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "1h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "1h") == "AŞAĞI" else WHITE, True)
-    text(580, 312, "4S", 20, MUTED); text(658, 307, trend_label(regimes, "ETH/USDT", "4h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "4h") == "AŞAĞI" else WHITE, True)
+    text(580, 282, "4S", 20, MUTED); text(658, 277, trend_label(regimes, "ETH/USDT", "4h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "4h") == "AŞAĞI" else WHITE, True)
+    text(580, 312, "1G", 20, MUTED); text(658, 307, trend_label(regimes, "ETH/USDT", "1d"), 25, GREEN if trend_label(regimes, "ETH/USDT", "1d") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "1d") == "AŞAĞI" else WHITE, True)
 
     section(365, "SİNYAL AŞAMASI / TEYİT")
     rounded((28, 408, W-28, 580))
@@ -168,6 +168,7 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         "TRIGGER_NEAR": "KIRILIM TETİĞİ YAKIN",
         "CONFIRMED_BREAKOUT": "TEYİTLİ KIRILIM",
         "MOMENTUM_IGNITION_WATCH": "MOMENTUM HAREKETİ",
+        "EARLY_ENTRY_READY": "ERKEN GİRİŞ HAZIR",
     }.get(str(row.get("alert_phase")), "YAPI İZLEMESİ")
     text(55, 416, phase_label, 34, GREEN if row.get("_alert_kind") != "EARLY_WATCH" else AMBER, True)
     text(55, 458, reason.upper(), 23, AMBER, True)
@@ -175,11 +176,14 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     # "Puan eşiği kullanılmaz · yapısal teyit ve risk kontrolleri kullanılır", 19, MUTED, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
     text(55, 488, f"{breakout_label} · 1S hacim: {fmt(row.get('relative_volume_20h'), 3)}x", 19, GREEN if row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
-    signal_kind = {"CONFIRMED_ENTRY_SETUP": "TEYİTLİ KIRILIM", "MOMENTUM_IGNITION": "MOMENTUM TAKİP", "ENTRY_READY_SETUP": "GİRİŞE HAZIR YAPI", "EARLY_WATCH": "ERKEN HAZIRLIK"}.get(row.get("_alert_kind"), "YAPI İZLEMESİ")
+    signal_kind = {"CONFIRMED_ENTRY_SETUP": "TEYİTLİ KIRILIM", "MOMENTUM_IGNITION": "MOMENTUM TAKİP", "ENTRY_READY_SETUP": "GİRİŞE HAZIR YAPI", "EARLY_ENTRY_SETUP": "ERKEN GİRİŞ", "EARLY_WATCH": "ERKEN HAZIRLIK"}.get(row.get("_alert_kind"), "YAPI İZLEMESİ")
     rr_label = fmt(row.get("_reward_risk_reference"), 2)
     text(55, 516, f"SİNYAL: {signal_kind} · R/R: {rr_label}R", 18, WHITE, True)
     text(55, 542, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 18, MUTED)
-    text(55, 565, "TEYİT: 1S kapanış direnç üstü · hacim ≥1,5x · BTC'ye göre 4S güç pozitif", 16, GREEN, True)
+    confirmation_text = ("TEYİT: 4S yapı · günlük bağlam · yapısal stop · hedef/RR uygun"
+                         if row.get("_alert_kind") == "EARLY_ENTRY_SETUP"
+                         else "TEYİT: 1S kapanış direnç üstü · hacim ≥1,5x · BTC'ye göre 4S güç pozitif")
+    text(55, 565, confirmation_text, 16, GREEN, True)
 
     section(590, "SPOT TAKİP PLANI")
     rounded((28, 632, W-28, 890))
@@ -248,15 +252,6 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         if i < 2:
             d.line((52, y+51, W-52, y+51), fill=BORDER, width=2)
 
-    # Libra is a secondary pattern hint; it never overrides the main radar score.
-    libra_state = str(row.get("libra_state", "unknown")).upper()
-    libra_direction = str(row.get("libra_direction") or "—").upper()
-    libra_entry = row.get("libra_entry_786")
-    libra_stop = row.get("libra_stop")
-    libra_tp2 = row.get("libra_tp2_extension_1272")
-    libra_tp3 = row.get("libra_tp3_extension_1618")
-    if libra_state not in {"UNKNOWN", "NOT_DETECTED"}:
-        text(48, 1165, f"LIBRA: {libra_state} · {libra_direction} · giriş {fmt(libra_entry)} · stop {fmt(libra_stop)} · hedefler {fmt(libra_tp2)}/{fmt(libra_tp3)}", 14, MUTED)
     section(1170, "BU SİNYALİ DESTEKLEYEN İŞARETLER")
     reasons = str(row.get("early_watch_reasons") or "")
     mapping = {
@@ -270,10 +265,6 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
         "price_near_1h_ema20": "1S EMA20 yakınında",
         "momentum_not_extreme": "Momentum aşırı değil",
         "strong_recent_4h_weakness": "Son 4S hareketi zayıf",
-        "bullish_libra_inverse_head_shoulders_forming": "LIBRA ters O-B-O oluşumu",
-        "bullish_libra_inverse_head_shoulders_neckline_close_break": "LIBRA boyun çizgisi kırılımı",
-        "bearish_libra_head_shoulders_forming": "LIBRA O-B-O oluşumu",
-        "bearish_libra_head_shoulders_neckline_close_break": "LIBRA boyun çizgisi kırılımı",
     }
     translated = [mapping.get(item.strip(), item.strip()) for item in reasons.split(";") if item.strip()]
     reason_line = " · ".join(translated[:3]) or "Yeterli açıklama verisi yok"
@@ -386,6 +377,7 @@ def main() -> int:
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     alert_rows = build_alert_rows(report, rules)
     confirmed_count = sum(row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" for row in alert_rows.values())
+    early_entry_count = sum(row.get("_alert_kind") == "EARLY_ENTRY_SETUP" for row in alert_rows.values())
     early_watch_count = sum(bool(row.get("early_watch_candidate")) for row in report.get("all_results", []))
     for symbol, row in alert_rows.items():
         old = previous.get(symbol, {})
@@ -406,7 +398,9 @@ def main() -> int:
             previous_kind=old.get("alert_kind"),
         )
         if send_now:
-            if row.get("_alert_kind") == "ENTRY_READY_SETUP":
+            if row.get("_alert_kind") == "EARLY_ENTRY_SETUP":
+                reason = "YENİ ERKEN GİRİŞ FIRSATI"
+            elif row.get("_alert_kind") == "ENTRY_READY_SETUP":
                 reason = "YENİ GİRİŞE HAZIR YAPI"
             elif row.get("_alert_kind") == "EARLY_WATCH":
                 reason = "YENİ ERKEN İZLEME"
@@ -426,19 +420,22 @@ def main() -> int:
 
     sent = 0
     delivery_failed = False
-    # All Telegram cards are confirmed; rank by structural reward/risk then volume.
+    # Preserve stage priority under the three-card budget: confirmed, trigger/retest, early entry.
     def alert_priority(item):
         row = item[0]
+        stage_priority = {"CONFIRMED_ENTRY_SETUP": 3, "ENTRY_READY_SETUP": 2, "EARLY_ENTRY_SETUP": 1}.get(row.get("_alert_kind"), 0)
         reward_risk = float(row.get("_reward_risk_reference") or 0)
         volume_ratio = float(row.get("relative_volume_20h") or 0)
-        return reward_risk, volume_ratio
+        return stage_priority, reward_risk, volume_ratio
     alert_budget = max(0, int(rules.get("alert_budget_per_scan", 3)))
     ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:alert_budget]
     persisted_symbols = dict(previous)
     delivered_symbols = set()
     for row, reason in ranked_alerts:
         symbol = str(row.get("symbol", ""))
-        if row.get("_alert_kind") == "ENTRY_READY_SETUP":
+        if row.get("_alert_kind") == "EARLY_ENTRY_SETUP":
+            caption = f"🟢 {symbol} · ERKEN GİRİŞ FIRSATI · YAPI / STOP / HEDEF KOŞULLARI UYGUN"
+        elif row.get("_alert_kind") == "ENTRY_READY_SETUP":
             caption = f"🟠 {symbol} · GİRİŞE HAZIR YAPI · KIRILIM/RETEST BÖLGESİ VE RİSK PLANI UYGUN"
         elif row.get("_alert_kind") == "EARLY_WATCH":
             caption = f"🟡 {symbol} · SADECE ERKEN İZLEME · TEYİT OLMADAN İŞLEM YOK"
@@ -474,6 +471,7 @@ def main() -> int:
     print(f"TELEGRAM_ALERTS_SENT={sent}")
     print(f"TELEGRAM_ACTIONABLE_CANDIDATES={len(alert_rows)}")
     print(f"TELEGRAM_CONFIRMED_CANDIDATES={confirmed_count}")
+    print(f"TELEGRAM_EARLY_ENTRY_CANDIDATES={early_entry_count}")
     print(f"RESEARCH_EARLY_WATCH_CANDIDATES_NOT_SENT={early_watch_count}")
 
     if delivery_failed:

@@ -65,9 +65,12 @@ jobs:
                   state = json.load(f)
               previous_slot = state.get("last_successful_scan_slot")
               if previous_slot is not None:
-                  due = int(previous_slot) != current_slot
+                  previous_slot = int(previous_slot)
+                  due = previous_slot != current_slot
               print(f"SCHEDULE_SLOT_CURRENT={current_slot}")
               print(f"SCHEDULE_SLOT_PREVIOUS={previous_slot}")
+              if previous_slot is not None:
+                  print(f"SCHEDULE_SLOTS_MISSED={max(0, current_slot - previous_slot - 1)}")
           except Exception as exc:
               print(f"DUE_CHECK_STATE_UNAVAILABLE={exc}")
               due = True
@@ -161,6 +164,7 @@ jobs:
             reports/early_radar_watchlist.csv
             reports/early_radar_early_watchlist.csv
             reports/early_radar_top10_potential.csv
+            reports/early_radar_mover_audit.csv
             config/telegram_alert_outcomes.json
           if-no-files-found: warn
           retention-days: 14

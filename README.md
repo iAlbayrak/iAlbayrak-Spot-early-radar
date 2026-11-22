@@ -23,13 +23,13 @@ OKX ve Gate.io kamu spot verisi üzerinde, yükseliş başlamadan önce oluşan 
 
 **Puan eşiği yoktur.** Araştırma raporlarında kalan skorlar yalnızca teşhis/sıralama amaçlıdır; Telegram sinyalini açıp kapatmaz.
 
-1. **Erken hazırlık:** Son kapanmış 1h yapı içinde sıkışma, yükselen dipler, yükselen tepeler ve OBV-benzeri hacim akışı işaretlerinden en az ikisi aranır. Yakın direnç alanı, fiyatın uzamamış olması, spread ve yapısal stop riski kontrol edilir.
-2. **Tetik yakını / retest:** 1h direnç bölgesine yaklaşan veya kırılım sonrası retest izleyen yapı, likidite ve stop koşullarıyla birlikte değerlendirilir.
+1. **Erken giriş:** 1h zamanlamasıyla 4h fiyat yapısı, günlük trend, sıkışma/yükselen dip-tepe ve hacim davranışı birlikte değerlendirilir. Hazırlık koşulları, likidite, yapısal stop ve en az 1.5R hedef alanı uygunsa kırılım öncesinde de doğrudan giriş kartı üretilebilir.
+2. **Tetik yakını / retest:** 1h direnç bölgesine yaklaşan veya kırılım sonrası retest yapan yapı, 4h/günlük bağlam, göreceli güç, spread ve stop koşullarıyla birlikte değerlendirilir.
 3. **Teyitli kırılım:** En yeni 4 kapanmış 1h mum içinde önceki direncin geçerli kırılımı aranır; kırılım mumunda en az 1.5x göreceli hacim ve pozitif getiri, ayrıca BTC'ye karşı pozitif 4h göreceli güç aranır. Güncel fiyatın kırılım alanını tutması gerekir. Ayrıca spread, kalite ve yapısal geçersizlik seviyesi kontrol edilir.
 
 - Telegram tarama başına en fazla 3 yeni kart gönderir; teyitli kırılımlar önceliklidir.
 - Aynı aşama tekrar tekrar gönderilmez. Erken izleme sonrasında teyitli kırılıma geçiş, 24 saatlik tekrar süresini aşabilir; böylece önemli teyit bildirimi kaybolmaz.
-- Erken izleme kartı alım emri değildir. Fiyat referans bölgesinin dışındaysa birikim kartı gönderilmez.
+- Düşük güvenli birikim gözlemleri raporda kalır; ancak sıkı hazırlık + giriş konumu + stop + hedef/RR koşulları sağlanırsa "erken giriş" kartı gönderilir. Kart otomatik emir değildir.
 
 ## TP ve risk referansları
 
@@ -56,7 +56,8 @@ Actions dakikalarının kesin hesabı GitHub faturalandırma ekranından kontrol
 - Canlı algoritmanın tamamını geçmişte aynı evren ve aynı zaman damgasıyla yeniden oynatan noktasal backtest henüz tamamlanmadı. Mevcut basit 1h backtest, canlı aşama mantığının doğrulaması değildir.
 - 3 saatlik tarama kısa ömürlü hareketleri kaçırabilir. Bu, kota sınırını korumak için kabul edilen bir değiş tokuştur.
 - Dönüşümlü evren geniş coin kapsaması sağlar; ayrıca mevcut ticker verisindeki güçlü 24s hareketliler, ek OHLCV çağrısı artırmadan sınırlı bir öncelik kontenjanına alınır. Yalnızca OKX/Gate.io kapsamındaki ve yeterli veri kalitesindeki pariteler analiz edilebilir.
-- Fibonacci, SAR, mum formasyonları ve Libra benzeri desenler raporda yardımcı/heuristik açıklamalardır; bağımsız sinyal kapısı değildir.
+- Fibonacci, Parabolic SAR ve Libra heuristikleri ana analiz hattından çıkarılmıştır. Mum yapıları ve klasik OBO/TOBO pivot değerlendirmeleri yalnızca destekleyici kanıttır; tek başına giriş tetiklemez.
+- `reports/early_radar_mover_audit.csv` mevcut ticker verisinden, 24s değişimi en az %10 veya 24s dipten toparlanması en az %8 olan coinleri gösterir. OHLCV bütçesine girmeyenler ve taranıp teyit alamayanlar ayrı işaretlenir; ek API çağrısı oluşturmaz.
 
 ## İlgili dosyalar
 
@@ -67,5 +68,7 @@ Actions dakikalarının kesin hesabı GitHub faturalandırma ekranından kontrol
 - Ortak sembol filtresi ve rotasyon: `scripts/market_universe.py`
 - Tarayıcı: `scripts/early_radar_scan.py`
 - Telegram: `scripts/telegram_notify.py`
+- Canlı kaçırılan-hareket denetimi: `reports/early_radar_mover_audit.csv`
+- Manuel tarihsel kaçırılan-hareket replay'i: `scripts/missed_mover_diagnostic.py`
 - İleri sonuç takibi: `scripts/alert_outcome_tracker.py`
 - Canlı kurulum ve Telegram: [docs/telegram-live-monitor-setup.md](docs/telegram-live-monitor-setup.md)
