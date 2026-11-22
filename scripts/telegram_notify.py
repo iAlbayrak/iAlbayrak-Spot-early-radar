@@ -270,8 +270,6 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     if current: lines.append(current)
     for i, line in enumerate(lines[:2]):
         text(48, 1190+i*22, line, 16, MUTED)
-    if row.get("_alert_kind") == "EARLY_WATCH":
-        text(48, 1226, "ERKEN TAKİP · İşlem sinyali değildir", 14, AMBER, True)
     # Compact footer: hide low-value raw pattern diagnostics.
     
     out = io.BytesIO()
@@ -337,7 +335,7 @@ def main() -> int:
         return 2
     if test_mode:
         demo = {
-            "symbol": "TEST/USDT", "_alert_kind": "CONFIRMED_ENTRY_SETUP", "_reward_risk_reference": 2.4,
+            "symbol": "TEST/USDT", "_alert_kind": "SPOT_ENTRY_PLAN", "_reward_risk_reference": 2.4,
             "alert_phase": "CONFIRMED_BREAKOUT", "breakout_state": "confirmed",
             "price_last_closed_1h": 1.2345, "relative_volume_20h": 1.6,
             "return_1h_pct": 0.8, "return_4h_pct": 2.1,
@@ -367,8 +365,6 @@ def main() -> int:
 
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     alert_rows = build_alert_rows(report, rules)
-    confirmed_count = sum(row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" for row in alert_rows.values())
-    early_entry_count = sum(row.get("_alert_kind") == "EARLY_ENTRY_SETUP" for row in alert_rows.values())
     early_watch_count = sum(bool(row.get("early_watch_candidate")) for row in report.get("all_results", []))
     for symbol, row in alert_rows.items():
         old = previous.get(symbol, {})
@@ -447,8 +443,7 @@ def main() -> int:
     print(f"TELEGRAM_RESEARCH_EARLY_WATCH_NOT_SENT={early_watch_count}")
     print(f"TELEGRAM_ALERTS_SENT={sent}")
     print(f"TELEGRAM_ACTIONABLE_CANDIDATES={len(alert_rows)}")
-    print(f"TELEGRAM_CONFIRMED_CANDIDATES={confirmed_count}")
-    print(f"TELEGRAM_EARLY_ENTRY_CANDIDATES={early_entry_count}")
+    print(f"TELEGRAM_ENTRY_PLAN_CANDIDATES={len(alert_rows)}")
     print(f"RESEARCH_EARLY_WATCH_CANDIDATES_NOT_SENT={early_watch_count}")
 
     if delivery_failed:
