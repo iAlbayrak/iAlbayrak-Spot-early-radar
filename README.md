@@ -27,7 +27,7 @@ OKX ve Gate.io kamu spot verisi üzerinde, yükseliş başlamadan önce oluşan 
 2. **Tetik yakını / retest:** 1h direnç bölgesine yaklaşan veya kırılım sonrası retest yapan yapı, 4h/günlük bağlam, göreceli güç, spread ve stop koşullarıyla birlikte değerlendirilir.
 3. **Teyitli kırılım:** En yeni 4 kapanmış 1h mum içinde önceki direncin geçerli kırılımı aranır; kırılım mumunda en az 1.5x göreceli hacim ve pozitif getiri, ayrıca BTC'ye karşı pozitif 4h göreceli güç aranır. Güncel fiyatın kırılım alanını tutması gerekir. Ayrıca spread, kalite ve yapısal geçersizlik seviyesi kontrol edilir.
 
-- Telegram tarama başına en fazla 2 yeni işlem kartı gönderir; en güçlü giriş konumu, göreceli güç, R/R ve hacim/likidite kalitesi birlikte sıralamada kullanılır.
+- Telegram tarama başına en fazla 3 yeni işlem kartı gönderir; en güçlü giriş konumu, göreceli güç, R/R ve hacim/likidite kalitesi birlikte sıralamada kullanılır.
 - Aynı coin aynı aktif kurulum boyunca yalnızca bir kez bildirilir. Erken giriş / tetik / teyit aşamalarının değişmesi ikinci bir Telegram kartı oluşturmaz; tekrar süresi 24 saattir.
 - Erken izleme, birikim ve hazırlık radarın kendi raporunda kalır. Telegram kartı yalnızca direnç tetik/retest bölgesinde veya uzamamış geçerli kırılımda işlem koşulları tamamlandığında gönderilir. Kart otomatik emir değildir.
 
