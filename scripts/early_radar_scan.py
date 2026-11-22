@@ -218,12 +218,34 @@ def assess_recent_breakout_window(frame, lookback=4):
             # Do not revive a breakout that has already failed back through the
             # level. A small tolerance allows normal post-breakout retests.
             if current_close >= resistance * 0.985:
+                # Reclassify using the CURRENT close, not only the historical
+                # breakout candle. Otherwise a breakout that ran 5-10% between
+                # 3-hour scans could still be mislabeled as a fresh entry.
+                current_distance_pct = (resistance / current_close - 1.0) * 100.0
+                if current_close < resistance:
+                    current_state = {
+                        **state, "state": "retest_watch", "score": 3,
+                        "confirmed": False, "approaching": False, "retest": True,
+                        "reasons": ["recent_breakout_retesting_near_resistance"],
+                    }
+                elif current_distance_pct < -3.0:
+                    current_state = {
+                        **state, "state": "confirmed_extended", "score": 0,
+                        "confirmed": False, "approaching": False, "retest": False,
+                        "reasons": ["recent_breakout_now_more_than_3pct_extended"],
+                    }
+                else:
+                    current_state = {
+                        **state, "state": "confirmed", "score": 5,
+                        "confirmed": True, "approaching": False, "retest": False,
+                    }
                 return {
-                    **state, "age_bars": age_bars, "resistance": resistance,
+                    **current_state, "age_bars": age_bars, "resistance": resistance,
                     "support": support, "breakout_index": idx,
                     "confirmation_volume_ratio": float(row["vr"]) if ok(row.get("vr")) else None,
                     "confirmation_return_1h": ret1,
-                    "reasons": state.get("reasons", []) + [f"breakout_detected_within_last_{age_bars + 1}_closed_1h_bars"],
+                    "current_distance_to_resistance_pct": round(current_distance_pct, 2),
+                    "reasons": current_state.get("reasons", []) + [f"breakout_detected_within_last_{age_bars + 1}_closed_1h_bars"],
                 }
     return {"state": "not_ready", "age_bars": None, "resistance": None, "reasons": []}
 
