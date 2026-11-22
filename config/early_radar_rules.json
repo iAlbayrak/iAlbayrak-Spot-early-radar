@@ -24,7 +24,6 @@
   "notes": [
     "Initial research thresholds only; not backtested.",
     "No exchange trading credentials or order placement; Telegram is used only for read-only research alerts.",
-    "Scores are rankings, not calibrated probabilities.",
     "Potential score excludes BTC/ETH regime; context-adjusted score includes it.",
     "Risk score is a transparent heuristic penalty index, not a probability.",
     "High-execution-risk and needs-data-review classes are vetoed from candidate eligibility.",
@@ -46,13 +45,10 @@
     "Large-move target scenarios (20%/30%+) must be assessed separately from setup score using resistance room, volatility, liquidity and forward outcome tracking; the score itself does not forecast a specific return.",
     "TP references must display both price and percentage distance from the last closed price. Missing TP2/TP3 is explicitly labelled with the reason; targets are not forced when structure/confirmation does not support them.",
     "Market-cap rank is not a direct score bonus or penalty. Score is based on point-in-time technical structure, breakout readiness, entry quality, volume, relative strength and risk.",
-    "Forward alert outcome tracking stores the TP plan at alert time and measures whether TP1/TP2/TP3 prices were touched within each available observation horizon; this provides evidence for future validation but is not a calibrated probability model.",
     "Verified news, fundamentals, token supply/unlocks, holder concentration and exchange-flow coverage remain unintegrated and must be reported as unknown rather than silently assumed positive.",
     "Breakout proximity uses prior 48h resistance and closed-candle volume. It is a heuristic and requires walk-forward historical validation.",
-    "Libra pattern module follows user-provided approximation: close-based neckline break, TP1 breakout candle close, TP2/TP3 1.272/1.618 impulse extensions, 78.6% retracement/first-shoulder entry references and stop beyond head with ATR buffer. It is heuristic and must be validated on chart-labelled examples.",
     "Prior 30-day highs are informational breakout references, not hard +20% target vetoes; resistance distance is reported for review.",
     "Early accumulation/compression alerts do not require price to already be within the breakout band.",
-    "A top-ten potential ranking is emitted even when no candidate clears stricter gates; ranking scores are not calibrated probabilities.",
     "Ranking uses equal-weight mean of seven within-scan component percentiles, not a probability.",
     "ALREADY_MOVING has phase precedence; extended moves cannot be labelled accumulation.",
     "Liquidity/spread/structural-stop quality is reported separately; unknown quality is not treated as positive.",
@@ -82,7 +78,10 @@
     "Ticker priority includes both strong 24h gainers and liquid rebounds from the 24h low, so a coin recovering from a market-wide selloff is not ignored merely because its net 24h change remains small or negative.",
     "Telegram is reserved for strict entry-ready or confirmed-breakout cards. Accumulation/early-preparation and momentum-ignition observations remain report-only and are never sent as notifications.",
     "Forward outcomes are measured only on the exchange_source stored with each alert. Legacy alerts without a recorded source are left explicitly unmeasured rather than being priced on an unrelated exchange.",
-    "The primary 3-hour scan schedule has hourly recovery checks; a persisted UTC slot gate still permits at most one scheduled full scan per 3-hour slot."
+    "The primary 3-hour scan schedule has hourly recovery checks; a persisted UTC slot gate still permits at most one scheduled full scan per 3-hour slot.",
+    "Fibonacci, Parabolic SAR and heuristic Libra pattern outputs are excluded from live analysis; candle evidence and confirmed pivot structure remain supporting context only.",
+    "Qualified pre-breakout bases may produce an actionable early-entry Telegram card only when 4h structure, daily context, relative strength, liquidity, structural invalidation and at least 1.5R target room agree.",
+    "The mover audit uses already-fetched ticker metadata and does not increase the fixed 250-symbol OHLCV budget or exchange request count."
   ],
   "research_watchlist_size": 20,
   "backtest_max_symbols": 15,
