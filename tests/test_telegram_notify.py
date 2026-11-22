@@ -65,6 +65,22 @@ def test_early_watch_stays_in_research_only_and_never_sends_telegram():
     assert NOTIFIER.build_alert_rows(report, {}) == {}
 
 
+def test_qualified_prebreakout_base_is_sent_as_actionable_early_entry():
+    row = early_watch(
+        "EARLY/USDT", early_entry_ready=True, alert_phase="EARLY_ENTRY_READY",
+        breakout_state="not_ready",
+    )
+    selected = NOTIFIER.build_alert_rows({"candidates": [row], "all_results": []}, {})
+    assert selected["EARLY/USDT"]["_alert_kind"] == "EARLY_ENTRY_SETUP"
+
+
+def test_early_entry_can_progress_to_trigger_entry_during_cooldown():
+    assert NOTIFIER.should_send_alert(
+        is_new=True, cooldown_active=True,
+        current_kind="ENTRY_READY_SETUP", previous_kind="EARLY_ENTRY_SETUP",
+    ) is True
+
+
 def test_early_watch_near_trigger_is_suppressed_even_with_tp():
     report = {
         "candidates": [],
