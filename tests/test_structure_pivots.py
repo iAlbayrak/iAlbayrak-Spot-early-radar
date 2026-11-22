@@ -46,3 +46,41 @@ def test_latest_lower_high_breaks_an_otherwise_rising_pivot_sequence():
     result = RADAR.rising_highs_assessment(highs)
     assert result["high_pivot_count"] >= 4
     assert result["rising_highs"] is False
+
+
+def _recent_breakout_frame(current_close):
+    import pandas as pd
+
+    rows = []
+    for i in range(60):
+        close = 10.0
+        high = 10.0
+        low = 9.5
+        volume_ratio = 1.0
+        if i == 58:
+            close = 10.1
+            high = 10.2
+            volume_ratio = 2.0
+        elif i == 59:
+            close = current_close
+            high = max(10.0, current_close)
+        rows.append({
+            "close": close, "high": high, "low": low,
+            "vr": volume_ratio, "atr": 0.1, "upperwick": 0.0,
+        })
+    return pd.DataFrame(rows)
+
+
+def test_recent_breakout_that_has_run_more_than_three_percent_is_extended():
+    result = RADAR.assess_recent_breakout_window(_recent_breakout_frame(10.5), lookback=4)
+    assert result["state"] == "confirmed_extended"
+
+
+def test_recent_breakout_still_near_resistance_remains_confirmed():
+    result = RADAR.assess_recent_breakout_window(_recent_breakout_frame(10.1), lookback=4)
+    assert result["state"] == "confirmed"
+
+
+def test_recent_breakout_that_retraces_to_level_becomes_retest_watch():
+    result = RADAR.assess_recent_breakout_window(_recent_breakout_frame(9.95), lookback=4)
+    assert result["state"] == "retest_watch"
