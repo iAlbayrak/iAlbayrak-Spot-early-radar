@@ -420,12 +420,13 @@ def main() -> int:
 
     sent = 0
     delivery_failed = False
-    # Rank actionable cards by stage, structural reward/risk and volume.
+    # Preserve stage priority under the three-card budget: confirmed, trigger/retest, early entry.
     def alert_priority(item):
         row = item[0]
+        stage_priority = {"CONFIRMED_ENTRY_SETUP": 3, "ENTRY_READY_SETUP": 2, "EARLY_ENTRY_SETUP": 1}.get(row.get("_alert_kind"), 0)
         reward_risk = float(row.get("_reward_risk_reference") or 0)
         volume_ratio = float(row.get("relative_volume_20h") or 0)
-        return reward_risk, volume_ratio
+        return stage_priority, reward_risk, volume_ratio
     alert_budget = max(0, int(rules.get("alert_budget_per_scan", 3)))
     ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:alert_budget]
     persisted_symbols = dict(previous)
