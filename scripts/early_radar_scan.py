@@ -939,13 +939,23 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # price structure, nearby trigger/retest, positive relative strength,
     # valid execution data and a structural reward/risk plan.
     tp1_for_entry = (tp_plan or {}).get("tp1_reference")
+    trend_4h_state = regime(fs["4h"])["state"]
+    trend_1d_state = regime(fs["1d"])["state"]
+    # With shorter listing history, EMA20 still gives a usable context check;
+    # unknown is not silently treated as bullish when price is below that EMA.
+    four_hour_context_ok = trend_4h_state in {"bullish", "mixed"} or (
+        trend_4h_state == "unknown" and ok(y.ema20) and float(y.close) > float(y.ema20)
+    )
+    daily_context_ok = trend_1d_state in {"bullish", "mixed"} or (
+        trend_1d_state == "unknown" and z is not None and ok(z.ema20) and float(z.close) > float(z.ema20)
+    )
     entry_ready_prebreakout = bool(
         not blocked
         and breakout_state in {"approaching", "retest_watch"}
         and preparation_ready
         # swing structure is one of the independent preparation evidence families
-        and regime(fs["4h"])["state"] in {"bullish", "mixed"}
-        and regime(fs["1d"])["state"] != "bearish"
+        and four_hour_context_ok
+        and daily_context_ok
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
         and ok(vr) and float(vr) >= 1.0
         and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
@@ -977,8 +987,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     )
     eligible = bool(confirmed_eligible or entry_ready_prebreakout or early_entry_ready or momentum_ignition)
     # Stage-based eligibility replaces the old raw-score threshold. A setup
-    # needs at least two independent accumulation clues, or a nearby trigger /
-    # confirmed breakout. Execution quality and structural invalidation remain.
+    # needs at least two independent preparation evidence families plus a
+    # nearby trigger/retest, or a valid confirmed breakout. Execution quality
+    # and structural invalidation remain mandatory.
     early_watch["preparation_evidence_count"] = preparation_evidence_count
     early_watch["early_watch_candidate"] = bool(
         (preparation_ready or breakout_state in {"approaching", "retest_watch"} or breakout_confirmed)
