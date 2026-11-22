@@ -869,6 +869,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         flags.append("market_structure_degrading")
         reasons.extend(structure_health["warnings"])
     elif structure_health["warning_count"]:
+        flags.append("market_structure_caution")
         reasons.extend(structure_health["warnings"])
     # Compression and breakout readiness already contribute to the primary
     # structure family. Keep this helper for persistent relative strength only
@@ -903,7 +904,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "btc_daily_bearish":5,"volume_without_price_progress":20,
       "limited_resistance_room":15,"underperforming_btc_4h":8,
       "daily_trend_unknown_short_history":5,"structural_stop_too_wide":25,"invalid_structural_risk":50,
-      "market_structure_broken":40,"market_structure_degrading":22}
+      "market_structure_broken":40,"market_structure_degrading":22,"market_structure_caution":8}
     risk_score=max(0,min(100,quality_risk+sum(flag_risk.get(flag,0) for flag in set(flags))))
     severe_quality=qclass in set(RULES.get("severe_quality_veto_classes",["high_execution_risk","needs_data_review"]))
     blocking_flags=set(RULES["blocking_flags"]) | {"market_structure_broken", "market_structure_degrading"}
