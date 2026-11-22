@@ -89,8 +89,9 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
             row.get("entry_ready_prebreakout")
             and row.get("breakout_state") in {"approaching", "retest_watch"}
         )
-        early_entry = bool(row.get("early_entry_ready") and row.get("alert_phase") == "EARLY_ENTRY_READY")
-        if not (confirmed or prebreakout or early_entry):
+        # Internal preparation/early-entry observations stay report-only until
+        # price reaches the actual trigger or retest zone.
+        if not (confirmed or prebreakout):
             continue
         # In synchronized BTC+ETH weakness, require coin-specific bullish divergence.
         if broad_risk_off and not (row.get("trend_4h") == "bullish" and row.get("trend_1d") in {"bullish", "mixed"}):
