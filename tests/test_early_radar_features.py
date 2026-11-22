@@ -326,48 +326,32 @@ def test_structural_tp_prices_are_saved_and_forward_hit_rates_are_measured():
     assert "max_high >= float(target_price)" in tracker
 
 
-def test_technical_pattern_engine_reports_fibonacci_sar_candles_and_head_shoulders():
+def test_technical_pattern_engine_reports_candles_and_head_shoulders_only():
     result = MODULE.technical_pattern_assessment(sample_frame(180))
-    assert "fibonacci_levels" in result
-    assert result["sar_state"] in {"bullish", "bearish", "unknown"}
     assert isinstance(result["candlestick_patterns"], list)
     assert result["head_shoulders_state"] in {"not_detected", "forming", "breakdown_confirmed", "unknown"}
     assert result["inverse_head_shoulders_state"] in {"not_detected", "forming", "breakout_confirmed", "unknown"}
-    assert 0 <= result["points"] <= 5
+    assert 0 <= result["points"] <= 3
+    assert not any("fibonacci" in key or "sar" in key or "libra" in key for key in result)
 
 
-def test_libra_bullish_breakout_uses_close_and_fibonacci_extensions():
-    n = 60
-    close = np.full(n, 98.5, dtype=float)
-    opn = close.copy()
-    high = np.full(n, 99.5, dtype=float)
-    low = np.full(n, 98.0, dtype=float)
-    # Three troughs: left shoulder, lower head, right shoulder.
-    low[10], low[20], low[30] = 95.0, 90.0, 95.2
-    high[15], high[25] = 100.0, 101.0
-    close[-2], opn[-2], high[-2], low[-2] = 99.0, 98.5, 99.5, 98.0
-    close[-1], opn[-1], high[-1], low[-1] = 102.0, 99.0, 103.0, 98.5
-    frame = pd.DataFrame({
-        "ts": np.arange(n) * 3_600_000, "open": opn, "high": high,
-        "low": low, "close": close, "volume": np.full(n, 1000.0)
-    })
-    result = MODULE.libra_pattern_assessment(frame, atr=1.0)
-    assert result["libra_state"] == "confirmed"
-    assert result["libra_direction"] == "bullish"
-    assert result["libra_tp1_break_candle_close"] == 102.0
-    assert result["libra_tp2_extension_1272"] > result["libra_neckline"]
-    assert result["libra_tp3_extension_1618"] > result["libra_tp2_extension_1272"]
-    assert result["libra_stop"] < result["libra_head"]
-    assert result["libra_entry_786"] > result["libra_head"]
-
-
-def test_libra_report_fields_are_exposed_in_scanner_and_card():
+def test_fibonacci_sar_and_libra_heuristics_are_removed_from_live_scanner():
     scanner = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     notifier = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert "libra_pattern_assessment(h, atr)" in scanner
-    assert '"libra_tp2_extension_1272"' in scanner
-    assert "LIBRA" in notifier
-    assert "libra_tp3_extension_1618" in notifier
+    assert not hasattr(MODULE, "libra_pattern_assessment")
+    assert "libra_pattern_assessment(h, atr)" not in scanner
+    assert "fibonacci_near" not in scanner
+    assert "parabolic_sar" not in scanner
+    assert "LIBRA:" not in notifier
+
+
+def test_higher_timeframe_context_adds_monthly_support_without_extra_data_source():
+    daily = sample_frame(400)
+    daily["ts"] = np.arange(400) * 86_400_000
+    result = MODULE.higher_timeframe_context(daily)
+    assert result["weekly_state"] in {"unknown", "bullish", "bearish", "mixed"}
+    assert result["monthly_state"] in {"unknown", "bullish", "bearish", "mixed"}
+    assert result["monthly_bars"] > 0
 
 
 def test_phase_machine_checks_already_moving_before_accumulation():
@@ -401,8 +385,8 @@ def test_score_model_audit_separates_direct_score_inputs_from_reported_pattern_e
     assert '"price_volume_and_early_flow"' in source
     assert '"market_context"' in source
     assert '"risk_and_data_quality"' in source
-    # Price structure evidence is intentionally promoted into the live ranking,
-    # while Fibonacci/SAR remain descriptive context.
+    # Price structure evidence is the live ranking basis; removed indicator heuristics
+    # must not be part of the active scanner.
     assert 'entry+early_setup_points,regime_score' in source
     assert 'early_setup_points = 0' not in source
     assert 'successive higher lows: bullish market structure' in source
@@ -695,3 +679,50 @@ def test_telegram_keeps_early_watch_report_only():
     assert "send_early_watch_card" not in source
     assert "TELEGRAM_EARLY_WATCH_SENT" not in source
     assert "TELEGRAM_RESEARCH_EARLY_WATCH_NOT_SENT" in source
+
+
+
+def test_structural_stop_uses_nearest_confirmed_swing_not_old_48h_wick():
+    lows = [100, 99, 98, 97, 96, 90, 96, 98, 99, 100, 101, 102,
+            106, 108, 105, 109, 111, 112, 113, 114, 115, 116, 117, 118]
+    frame = pd.DataFrame({"low": lows, "high": [v + 2 for v in lows], "close": [v + 1 for v in lows]})
+    result = MODULE.structural_support_reference(frame, price=115, atr=2, lookback=48)
+    assert result == 105.0
+
+
+def test_structural_stop_falls_back_to_nearby_24h_base_when_no_pivot():
+    lows = list(np.linspace(100, 110, 24))
+    frame = pd.DataFrame({"low": lows, "high": [v + 1 for v in lows], "close": [v + .5 for v in lows]})
+    assert MODULE.structural_support_reference(frame, price=111, atr=1, lookback=48) is None
+    result, used_fallback = MODULE.select_structural_support(
+        frame, price=111, atr=1, support_48h=99.0
+    )
+    assert result == min(lows)
+    assert used_fallback is True
+
+
+def test_structural_stop_rejects_support_far_below_current_price():
+    lows = [50.0] * 24
+    frame = pd.DataFrame({"low": lows, "high": [51.0] * 24, "close": [50.5] * 24})
+    assert MODULE.structural_support_reference(frame, price=100, atr=2, lookback=48) is None
+
+
+
+def test_support_selector_does_not_fall_back_to_distant_48h_wick():
+    lows = [50.0] * 24
+    frame = pd.DataFrame({"low": lows, "high": [51.0] * 24, "close": [50.5] * 24})
+    support, used_fallback = MODULE.select_structural_support(
+        frame, price=100, atr=2, support_48h=50.0
+    )
+    assert support is None
+    assert used_fallback is True
+
+
+def test_support_selector_allows_48h_fallback_only_when_nearby():
+    lows = [100.0] * 24
+    frame = pd.DataFrame({"low": lows, "high": [101.0] * 24, "close": [100.5] * 24})
+    support, used_fallback = MODULE.select_structural_support(
+        frame, price=108, atr=1, support_48h=100.0
+    )
+    assert support == 100.0
+    assert used_fallback is True
