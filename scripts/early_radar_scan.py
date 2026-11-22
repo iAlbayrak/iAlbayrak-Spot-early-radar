@@ -888,14 +888,22 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     distance_high30 = (high30 / price - 1) * 100 if high30 is not None and high30 >= price else 0.0
     distance_high90 = (high90 / price - 1) * 100 if high90 is not None and high90 >= price else 0.0
 
+    swing_lows_any_tf = bool(
+        rising_lows["rising_lows"] or rising_lows_4h["rising_lows"] or rising_lows_1d["rising_lows"]
+    )
+    swing_highs_any_tf = bool(
+        rising_highs["rising_highs"] or rising_highs_4h["rising_highs"] or rising_highs_1d["rising_highs"]
+    )
+    swing_structure_any_tf = swing_lows_any_tf or swing_highs_any_tf
+    relative_strength_positive = bool(ok(rel.get("4h")) and float(rel.get("4h")) > 0)
     early_watch = early_watch_assessment(
-        compression=compression, obv_watch=obv_accumulation_watch,
-        rising_lows=rising_lows["rising_lows"],
+        compression=compression or long_consolidation, obv_watch=obv_accumulation_watch,
+        rising_lows=swing_lows_any_tf,
         relative_4h=rel.get("4h"), relative_30d=rel.get("30d"),
         relative_60d=rel.get("60d"), relative_90d=rel.get("90d"),
         volume_ratio=vr, return_1h=ret1, return_4h=ret4, rsi=rsi,
         close=price, ema20=float(x.ema20) if ok(x.ema20) else None,
-        rising_highs=rising_highs["rising_highs"]
+        rising_highs=swing_highs_any_tf
     )
     overhead_rooms = [
         float(level["distance_pct"])
@@ -905,12 +913,14 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     nearest_overhead_room = min(overhead_rooms) if overhead_rooms else None
     # Three explicit stages: preparation, breakout confirmation, and trade evaluation.
     # A setup is never promoted to trade-candidate solely by an early-watch score.
+    # Count independent evidence families, not correlated variants of the
+    # same clue: 20h/72h contraction is one family; HH/HL across timeframes
+    # is one family; OBV flow and 4h relative strength are separate families.
     preparation_evidence_count = sum((
-        bool(compression),
-        bool(long_consolidation),
-        bool(rising_lows["rising_lows"] or rising_lows_4h["rising_lows"]),
-        bool(rising_highs["rising_highs"] or rising_highs_4h["rising_highs"]),
+        bool(compression or long_consolidation),
+        bool(swing_structure_any_tf),
         bool(obv_accumulation_watch),
+        bool(relative_strength_positive),
     ))
     preparation_ready = bool(
         preparation_evidence_count >= 2
@@ -933,7 +943,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         not blocked
         and breakout_state in {"approaching", "retest_watch"}
         and preparation_ready
-        and (bool(rising_lows["rising_lows"]) or bool(rising_highs["rising_highs"]) or bool(rising_lows_4h["rising_lows"]) or bool(rising_highs_4h["rising_highs"]))
+        # swing structure is one of the independent preparation evidence families
         and regime(fs["4h"])["state"] in {"bullish", "mixed"}
         and regime(fs["1d"])["state"] != "bearish"
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
@@ -952,7 +962,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         not blocked
         and preparation_ready
         and breakout_state == "not_ready"
-        and (bool(rising_lows["rising_lows"]) or bool(rising_highs["rising_highs"]) or bool(rising_lows_4h["rising_lows"]) or bool(rising_highs_4h["rising_highs"]))
+        # swing structure is one of the independent preparation evidence families
         and regime(fs["4h"])["state"] in {"bullish", "mixed"}
         and regime(fs["1d"])["state"] != "bearish"
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
@@ -1233,7 +1243,12 @@ def main():
         "volume_change": lambda r: min(float(r.get("volume_anomaly_ratio_vs_prior_20h") or 0), 5.0),
         "breakout_readiness": lambda r: int(r.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}),
         "distance_to_high": lambda r: -min(float(r.get("distance_to_30d_high_pct") or 100), float(r.get("distance_to_90d_high_pct") or 100)),
-        "market_structure": lambda r: (2 * int(bool(r.get("rising_lows"))) + 2 * int(bool(r.get("rising_highs"))) + int(r.get("trend_4h") == "bullish") + int(r.get("trend_1d") == "bullish")),
+        "market_structure": lambda r: (
+            3 * int(bool(r.get("rising_lows_4h"))) + 3 * int(bool(r.get("rising_highs_4h")))
+            + 2 * int(bool(r.get("rising_lows_1d"))) + 2 * int(bool(r.get("rising_highs_1d")))
+            + int(bool(r.get("rising_lows"))) + int(bool(r.get("rising_highs")))
+            + 2 * int(r.get("trend_4h") == "bullish") + 2 * int(r.get("trend_1d") == "bullish")
+        ),
         "weekly_context": lambda r: int(r.get("trend_1w") == "bullish") - int(r.get("trend_1w") == "bearish"),
     }
     for name, feature in rank_features.items():
