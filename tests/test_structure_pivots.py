@@ -32,3 +32,17 @@ def test_equal_and_flat_levels_do_not_create_fake_swing_sequence():
     flat = [10.0] * 40
     assert RADAR.rising_lows_assessment(flat)["rising_lows"] is False
     assert RADAR.rising_highs_assessment(flat)["rising_highs"] is False
+
+
+def test_latest_lower_low_breaks_an_otherwise_rising_pivot_sequence():
+    lows = [10, 11, 12, 9.0, 11, 12, 13, 9.5, 12, 13, 14, 10.0, 13, 14, 15, 9.8]
+    result = RADAR.rising_lows_assessment(lows)
+    assert result["low_pivot_count"] >= 4
+    assert result["rising_lows"] is False
+
+
+def test_latest_lower_high_breaks_an_otherwise_rising_pivot_sequence():
+    highs = [11, 10, 9, 12, 10, 9, 8, 13, 10, 9, 8, 14, 10, 9, 8, 13.8]
+    result = RADAR.rising_highs_assessment(highs)
+    assert result["high_pivot_count"] >= 4
+    assert result["rising_highs"] is False
