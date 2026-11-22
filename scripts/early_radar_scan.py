@@ -510,12 +510,10 @@ def regime(d):
 
 
 def higher_timeframe_context(daily):
-    """Use closed daily candles to derive only optional weekly context.
+    """Derive optional weekly and monthly context from already-fetched closed daily candles.
 
-    The live decision hierarchy is 1h trigger, 4h structure and daily trend.
-    Weekly context is retained only when enough history exists; monthly/quarterly/
-    yearly resampling is intentionally excluded from live scoring to avoid sparse,
-    noisy context on newer spot assets.
+    The live decision hierarchy is 4h structure, daily trend and 1h entry timing.
+    Weekly/monthly states are supporting context only and never hard vetoes.
     """
     out = {"weekly_state": "unknown", "daily_history_days": int(len(daily) if daily is not None else 0),
            "weekly_bars": 0, "weekly_return_pct": None,
@@ -665,6 +663,15 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     highs_for_structure = list(fs["1h"].high.tail(int(RULES.get("rising_lows_lookback_1h", 72))).astype(float))
     rising_lows = rising_lows_assessment(lows_for_structure)
     rising_highs = rising_highs_assessment(highs_for_structure)
+    # Higher-timeframe swing structure is a primary input; 1h remains the entry-timing layer.
+    lows_4h = list(fs["4h"].low.tail(18).astype(float))
+    highs_4h = list(fs["4h"].high.tail(18).astype(float))
+    rising_lows_4h = rising_lows_assessment(lows_4h)
+    rising_highs_4h = rising_highs_assessment(highs_4h)
+    if rising_lows_4h["rising_lows"]:
+        structure += 5; reasons.append("4h successive higher lows: primary bullish structure")
+    if rising_highs_4h["rising_highs"]:
+        structure += 4; reasons.append("4h successive higher highs: primary bullish structure")
     if rising_lows["rising_lows"]:
         structure += 8; reasons.append("successive higher lows: bullish market structure")
     if rising_highs["rising_highs"]:
@@ -843,8 +850,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     preparation_evidence_count = sum((
         bool(compression),
         bool(long_consolidation),
-        bool(rising_lows["rising_lows"]),
-        bool(rising_highs["rising_highs"]),
+        bool(rising_lows["rising_lows"] or rising_lows_4h["rising_lows"]),
+        bool(rising_highs["rising_highs"] or rising_highs_4h["rising_highs"]),
         bool(obv_accumulation_watch),
     ))
     preparation_ready = bool(
@@ -868,7 +875,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         not blocked
         and breakout_state in {"approaching", "retest_watch"}
         and preparation_ready
-        and (bool(rising_lows["rising_lows"]) or bool(rising_highs["rising_highs"]))
+        and (bool(rising_lows["rising_lows"]) or bool(rising_highs["rising_highs"]) or bool(rising_lows_4h["rising_lows"]) or bool(rising_highs_4h["rising_highs"]))
         and regime(fs["4h"])["state"] in {"bullish", "mixed"}
         and regime(fs["1d"])["state"] != "bearish"
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
@@ -887,7 +894,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         not blocked
         and preparation_ready
         and breakout_state not in {"confirmed", "confirmed_extended", "approaching", "retest_watch"}
-        and (bool(rising_lows["rising_lows"]) or bool(rising_highs["rising_highs"]))
+        and (bool(rising_lows["rising_lows"]) or bool(rising_highs["rising_highs"]) or bool(rising_lows_4h["rising_lows"]) or bool(rising_highs_4h["rising_highs"]))
         and regime(fs["4h"])["state"] in {"bullish", "mixed"}
         and regime(fs["1d"])["state"] != "bearish"
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
@@ -936,7 +943,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,
-      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
+      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"confirmation":confirmation,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
