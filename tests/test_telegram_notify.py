@@ -65,13 +65,22 @@ def test_early_watch_stays_in_research_only_and_never_sends_telegram():
     assert NOTIFIER.build_alert_rows(report, {}) == {}
 
 
-def test_qualified_prebreakout_base_is_sent_as_actionable_early_entry():
+def test_preparation_only_state_is_not_sent_before_trigger_zone():
     row = early_watch(
         "EARLY/USDT", early_entry_ready=True, alert_phase="EARLY_ENTRY_READY",
-        breakout_state="not_ready",
+        breakout_state="not_ready", entry_ready_prebreakout=False,
     )
     selected = NOTIFIER.build_alert_rows({"candidates": [row], "all_results": []}, {})
-    assert selected["EARLY/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
+    assert selected == {}
+
+
+def test_qualified_trigger_or_retest_setup_gets_one_unified_entry_plan():
+    row = early_watch(
+        "TRIGGER/USDT", entry_ready_prebreakout=True,
+        alert_phase="TRIGGER_NEAR", breakout_state="approaching",
+    )
+    selected = NOTIFIER.build_alert_rows({"candidates": [row], "all_results": []}, {})
+    assert selected["TRIGGER/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
 
 
 def test_early_entry_card_uses_entry_language_not_watch_language():
