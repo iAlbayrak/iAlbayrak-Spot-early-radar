@@ -684,7 +684,13 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     prior_h=h.iloc[:-1]
     support_48h=float(prior_h.low.tail(48).min()) if len(prior_h) else float(h.low.min())
     structural_support=structural_support_reference(prior_h, price, max(atr, float(y.atr) if ok(y.atr) and y.atr>0 else atr))
-    support=structural_support if structural_support is not None else support_48h
+    support_fallback_used = structural_support is None
+    support_48h_distance_pct = (price / support_48h - 1.0) * 100.0 if support_48h > 0 else float("inf")
+    # Never fall back to a distant 48h wick: if no nearby confirmed structure
+    # exists, mark invalidation unavailable and keep the setup non-actionable.
+    support = structural_support if structural_support is not None else (
+        support_48h if 0 < support_48h_distance_pct <= 12.0 else 0.0
+    )
     resistance=float(prior_h.high.tail(48).max()) if len(prior_h) else float(h.high.max())
     resistance_4h=float(f.high.tail(30).max()) if len(f) else None
     resistance_1d=float(day.high.tail(30).max()) if len(day)>=20 else None
@@ -1054,7 +1060,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "obv_flow_ratio_20h":obv_metrics["obv_flow_ratio"],"obv_price_return_20h_pct":obv_metrics["obv_price_return_pct"],"obv_accumulation_watch":obv_accumulation_watch,
       "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,"tradability_label":("NOT_ACTIONABLE_SPREAD" if spread is not None and spread>1.0 else "NOT_ACTIONABLE_STOP" if risk_pct is not None and risk_pct>12 else "QUALITY_UNKNOWN" if qclass in {"unknown","needs_data_review"} else "RESEARCH_LIQUIDITY_OK" if qclass=="liquidity_ok_for_research" else "CAUTION"),
       "support_48h_context":round(support_48h,12),
-      "structural_support_reference":round(support,12),
+      "structural_support_reference":round(support,12) if support > 0 else None,
+      "support_fallback_used":support_fallback_used,
+      "support_48h_distance_pct":round(support_48h_distance_pct,2) if ok(support_48h_distance_pct) else None,
       "stop_model":"nearest confirmed 1h swing low (fallback: nearby 24h base low; last resort: 48h low) minus 0.25x max(1h,4h) ATR; R targets use this exact distance",
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
       "higher_timeframe_context":higher,"trend_1w":higher["weekly_state"],
