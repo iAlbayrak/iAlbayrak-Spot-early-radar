@@ -253,7 +253,10 @@ def _swing_sequence_assessment(values, kind, min_rises=2, tolerance_pct=0.35):
     """Compare the latest confirmed swing pivots, not arbitrary time-block extremes."""
     values = [float(v) for v in (values or []) if ok(v) and float(v) > 0]
     pivots = _confirmed_swing_points(values, kind)
-    recent = pivots[-4:]
+    # A true higher-low / higher-high sequence must be monotonic across the
+    # latest three confirmed pivots. Do not let an older rise outweigh a fresh
+    # lower low / lower high in a four-pivot zig-zag.
+    recent = pivots[-(min_rises + 1):]
     key = "rising_lows" if kind == "low" else "rising_highs"
     count_key = key + "_count"
     strength_key = key + "_strength_pct"
@@ -264,7 +267,8 @@ def _swing_sequence_assessment(values, kind, min_rises=2, tolerance_pct=0.35):
     rises = sum(levels[i] > levels[i-1] * (1 + tolerance_pct / 100)
                 for i in range(1, len(levels)))
     strength = (levels[-1] / levels[0] - 1) * 100 if levels[0] else None
-    return {key: bool(rises >= min_rises and strength is not None and strength > 0),
+    sequence_valid = rises == min_rises
+    return {key: bool(sequence_valid and strength is not None and strength > 0),
             count_key: rises,
             strength_key: round(strength, 3) if strength is not None else None,
             f"{kind}_pivot_count": len(pivots)}
