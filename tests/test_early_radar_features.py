@@ -709,8 +709,12 @@ def test_structural_stop_uses_nearest_confirmed_swing_not_old_48h_wick():
 def test_structural_stop_falls_back_to_nearby_24h_base_when_no_pivot():
     lows = list(np.linspace(100, 110, 24))
     frame = pd.DataFrame({"low": lows, "high": [v + 1 for v in lows], "close": [v + .5 for v in lows]})
-    result = MODULE.structural_support_reference(frame, price=111, atr=1, lookback=48)
+    assert MODULE.structural_support_reference(frame, price=111, atr=1, lookback=48) is None
+    result, used_fallback = MODULE.select_structural_support(
+        frame, price=111, atr=1, support_48h=99.0
+    )
     assert result == min(lows)
+    assert used_fallback is True
 
 
 def test_structural_stop_rejects_support_far_below_current_price():
