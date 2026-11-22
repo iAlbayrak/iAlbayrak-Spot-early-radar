@@ -717,3 +717,24 @@ def test_structural_stop_rejects_support_far_below_current_price():
     lows = [50.0] * 24
     frame = pd.DataFrame({"low": lows, "high": [51.0] * 24, "close": [50.5] * 24})
     assert MODULE.structural_support_reference(frame, price=100, atr=2, lookback=48) is None
+
+
+
+def test_support_selector_does_not_fall_back_to_distant_48h_wick():
+    lows = [50.0] * 24
+    frame = pd.DataFrame({"low": lows, "high": [51.0] * 24, "close": [50.5] * 24})
+    support, used_fallback = MODULE.select_structural_support(
+        frame, price=100, atr=2, support_48h=50.0
+    )
+    assert support is None
+    assert used_fallback is True
+
+
+def test_support_selector_allows_48h_fallback_only_when_nearby():
+    lows = [100.0] * 24
+    frame = pd.DataFrame({"low": lows, "high": [101.0] * 24, "close": [100.5] * 24})
+    support, used_fallback = MODULE.select_structural_support(
+        frame, price=108, atr=1, support_48h=100.0
+    )
+    assert support == 100.0
+    assert used_fallback is True
