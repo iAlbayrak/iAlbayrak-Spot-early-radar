@@ -226,8 +226,10 @@ def assess_recent_breakout_window(frame, lookback=4):
     return {"state": "not_ready", "age_bars": None, "resistance": None, "reasons": []}
 
 
-def _confirmed_swing_points(values, kind, left=2, right=2, min_prominence_pct=0.6):
+def _confirmed_swing_points(values, kind, left=2, right=2, min_prominence_pct=None):
     """Find closed-window local pivots with a minimum move away from the pivot."""
+    if min_prominence_pct is None:
+        min_prominence_pct = float(RULES.get("swing_pivot_min_prominence_pct", 0.6))
     points = []
     for i in range(left, len(values) - right):
         value = float(values[i])
