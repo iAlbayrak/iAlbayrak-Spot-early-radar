@@ -73,7 +73,8 @@ def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
     info = universe.get(symbol)
     if info:
         rank, qclass, vol = info
-        print(f"Universe: volume rank {rank}, quality={qclass}, quoteVolume={vol}; scanned={rank <= int(S.RULES['max_symbols'])}")
+        print(f"Universe snapshot: volume rank {rank}, quality={qclass}, quoteVolume={vol}")
+        print("Historical scan membership is not stored; current volume rank cannot prove whether this symbol was scanned then.")
     else:
         qclass = "unknown"
         print("Universe: not found in current quality CSV (may be new/listing/filtered)")
@@ -105,8 +106,11 @@ def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
             "pct_from_trough": round(100*(price/p0-1), 2),
             "main_score": r.get("score"), "early_score": r.get("early_watch_score"),
             "breakout_state": r.get("breakout_state"), "target20_room": r.get("target_20_potential_eligible"),
+            "trend_4h": r.get("trend_4h"), "trend_1d": r.get("trend_1d"),
+            "rising_lows_4h": r.get("rising_lows_4h"), "rising_highs_4h": r.get("rising_highs_4h"),
             "stop_pct": r.get("structural_risk_pct"), "risk_flags": r.get("risk_flags"),
             "status": r.get("status"), "early_watch": r.get("early_watch_candidate"),
+            "early_entry_ready": r.get("early_entry_ready"),
             "telegram_candidate": bool(N.build_alert_rows({"candidates": [r] if r.get("status") == "watch_candidate" else []})),
             "alert_phase": r.get("alert_phase"),
         })
@@ -118,8 +122,8 @@ def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
         if subset.empty:
             continue
         print(f"{label}: points={len(subset)}, early-watch={subset.early_watch.fillna(False).mean():.0%}, TP20-room={subset.target20_room.fillna(False).mean():.0%}, main candidates={(subset.status == 'watch_candidate').mean():.0%}")
-    for col, label in (("early_watch", "first internal early watch"), ("status", "first structural candidate"), ("telegram_candidate", "first Telegram-eligible setup")):
-        hits = df[df[col].fillna(False)] if col in {"early_watch", "telegram_candidate"} else df[df[col] == "watch_candidate"]
+    for col, label in (("early_watch", "first internal early watch"), ("early_entry_ready", "first actionable early entry"), ("status", "first structural candidate"), ("telegram_candidate", "first Telegram-eligible setup")):
+        hits = df[df[col].fillna(False)] if col in {"early_watch", "early_entry_ready", "telegram_candidate"} else df[df[col] == "watch_candidate"]
         if hits.empty:
             print(label + ": NEVER")
         else:
