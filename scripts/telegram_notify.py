@@ -155,11 +155,11 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     rounded((28, 225, 525, 340), fill=PANEL2)
     rounded((555, 225, W-28, 340), fill=PANEL2)
     text(52, 244, "BTC", 23, MUTED, True)
-    text(52, 282, "1S", 20, MUTED); text(130, 277, trend_label(regimes, "BTC/USDT", "1h"), 25, GREEN if trend_label(regimes, "BTC/USDT", "1h") == "YUKARI" else RED if trend_label(regimes, "BTC/USDT", "1h") == "AŞAĞI" else WHITE, True)
-    text(52, 312, "4S", 20, MUTED); text(130, 307, trend_label(regimes, "BTC/USDT", "4h"), 25, GREEN if trend_label(regimes, "BTC/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "BTC/USDT", "4h") == "AŞAĞI" else WHITE, True)
+    text(52, 282, "4S", 20, MUTED); text(130, 277, trend_label(regimes, "BTC/USDT", "4h"), 25, GREEN if trend_label(regimes, "BTC/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "BTC/USDT", "4h") == "AŞAĞI" else WHITE, True)
+    text(52, 312, "1G", 20, MUTED); text(130, 307, trend_label(regimes, "BTC/USDT", "1d"), 25, GREEN if trend_label(regimes, "BTC/USDT", "1d") == "YUKARI" else RED if trend_label(regimes, "BTC/USDT", "1d") == "AŞAĞI" else WHITE, True)
     text(580, 244, "ETH", 23, MUTED, True)
-    text(580, 282, "1S", 20, MUTED); text(658, 277, trend_label(regimes, "ETH/USDT", "1h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "1h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "1h") == "AŞAĞI" else WHITE, True)
-    text(580, 312, "4S", 20, MUTED); text(658, 307, trend_label(regimes, "ETH/USDT", "4h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "4h") == "AŞAĞI" else WHITE, True)
+    text(580, 282, "4S", 20, MUTED); text(658, 277, trend_label(regimes, "ETH/USDT", "4h"), 25, GREEN if trend_label(regimes, "ETH/USDT", "4h") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "4h") == "AŞAĞI" else WHITE, True)
+    text(580, 312, "1G", 20, MUTED); text(658, 307, trend_label(regimes, "ETH/USDT", "1d"), 25, GREEN if trend_label(regimes, "ETH/USDT", "1d") == "YUKARI" else RED if trend_label(regimes, "ETH/USDT", "1d") == "AŞAĞI" else WHITE, True)
 
     section(365, "SİNYAL AŞAMASI / TEYİT")
     rounded((28, 408, W-28, 580))
@@ -377,6 +377,7 @@ def main() -> int:
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     alert_rows = build_alert_rows(report, rules)
     confirmed_count = sum(row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" for row in alert_rows.values())
+    early_entry_count = sum(row.get("_alert_kind") == "EARLY_ENTRY_SETUP" for row in alert_rows.values())
     early_watch_count = sum(bool(row.get("early_watch_candidate")) for row in report.get("all_results", []))
     for symbol, row in alert_rows.items():
         old = previous.get(symbol, {})
@@ -469,6 +470,7 @@ def main() -> int:
     print(f"TELEGRAM_ALERTS_SENT={sent}")
     print(f"TELEGRAM_ACTIONABLE_CANDIDATES={len(alert_rows)}")
     print(f"TELEGRAM_CONFIRMED_CANDIDATES={confirmed_count}")
+    print(f"TELEGRAM_EARLY_ENTRY_CANDIDATES={early_entry_count}")
     print(f"RESEARCH_EARLY_WATCH_CANDIDATES_NOT_SENT={early_watch_count}")
 
     if delivery_failed:
