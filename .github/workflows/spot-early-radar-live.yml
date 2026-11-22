@@ -161,6 +161,7 @@ jobs:
             reports/early_radar_watchlist.csv
             reports/early_radar_early_watchlist.csv
             reports/early_radar_top10_potential.csv
+            reports/early_radar_mover_audit.csv
             config/telegram_alert_outcomes.json
           if-no-files-found: warn
           retention-days: 14
