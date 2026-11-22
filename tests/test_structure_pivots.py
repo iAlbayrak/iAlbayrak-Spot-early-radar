@@ -84,3 +84,40 @@ def test_recent_breakout_still_near_resistance_remains_confirmed():
 def test_recent_breakout_that_retraces_to_level_becomes_retest_watch():
     result = RADAR.assess_recent_breakout_window(_recent_breakout_frame(9.95), lookback=4)
     assert result["state"] == "retest_watch"
+
+
+
+def test_structure_health_marks_confirmed_lower_4h_swing_low_as_broken():
+    import pandas as pd
+
+    lows = [12, 11, 10, 11, 12, 11, 9.8, 11, 12, 11, 9.5, 11, 12, 10]
+    frame = pd.DataFrame({
+        "low": lows,
+        "high": [v + 1.0 for v in lows],
+        "close": [v + 0.5 for v in lows],
+        "vr": [1.0] * len(lows),
+        "upperwick": [0.2] * len(lows),
+    })
+    result = RADAR.assess_structure_health(frame, 1.0, 1.0)
+    assert result["state"] == "broken"
+    assert result["hard_break"] is True
+    assert "4h_confirmed_lower_swing_low" in result["warnings"]
+
+
+def test_structure_health_needs_multiple_independent_warnings_to_degrade():
+    import pandas as pd
+
+    lows = [9.5] * 16
+    frame = pd.DataFrame({
+        "low": lows,
+        "high": [10.5] * 16,
+        "close": [10.0] * 16,
+        "vr": [1.0] * 12 + [2.0] * 4,
+        "upperwick": [0.2] * 16,
+    })
+    single = RADAR.assess_structure_health(frame, 0.5, 0.2)
+    assert single["state"] == "caution"
+    assert single["degrading"] is False
+    multiple = RADAR.assess_structure_health(frame, -2.0, -1.5)
+    assert multiple["state"] == "degrading"
+    assert multiple["degrading"] is True
