@@ -52,7 +52,7 @@ jobs:
               print("run_scan=true")
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
                   f.write("run_scan=true\n")
-              f.write(f"scan_slot={int(datetime.now(timezone.utc).timestamp() // (3 * 60 * 60))}\n")
+                  f.write(f"scan_slot={int(datetime.now(timezone.utc).timestamp() // (3 * 60 * 60))}\n")
               raise SystemExit(0)
 
           now = datetime.now(timezone.utc)
