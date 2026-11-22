@@ -700,10 +700,10 @@ def test_telegram_keeps_early_watch_report_only():
 
 def test_structural_stop_uses_nearest_confirmed_swing_not_old_48h_wick():
     lows = [100, 99, 98, 97, 96, 90, 96, 98, 99, 100, 101, 102,
-            103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114]
+            106, 108, 105, 109, 111, 112, 113, 114, 115, 116, 117, 118]
     frame = pd.DataFrame({"low": lows, "high": [v + 2 for v in lows], "close": [v + 1 for v in lows]})
     result = MODULE.structural_support_reference(frame, price=115, atr=2, lookback=48)
-    assert result == 103.0
+    assert result == 105.0
 
 
 def test_structural_stop_falls_back_to_nearby_24h_base_when_no_pivot():
