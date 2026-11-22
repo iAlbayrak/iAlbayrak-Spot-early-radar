@@ -306,6 +306,65 @@ def rising_highs_assessment(highs, min_rises=2, tolerance_pct=0.35):
     return _swing_sequence_assessment(highs, "high", min_rises, tolerance_pct)
 
 
+
+
+def assess_structure_health(frame_4h, relative_4h=None, relative_1d=None):
+    """Detect confirmed 4h structure damage and persistent deterioration."""
+    result = {"state": "healthy", "hard_break": False, "degrading": False,
+              "warnings": [], "warning_count": 0, "latest_confirmed_swing_low": None}
+    if frame_4h is None or len(frame_4h) < 12:
+        result["state"] = "unknown"
+        result["warnings"].append("insufficient_4h_structure_history")
+        return result
+    d = frame_4h.tail(36).reset_index(drop=True).copy()
+    lows = [float(v) for v in d["low"].tolist() if ok(v) and float(v) > 0]
+    pivots = _confirmed_swing_points(lows, "low")
+    if pivots:
+        latest_low = pivots[-1][1]
+        result["latest_confirmed_swing_low"] = round(float(latest_low), 10)
+        if len(pivots) >= 2 and latest_low < pivots[-2][1] * 0.9965:
+            result["hard_break"] = True
+            result["warnings"].append("4h_confirmed_lower_swing_low")
+        if float(d.iloc[-1]["close"]) < latest_low * 0.997:
+            result["hard_break"] = True
+            result["warnings"].append("4h_close_below_confirmed_swing_low")
+    if len(d) >= 5 and "vr" in d.columns:
+        recent = d.tail(4)
+        stalled = 0
+        for i in range(1, len(recent)):
+            row, prev = recent.iloc[i], recent.iloc[i - 1]
+            change = (float(row["close"]) / float(prev["close"]) - 1.0) * 100 if float(prev["close"]) > 0 else 0
+            if ok(row.get("vr")) and float(row["vr"]) >= 1.5 and change <= 0.25:
+                stalled += 1
+        if stalled >= 2:
+            result["warnings"].append("persistent_4h_volume_without_price_progress")
+    if len(d) >= 8:
+        prior = d.iloc[-13:-1] if len(d) >= 13 else d.iloc[:-1]
+        ceiling = float(prior["high"].max()) if len(prior) else 0
+        if ceiling > 0:
+            taps = 0
+            for _, row in d.tail(5).iterrows():
+                touched = float(row["high"]) >= ceiling * 0.99
+                rejected = float(row["close"]) <= ceiling * 0.997
+                wick = float(row.get("upperwick", 0) or 0)
+                if touched and rejected and wick >= 1.2:
+                    taps += 1
+            if taps >= 3:
+                result["warnings"].append("repeated_4h_resistance_rejection")
+    if (ok(relative_4h) and float(relative_4h) <= -1.5
+            and ok(relative_1d) and float(relative_1d) <= -1.0):
+        result["warnings"].append("4h_and_daily_relative_strength_underperformance")
+    result["warning_count"] = len(result["warnings"])
+    result["degrading"] = result["warning_count"] >= 2 and not result["hard_break"]
+    if result["hard_break"]:
+        result["state"] = "broken"
+    elif result["degrading"]:
+        result["state"] = "degrading"
+    elif result["warning_count"]:
+        result["state"] = "caution"
+    return result
+
+
 def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d, relative_60d, relative_90d, volume_ratio, return_1h, return_4h, rsi, close, ema20, rising_lows=False, rising_highs=False):
     """Rank quiet pre-move clues separately from confirmed/eligible setups."""
     score = 0
@@ -802,6 +861,15 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         coin_value=float(day.iloc[-1][coin_col]) if len(day) and ok(day.iloc[-1].get(coin_col)) else None
         btc_value=regimes.get("BTC/USDT",{}).get("1d",{}).get(f"return_{label}_pct")
         rel[label]=round(coin_value-float(btc_value),3) if ok(coin_value) and ok(btc_value) else None
+    structure_health = assess_structure_health(f, rel.get("4h"), rel.get("1d"))
+    if structure_health["hard_break"]:
+        flags.append("market_structure_broken")
+        reasons.extend(structure_health["warnings"])
+    elif structure_health["degrading"]:
+        flags.append("market_structure_degrading")
+        reasons.extend(structure_health["warnings"])
+    elif structure_health["warning_count"]:
+        reasons.extend(structure_health["warnings"])
     # Compression and breakout readiness already contribute to the primary
     # structure family. Keep this helper for persistent relative strength only
     # so the same evidence is not counted twice.
@@ -834,10 +902,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "extended_move":18,"upper_wick_supply_risk":8,"btc_4h_bearish":8,
       "btc_daily_bearish":5,"volume_without_price_progress":20,
       "limited_resistance_room":15,"underperforming_btc_4h":8,
-      "daily_trend_unknown_short_history":5,"structural_stop_too_wide":25,"invalid_structural_risk":50}
+      "daily_trend_unknown_short_history":5,"structural_stop_too_wide":25,"invalid_structural_risk":50,
+      "market_structure_broken":40,"market_structure_degrading":22}
     risk_score=max(0,min(100,quality_risk+sum(flag_risk.get(flag,0) for flag in set(flags))))
     severe_quality=qclass in set(RULES.get("severe_quality_veto_classes",["high_execution_risk","needs_data_review"]))
-    blocking_flags=set(RULES["blocking_flags"])
+    blocking_flags=set(RULES["blocking_flags"]) | {"market_structure_broken", "market_structure_degrading"}
     # Nearby resistance is expected in an imminent-breakout/retest setup; it is not
     # an automatic veto when the breakout classifier explicitly identifies that setup.
     if breakout_state in {"approaching","confirmed","confirmed_extended","retest_watch"}:
@@ -1022,7 +1091,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
-      "take_profit_plan":tp_plan,
+      "take_profit_plan":tp_plan,"structure_health":structure_health,
       "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"confirmation":confirmation,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
