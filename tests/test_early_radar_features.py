@@ -347,6 +347,7 @@ def test_fibonacci_sar_and_libra_heuristics_are_removed_from_live_scanner():
 
 def test_higher_timeframe_context_adds_monthly_support_without_extra_data_source():
     daily = sample_frame(400)
+    daily["ts"] = np.arange(400) * 86_400_000
     result = MODULE.higher_timeframe_context(daily)
     assert result["weekly_state"] in {"unknown", "bullish", "bearish", "mixed"}
     assert result["monthly_state"] in {"unknown", "bullish", "bearish", "mixed"}
