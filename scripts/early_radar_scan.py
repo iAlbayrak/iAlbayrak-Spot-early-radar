@@ -723,10 +723,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         structure += 5; reasons.append("price is in a defined breakout/retest trigger zone")
     if patterns_4h.get("candlestick_patterns") or patterns_1h.get("candlestick_patterns"):
         structure += 2; reasons.append("closed-candle bullish pattern supports setup")
-    if patterns_4h.get("inverse_head_shoulders_state") == "breakout_confirmed":
-        structure += 4; reasons.append("4h inverse head-and-shoulders neckline breakout supports structure")
-    elif patterns_1d.get("inverse_head_shoulders_state") == "breakout_confirmed":
-        structure += 2; reasons.append("daily inverse head-and-shoulders breakout supports structure")
+    # Heuristic H&S / inverse H&S labels remain descriptive only. They do not
+    # add ranking points or gate entries until the geometry is independently
+    # validated; confirmed swing structure and actual resistance behavior lead.
 
     volume=0; flags=[]
     if rsi>75: flags.append("rsi_overbought")
@@ -791,10 +790,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     reasons.extend(early_reasons)
     # Early evidence is now retained as a modest confirmation contribution rather
     # than being calculated and then discarded.
-    if (patterns_4h.get("head_shoulders_state") == "breakdown_confirmed"
-            or patterns_1d.get("head_shoulders_state") == "breakdown_confirmed"):
-        entry=max(0, entry-3)
-        flags.append("head_shoulders_breakdown_risk")
+    # Do not apply a risk penalty from the heuristic H&S label alone.
     reasons.extend(patterns.get("reasons", []))
     confirmation = volume + (3 if obv_accumulation_watch else 0)
     score=calculate_score(structure,confirmation,entry+early_setup_points,regime_score)
