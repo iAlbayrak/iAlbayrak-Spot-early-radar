@@ -23,13 +23,13 @@ OKX ve Gate.io kamu spot verisi üzerinde, yükseliş başlamadan önce oluşan 
 
 **Puan eşiği yoktur.** Araştırma raporlarında kalan skorlar yalnızca teşhis/sıralama amaçlıdır; Telegram sinyalini açıp kapatmaz.
 
-1. **Erken giriş:** 1h zamanlamasıyla 4h fiyat yapısı, günlük trend, sıkışma/yükselen dip-tepe ve hacim davranışı birlikte değerlendirilir. Hazırlık koşulları, likidite, yapısal stop ve en az 1.5R hedef alanı uygunsa kırılım öncesinde de doğrudan giriş kartı üretilebilir.
+1. **Giriş bölgesi:** Radar erken hazırlığı kendi içinde izler; Telegram'a erken izleme kartı göndermez. 4h onaylı dip/tepe yapısı, günlük bağlam, göreceli güç, hacim/OBV, spread, yapısal stop ve en az 1.5R hedef alanı birlikte uygun olduğunda, fiyat direnç tetik/retest bölgesine geldiğinde tek işlem kartı üretir.
 2. **Tetik yakını / retest:** 1h direnç bölgesine yaklaşan veya kırılım sonrası retest yapan yapı, 4h/günlük bağlam, göreceli güç, spread ve stop koşullarıyla birlikte değerlendirilir.
 3. **Teyitli kırılım:** En yeni 4 kapanmış 1h mum içinde önceki direncin geçerli kırılımı aranır; kırılım mumunda en az 1.5x göreceli hacim ve pozitif getiri, ayrıca BTC'ye karşı pozitif 4h göreceli güç aranır. Güncel fiyatın kırılım alanını tutması gerekir. Ayrıca spread, kalite ve yapısal geçersizlik seviyesi kontrol edilir.
 
-- Telegram tarama başına en fazla 3 yeni kart gönderir; teyitli kırılımlar önceliklidir.
-- Aynı aşama tekrar tekrar gönderilmez. Erken izleme sonrasında teyitli kırılıma geçiş, 24 saatlik tekrar süresini aşabilir; böylece önemli teyit bildirimi kaybolmaz.
-- Düşük güvenli birikim gözlemleri raporda kalır; ancak sıkı hazırlık + giriş konumu + stop + hedef/RR koşulları sağlanırsa "erken giriş" kartı gönderilir. Kart otomatik emir değildir.
+- Telegram tarama başına en fazla 3 yeni işlem kartı gönderir; en güçlü giriş konumu, göreceli güç, R/R ve hacim/likidite kalitesi birlikte sıralamada kullanılır.
+- Aynı coin aynı aktif kurulum boyunca yalnızca bir kez bildirilir. Erken giriş / tetik / teyit aşamalarının değişmesi ikinci bir Telegram kartı oluşturmaz; tekrar süresi 24 saattir.
+- Erken izleme, birikim ve hazırlık radarın kendi raporunda kalır. Telegram kartı yalnızca direnç tetik/retest bölgesinde veya uzamamış geçerli kırılımda işlem koşulları tamamlandığında gönderilir. Kart otomatik emir değildir.
 
 ## TP ve risk referansları
 
@@ -56,7 +56,8 @@ Actions dakikalarının kesin hesabı GitHub faturalandırma ekranından kontrol
 - Canlı algoritmanın tamamını geçmişte aynı evren ve aynı zaman damgasıyla yeniden oynatan noktasal backtest henüz tamamlanmadı. Mevcut basit 1h backtest, canlı aşama mantığının doğrulaması değildir.
 - 3 saatlik tarama kısa ömürlü hareketleri kaçırabilir. Bu, kota sınırını korumak için kabul edilen bir değiş tokuştur.
 - Dönüşümlü evren geniş coin kapsaması sağlar; ayrıca mevcut ticker verisindeki güçlü 24s hareketliler, ek OHLCV çağrısı artırmadan sınırlı bir öncelik kontenjanına alınır. Yalnızca OKX/Gate.io kapsamındaki ve yeterli veri kalitesindeki pariteler analiz edilebilir.
-- Fibonacci, Parabolic SAR ve Libra heuristikleri ana analiz hattından çıkarılmıştır. Mum yapıları ve klasik OBO/TOBO pivot değerlendirmeleri yalnızca destekleyici kanıttır; tek başına giriş tetiklemez.
+- Fibonacci, Parabolic SAR ve Libra heuristikleri ana analiz hattından çıkarılmıştır. Yükselen dip/tepe dizileri kapanmış mumlarda onaylanmış yerel pivotlardan çıkarılır; 4h ana yapı, günlük daha geniş teyit, 1h ise giriş zamanlamasıdır. OBO/TOBO etiketleri 4h/günlükte yalnızca açıklayıcı bağlamdır; mevcut geometrik tespit tek başına puan eklemez, sinyal üretmez veya veto uygulamaz. Asıl ağırlık gerçek pivot dizisi, direnç davranışı, hacim/OBV ve risk koşullarındadır.
+- Haftalık/aylık bağlam aynı günlük mumlardan türetilir; tamamlanmamış mevcut hafta/ay mumları trend hesabına katılmaz. Ek borsa isteği oluşturulmaz.
 - `reports/early_radar_mover_audit.csv` mevcut ticker verisinden, 24s değişimi en az %10 veya 24s dipten toparlanması en az %8 olan coinleri gösterir. OHLCV bütçesine girmeyenler ve taranıp teyit alamayanlar ayrı işaretlenir; ek API çağrısı oluşturmaz.
 
 ## İlgili dosyalar

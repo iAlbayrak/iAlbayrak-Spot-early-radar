@@ -115,18 +115,20 @@ def technical_pattern_assessment(frame):
     if len(peaks) >= 3:
         p1, p2, p3 = peaks[-3:]
         shoulders_close = abs(high[p1] - high[p3]) / max(high[p1], high[p3]) <= 0.04
+        shoulders_spaced = (p2 - p1) >= 3 and (p3 - p2) >= 3
         head_higher = high[p2] >= max(high[p1], high[p3]) * 1.02
         between = [low[i] for i in troughs if p1 < i < p3]
         neckline = sum(between) / len(between) if len(between) >= 2 else None
-        if shoulders_close and head_higher:
+        if shoulders_close and shoulders_spaced and head_higher:
             hs_state = "breakdown_confirmed" if neckline is not None and close[-1] < neckline else "forming"
     if len(troughs) >= 3:
         p1, p2, p3 = troughs[-3:]
         shoulders_close = abs(low[p1] - low[p3]) / max(abs(low[p1]), abs(low[p3]), 1e-12) <= 0.04
+        shoulders_spaced = (p2 - p1) >= 3 and (p3 - p2) >= 3
         head_lower = low[p2] <= min(low[p1], low[p3]) * 0.98
         between = [high[i] for i in peaks if p1 < i < p3]
         neckline = sum(between) / len(between) if len(between) >= 2 else None
-        if shoulders_close and head_lower:
+        if shoulders_close and shoulders_spaced and head_lower:
             ihs_state = "breakout_confirmed" if neckline is not None and close[-1] > neckline else "forming"
 
     reasons = []
@@ -216,50 +218,151 @@ def assess_recent_breakout_window(frame, lookback=4):
             # Do not revive a breakout that has already failed back through the
             # level. A small tolerance allows normal post-breakout retests.
             if current_close >= resistance * 0.985:
+                # Reclassify using the CURRENT close, not only the historical
+                # breakout candle. Otherwise a breakout that ran 5-10% between
+                # 3-hour scans could still be mislabeled as a fresh entry.
+                current_distance_pct = (resistance / current_close - 1.0) * 100.0
+                if current_close < resistance:
+                    current_state = {
+                        **state, "state": "retest_watch", "score": 3,
+                        "confirmed": False, "approaching": False, "retest": True,
+                        "reasons": ["recent_breakout_retesting_near_resistance"],
+                    }
+                elif current_distance_pct < -3.0:
+                    current_state = {
+                        **state, "state": "confirmed_extended", "score": 0,
+                        "confirmed": False, "approaching": False, "retest": False,
+                        "reasons": ["recent_breakout_now_more_than_3pct_extended"],
+                    }
+                else:
+                    current_state = {
+                        **state, "state": "confirmed", "score": 5,
+                        "confirmed": True, "approaching": False, "retest": False,
+                    }
                 return {
-                    **state, "age_bars": age_bars, "resistance": resistance,
+                    **current_state, "age_bars": age_bars, "resistance": resistance,
                     "support": support, "breakout_index": idx,
                     "confirmation_volume_ratio": float(row["vr"]) if ok(row.get("vr")) else None,
                     "confirmation_return_1h": ret1,
-                    "reasons": state.get("reasons", []) + [f"breakout_detected_within_last_{age_bars + 1}_closed_1h_bars"],
+                    "current_distance_to_resistance_pct": round(current_distance_pct, 2),
+                    "reasons": current_state.get("reasons", []) + [f"breakout_detected_within_last_{age_bars + 1}_closed_1h_bars"],
                 }
     return {"state": "not_ready", "age_bars": None, "resistance": None, "reasons": []}
 
 
-def rising_lows_assessment(lows, min_rises=3, tolerance_pct=0.35):
-    """Detect a sequence of progressively higher swing lows without hindsight labels."""
-    values = [float(v) for v in (lows or []) if ok(v) and float(v) > 0]
-    if len(values) < min_rises + 2:
-        return {"rising_lows": False, "rising_lows_count": 0, "rising_lows_strength_pct": None}
-    # Divide the recent closed-candle window into four chronological blocks and
-    # compare each block's low; this avoids treating every noisy candle as a swing.
-    block_size = max(1, len(values) // 4)
-    blocks = [values[i * block_size:(i + 1) * block_size] for i in range(3)]
-    blocks.append(values[3 * block_size:])
-    block_lows = [min(b) for b in blocks if b]
-    rises = sum(block_lows[i] > block_lows[i-1] * (1 + tolerance_pct / 100)
-                for i in range(1, len(block_lows)))
-    strength = (block_lows[-1] / block_lows[0] - 1) * 100 if block_lows[0] else None
-    return {"rising_lows": bool(rises >= min_rises and strength is not None and strength > 0),
-            "rising_lows_count": rises,
-            "rising_lows_strength_pct": round(strength, 3) if strength is not None else None}
+def _confirmed_swing_points(values, kind, left=2, right=2, min_prominence_pct=None):
+    """Find closed-window local pivots with a minimum move away from the pivot."""
+    if min_prominence_pct is None:
+        min_prominence_pct = float(RULES.get("swing_pivot_min_prominence_pct", 0.6))
+    points = []
+    for i in range(left, len(values) - right):
+        value = float(values[i])
+        before = [float(v) for v in values[i-left:i]]
+        after = [float(v) for v in values[i+1:i+right+1]]
+        if kind == "low":
+            is_pivot = value < min(before) and value <= min(after)
+            prominence = (min(max(before), max(after)) / value - 1.0) * 100 if value > 0 else 0
+        else:
+            is_pivot = value > max(before) and value >= max(after)
+            local_floor = max(min(before), min(after))
+            prominence = (value / local_floor - 1.0) * 100 if local_floor > 0 else 0
+        if is_pivot and prominence >= min_prominence_pct:
+            points.append((i, value))
+    return points
+
+
+def _swing_sequence_assessment(values, kind, min_rises=2, tolerance_pct=0.35):
+    """Compare the latest confirmed swing pivots, not arbitrary time-block extremes."""
+    values = [float(v) for v in (values or []) if ok(v) and float(v) > 0]
+    pivots = _confirmed_swing_points(values, kind)
+    # A true higher-low / higher-high sequence must be monotonic across the
+    # latest three confirmed pivots. Do not let an older rise outweigh a fresh
+    # lower low / lower high in a four-pivot zig-zag.
+    recent = pivots[-(min_rises + 1):]
+    key = "rising_lows" if kind == "low" else "rising_highs"
+    count_key = key + "_count"
+    strength_key = key + "_strength_pct"
+    if len(recent) < min_rises + 1:
+        return {key: False, count_key: 0, strength_key: None,
+                f"{kind}_pivot_count": len(pivots)}
+    levels = [point[1] for point in recent]
+    rises = sum(levels[i] > levels[i-1] * (1 + tolerance_pct / 100)
+                for i in range(1, len(levels)))
+    strength = (levels[-1] / levels[0] - 1) * 100 if levels[0] else None
+    sequence_valid = rises == min_rises
+    return {key: bool(sequence_valid and strength is not None and strength > 0),
+            count_key: rises,
+            strength_key: round(strength, 3) if strength is not None else None,
+            f"{kind}_pivot_count": len(pivots)}
+
+
+def rising_lows_assessment(lows, min_rises=2, tolerance_pct=0.35):
+    """Detect successive higher confirmed swing lows on closed candles."""
+    return _swing_sequence_assessment(lows, "low", min_rises, tolerance_pct)
 
 
 def rising_highs_assessment(highs, min_rises=2, tolerance_pct=0.35):
-    """Detect progressively higher swing highs across recent closed 1h candles."""
-    values = [float(v) for v in (highs or []) if ok(v) and float(v) > 0]
-    if len(values) < min_rises + 2:
-        return {"rising_highs": False, "rising_highs_count": 0, "rising_highs_strength_pct": None}
-    block_size = max(1, len(values) // 4)
-    blocks = [values[i * block_size:(i + 1) * block_size] for i in range(3)]
-    blocks.append(values[3 * block_size:])
-    block_highs = [max(block) for block in blocks if block]
-    rises = sum(block_highs[i] > block_highs[i-1] * (1 + tolerance_pct / 100)
-                for i in range(1, len(block_highs)))
-    strength = (block_highs[-1] / block_highs[0] - 1) * 100 if block_highs[0] else None
-    return {"rising_highs": bool(rises >= min_rises and strength is not None and strength > 0),
-            "rising_highs_count": rises,
-            "rising_highs_strength_pct": round(strength, 3) if strength is not None else None}
+    """Detect successive higher confirmed swing highs on closed candles."""
+    return _swing_sequence_assessment(highs, "high", min_rises, tolerance_pct)
+
+
+
+
+def assess_structure_health(frame_4h, relative_4h=None, relative_1d=None):
+    """Detect confirmed 4h structure damage and persistent deterioration."""
+    result = {"state": "healthy", "hard_break": False, "degrading": False,
+              "warnings": [], "warning_count": 0, "latest_confirmed_swing_low": None}
+    if frame_4h is None or len(frame_4h) < 12:
+        result["state"] = "unknown"
+        result["warnings"].append("insufficient_4h_structure_history")
+        return result
+    d = frame_4h.tail(36).reset_index(drop=True).copy()
+    lows = [float(v) for v in d["low"].tolist() if ok(v) and float(v) > 0]
+    pivots = _confirmed_swing_points(lows, "low")
+    if pivots:
+        latest_low = pivots[-1][1]
+        result["latest_confirmed_swing_low"] = round(float(latest_low), 10)
+        if len(pivots) >= 2 and latest_low < pivots[-2][1] * 0.9965:
+            result["hard_break"] = True
+            result["warnings"].append("4h_confirmed_lower_swing_low")
+        if float(d.iloc[-1]["close"]) < latest_low * 0.997:
+            result["hard_break"] = True
+            result["warnings"].append("4h_close_below_confirmed_swing_low")
+    if len(d) >= 5 and "vr" in d.columns:
+        recent = d.tail(4)
+        stalled = 0
+        for i in range(1, len(recent)):
+            row, prev = recent.iloc[i], recent.iloc[i - 1]
+            change = (float(row["close"]) / float(prev["close"]) - 1.0) * 100 if float(prev["close"]) > 0 else 0
+            if ok(row.get("vr")) and float(row["vr"]) >= 1.5 and change <= 0.25:
+                stalled += 1
+        if stalled >= 2:
+            result["warnings"].append("persistent_4h_volume_without_price_progress")
+    if len(d) >= 8:
+        prior = d.iloc[-13:-1] if len(d) >= 13 else d.iloc[:-1]
+        ceiling = float(prior["high"].max()) if len(prior) else 0
+        if ceiling > 0:
+            taps = 0
+            for _, row in d.tail(5).iterrows():
+                touched = float(row["high"]) >= ceiling * 0.99
+                rejected = float(row["close"]) <= ceiling * 0.997
+                wick = float(row.get("upperwick", 0) or 0)
+                if touched and rejected and wick >= 1.2:
+                    taps += 1
+            if taps >= 3:
+                result["warnings"].append("repeated_4h_resistance_rejection")
+    if (ok(relative_4h) and float(relative_4h) <= -1.5
+            and ok(relative_1d) and float(relative_1d) <= -1.0):
+        result["warnings"].append("4h_and_daily_relative_strength_underperformance")
+    result["warning_count"] = len(result["warnings"])
+    result["degrading"] = result["warning_count"] >= 2 and not result["hard_break"]
+    if result["hard_break"]:
+        result["state"] = "broken"
+    elif result["degrading"]:
+        result["state"] = "degrading"
+    elif result["warning_count"]:
+        result["state"] = "caution"
+    return result
 
 
 def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d, relative_60d, relative_90d, volume_ratio, return_1h, return_4h, rsi, close, ema20, rising_lows=False, rising_highs=False):
@@ -525,6 +628,8 @@ def higher_timeframe_context(daily):
     d = d.set_index("dt").sort_index()
     weekly = d.resample("W-SUN", label="right", closed="right").agg(
         {"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
+    # Exclude the still-forming current week; only completed weekly candles are context.
+    weekly = weekly[weekly.index <= d.index[-1]]
     out["weekly_bars"] = int(len(weekly))
     if len(weekly) >= 20:
         wc = weekly["close"]
@@ -537,6 +642,8 @@ def higher_timeframe_context(daily):
     # Monthly context is derived from already-fetched daily candles; no API calls added.
     monthly = d.resample("ME", label="right", closed="right").agg(
         {"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
+    # Exclude the still-forming current month; partial monthly candles must not bias context.
+    monthly = monthly[monthly.index <= d.index[-1]]
     out["monthly_bars"] = int(len(monthly))
     if len(monthly) >= 12:
         mc = monthly["close"]
@@ -628,7 +735,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         breakout_confirmed = recent_breakout["state"] == "confirmed"
         resistance = float(recent_breakout["resistance"]) if ok(recent_breakout.get("resistance")) else resistance
     breakout_state=breakout["state"]
-    patterns=technical_pattern_assessment(h)
+    patterns_1h=technical_pattern_assessment(h)
+    patterns_4h=technical_pattern_assessment(f)
+    patterns_1d=technical_pattern_assessment(day)
+    # Pattern structure is read primarily on 4h; daily is a slower supporting check.
+    patterns=patterns_4h
     spread=None
     if ok(ticker.get("bid")) and ok(ticker.get("ask")) and ticker["bid"]>0 and ticker["ask"]>=ticker["bid"]:
         spread=(ticker["ask"]-ticker["bid"])/((ticker["ask"]+ticker["bid"])/2)*100
@@ -664,30 +775,38 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     rising_lows = rising_lows_assessment(lows_for_structure)
     rising_highs = rising_highs_assessment(highs_for_structure)
     # Higher-timeframe swing structure is a primary input; 1h remains the entry-timing layer.
-    lows_4h = list(fs["4h"].low.tail(18).astype(float))
-    highs_4h = list(fs["4h"].high.tail(18).astype(float))
+    lows_4h = list(fs["4h"].low.tail(36).astype(float))
+    highs_4h = list(fs["4h"].high.tail(36).astype(float))
     rising_lows_4h = rising_lows_assessment(lows_4h)
     rising_highs_4h = rising_highs_assessment(highs_4h)
+    rising_lows_1d = rising_lows_assessment(list(fs["1d"].low.tail(90).astype(float)))
+    rising_highs_1d = rising_highs_assessment(list(fs["1d"].high.tail(90).astype(float)))
+    # 4h structure leads; daily structure validates the broader sequence; 1h only times entry.
     if rising_lows_4h["rising_lows"]:
-        structure += 5; reasons.append("4h successive higher lows: primary bullish structure")
+        structure += 8; reasons.append("4h successive confirmed higher lows: primary bullish structure")
     if rising_highs_4h["rising_highs"]:
-        structure += 4; reasons.append("4h successive higher highs: primary bullish structure")
+        structure += 6; reasons.append("4h successive confirmed higher highs: primary bullish structure")
+    if rising_lows_1d["rising_lows"]:
+        structure += 5; reasons.append("daily successive confirmed higher lows: broader structure support")
+    if rising_highs_1d["rising_highs"]:
+        structure += 4; reasons.append("daily successive confirmed higher highs: broader structure support")
     if rising_lows["rising_lows"]:
-        structure += 8; reasons.append("successive higher lows: bullish market structure")
+        structure += 3; reasons.append("1h successive confirmed higher lows: entry-timing support")
     if rising_highs["rising_highs"]:
-        structure += 6; reasons.append("successive higher highs: bullish market structure")
-    if rising_lows["rising_lows"] and rising_highs["rising_highs"]:
-        structure += 4; reasons.append("higher-high/higher-low structure alignment")
+        structure += 2; reasons.append("1h successive confirmed higher highs: entry-timing support")
+    if rising_lows_4h["rising_lows"] and rising_highs_4h["rising_highs"]:
+        structure += 2; reasons.append("4h higher-high/higher-low structure alignment")
     if compression:
         structure += 5; reasons.append("range compression supports breakout preparation")
     if long_consolidation:
         structure += 3; reasons.append("multi-day base contraction")
     if breakout_state in {"approaching", "retest_watch"}:
         structure += 5; reasons.append("price is in a defined breakout/retest trigger zone")
-    if patterns.get("candlestick_patterns"):
-        structure += 2; reasons.append("bullish candlestick structure supports setup")
-    if patterns.get("inverse_head_shoulders_state") == "breakout_confirmed":
-        structure += 4; reasons.append("inverse head-and-shoulders breakout supports structure")
+    if patterns_4h.get("candlestick_patterns") or patterns_1h.get("candlestick_patterns"):
+        structure += 2; reasons.append("closed-candle bullish pattern supports setup")
+    # Heuristic H&S / inverse H&S labels remain descriptive only. They do not
+    # add ranking points or gate entries until the geometry is independently
+    # validated; confirmed swing structure and actual resistance behavior lead.
 
     volume=0; flags=[]
     if rsi>75: flags.append("rsi_overbought")
@@ -742,6 +861,16 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         coin_value=float(day.iloc[-1][coin_col]) if len(day) and ok(day.iloc[-1].get(coin_col)) else None
         btc_value=regimes.get("BTC/USDT",{}).get("1d",{}).get(f"return_{label}_pct")
         rel[label]=round(coin_value-float(btc_value),3) if ok(coin_value) and ok(btc_value) else None
+    structure_health = assess_structure_health(f, rel.get("4h"), rel.get("1d"))
+    if structure_health["hard_break"]:
+        flags.append("market_structure_broken")
+        reasons.extend(structure_health["warnings"])
+    elif structure_health["degrading"]:
+        flags.append("market_structure_degrading")
+        reasons.extend(structure_health["warnings"])
+    elif structure_health["warning_count"]:
+        flags.append("market_structure_caution")
+        reasons.extend(structure_health["warnings"])
     # Compression and breakout readiness already contribute to the primary
     # structure family. Keep this helper for persistent relative strength only
     # so the same evidence is not counted twice.
@@ -752,9 +881,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     reasons.extend(early_reasons)
     # Early evidence is now retained as a modest confirmation contribution rather
     # than being calculated and then discarded.
-    if patterns.get("head_shoulders_state") == "breakdown_confirmed":
-        entry=max(0, entry-3)
-        flags.append("head_shoulders_breakdown_risk")
+    # Do not apply a risk penalty from the heuristic H&S label alone.
     reasons.extend(patterns.get("reasons", []))
     confirmation = volume + (3 if obv_accumulation_watch else 0)
     score=calculate_score(structure,confirmation,entry+early_setup_points,regime_score)
@@ -776,10 +903,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "extended_move":18,"upper_wick_supply_risk":8,"btc_4h_bearish":8,
       "btc_daily_bearish":5,"volume_without_price_progress":20,
       "limited_resistance_room":15,"underperforming_btc_4h":8,
-      "daily_trend_unknown_short_history":5,"structural_stop_too_wide":25,"invalid_structural_risk":50}
+      "daily_trend_unknown_short_history":5,"structural_stop_too_wide":25,"invalid_structural_risk":50,
+      "market_structure_broken":40,"market_structure_degrading":22,"market_structure_caution":8}
     risk_score=max(0,min(100,quality_risk+sum(flag_risk.get(flag,0) for flag in set(flags))))
     severe_quality=qclass in set(RULES.get("severe_quality_veto_classes",["high_execution_risk","needs_data_review"]))
-    blocking_flags=set(RULES["blocking_flags"])
+    blocking_flags=set(RULES["blocking_flags"]) | {"market_structure_broken", "market_structure_degrading"}
     # Nearby resistance is expected in an imminent-breakout/retest setup; it is not
     # an automatic veto when the breakout classifier explicitly identifies that setup.
     if breakout_state in {"approaching","confirmed","confirmed_extended","retest_watch"}:
@@ -830,14 +958,22 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     distance_high30 = (high30 / price - 1) * 100 if high30 is not None and high30 >= price else 0.0
     distance_high90 = (high90 / price - 1) * 100 if high90 is not None and high90 >= price else 0.0
 
+    swing_lows_any_tf = bool(
+        rising_lows["rising_lows"] or rising_lows_4h["rising_lows"] or rising_lows_1d["rising_lows"]
+    )
+    swing_highs_any_tf = bool(
+        rising_highs["rising_highs"] or rising_highs_4h["rising_highs"] or rising_highs_1d["rising_highs"]
+    )
+    swing_structure_any_tf = swing_lows_any_tf or swing_highs_any_tf
+    relative_strength_positive = bool(ok(rel.get("4h")) and float(rel.get("4h")) > 0)
     early_watch = early_watch_assessment(
-        compression=compression, obv_watch=obv_accumulation_watch,
-        rising_lows=rising_lows["rising_lows"],
+        compression=compression or long_consolidation, obv_watch=obv_accumulation_watch,
+        rising_lows=swing_lows_any_tf,
         relative_4h=rel.get("4h"), relative_30d=rel.get("30d"),
         relative_60d=rel.get("60d"), relative_90d=rel.get("90d"),
         volume_ratio=vr, return_1h=ret1, return_4h=ret4, rsi=rsi,
         close=price, ema20=float(x.ema20) if ok(x.ema20) else None,
-        rising_highs=rising_highs["rising_highs"]
+        rising_highs=swing_highs_any_tf
     )
     overhead_rooms = [
         float(level["distance_pct"])
@@ -847,17 +983,22 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     nearest_overhead_room = min(overhead_rooms) if overhead_rooms else None
     # Three explicit stages: preparation, breakout confirmation, and trade evaluation.
     # A setup is never promoted to trade-candidate solely by an early-watch score.
+    # Count independent evidence families, not correlated variants of the
+    # same clue: 20h/72h contraction is one family; HH/HL across timeframes
+    # is one family; OBV flow and 4h relative strength are separate families.
     preparation_evidence_count = sum((
-        bool(compression),
-        bool(long_consolidation),
-        bool(rising_lows["rising_lows"] or rising_lows_4h["rising_lows"]),
-        bool(rising_highs["rising_highs"] or rising_highs_4h["rising_highs"]),
+        bool(compression or long_consolidation),
+        bool(swing_structure_any_tf),
         bool(obv_accumulation_watch),
+        bool(relative_strength_positive),
     ))
     preparation_ready = bool(
         preparation_evidence_count >= 2
         and ok(nearest_overhead_room)
-        and 0 < nearest_overhead_room <= float(RULES.get("preparation_max_resistance_distance_pct", 8.0))
+        and (
+            breakout_state == "retest_watch"
+            or nearest_overhead_room <= float(RULES.get("preparation_max_resistance_distance_pct", 8.0))
+        )
         and (not ok(ret4) or float(ret4) > -8.0)
     )
     breakout_confirmed = bool(
@@ -871,15 +1012,24 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # price structure, nearby trigger/retest, positive relative strength,
     # valid execution data and a structural reward/risk plan.
     tp1_for_entry = (tp_plan or {}).get("tp1_reference")
+    trend_4h_state = regime(fs["4h"])["state"]
+    trend_1d_state = regime(fs["1d"])["state"]
+    # With shorter listing history, EMA20 still gives a usable context check;
+    # unknown is not silently treated as bullish when price is below that EMA.
+    four_hour_context_ok = trend_4h_state in {"bullish", "mixed"} or (
+        trend_4h_state == "unknown" and ok(y.ema20) and float(y.close) > float(y.ema20)
+    )
+    daily_context_ok = trend_1d_state in {"bullish", "mixed"} or (
+        trend_1d_state == "unknown" and z is not None and ok(z.ema20) and float(z.close) > float(z.ema20)
+    )
     entry_ready_prebreakout = bool(
         not blocked
         and breakout_state in {"approaching", "retest_watch"}
         and preparation_ready
-        and (bool(rising_lows["rising_lows"]) or bool(rising_highs["rising_highs"]) or bool(rising_lows_4h["rising_lows"]) or bool(rising_highs_4h["rising_highs"]))
-        and regime(fs["4h"])["state"] in {"bullish", "mixed"}
-        and regime(fs["1d"])["state"] != "bearish"
+        and four_hour_context_ok
+        and daily_context_ok
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
-        and ok(vr) and float(vr) >= 1.0
+        and ok(vr) and float(vr) >= (0.8 if breakout_state == "retest_watch" else 1.0)
         and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
         and ok(spread) and float(spread) <= 0.5
         and ok(risk_pct) and 0 < float(risk_pct) <= 10.0
@@ -894,9 +1044,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         not blocked
         and preparation_ready
         and breakout_state == "not_ready"
-        and (bool(rising_lows["rising_lows"]) or bool(rising_highs["rising_highs"]) or bool(rising_lows_4h["rising_lows"]) or bool(rising_highs_4h["rising_highs"]))
-        and regime(fs["4h"])["state"] in {"bullish", "mixed"}
-        and regime(fs["1d"])["state"] != "bearish"
+        and four_hour_context_ok
+        and daily_context_ok
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
         and ((ok(vr) and float(vr) >= 0.8) or obv_accumulation_watch)
         and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
@@ -909,8 +1058,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     )
     eligible = bool(confirmed_eligible or entry_ready_prebreakout or early_entry_ready or momentum_ignition)
     # Stage-based eligibility replaces the old raw-score threshold. A setup
-    # needs at least two independent accumulation clues, or a nearby trigger /
-    # confirmed breakout. Execution quality and structural invalidation remain.
+    # needs at least two independent preparation evidence families plus a
+    # nearby trigger/retest, or a valid confirmed breakout. Execution quality
+    # and structural invalidation remain mandatory.
     early_watch["preparation_evidence_count"] = preparation_evidence_count
     early_watch["early_watch_candidate"] = bool(
         (preparation_ready or breakout_state in {"approaching", "retest_watch"} or breakout_confirmed)
@@ -942,8 +1092,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
-      "take_profit_plan":tp_plan,
-      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
+      "take_profit_plan":tp_plan,"structure_health":structure_health,
+      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"confirmation":confirmation,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
@@ -955,9 +1105,12 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       },
       "analysis_evidence_groups":{
         "structure_and_patterns":{
-          "candlestick_patterns":patterns.get("candlestick_patterns",[]),
-          "head_shoulders_state":patterns.get("head_shoulders_state"),
-          "inverse_head_shoulders_state":patterns.get("inverse_head_shoulders_state"),
+          "candlestick_patterns_1h":patterns_1h.get("candlestick_patterns",[]),
+          "candlestick_patterns_4h":patterns_4h.get("candlestick_patterns",[]),
+          "head_shoulders_state_4h":patterns_4h.get("head_shoulders_state"),
+          "inverse_head_shoulders_state_4h":patterns_4h.get("inverse_head_shoulders_state"),
+          "head_shoulders_state_1d":patterns_1d.get("head_shoulders_state"),
+          "inverse_head_shoulders_state_1d":patterns_1d.get("inverse_head_shoulders_state"),
         },
         "price_volume_and_early_flow":{
           "relative_volume_20h":round(vr,4) if ok(vr) else None,
@@ -986,10 +1139,12 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "breakout_confirmed":breakout_confirmed,"breakout_state":breakout_state,"breakout_score":breakout.get("score",0),
       "breakout_distance_to_resistance_pct":breakout.get("distance_to_resistance_pct"),"breakout_reasons":"; ".join(breakout.get("reasons",[])),
       "target_20_potential_eligible":tp_plan.get("target_20_potential_eligible",False),
-      "technical_pattern_points":patterns.get("points",0),
-      "candlestick_patterns":"; ".join(patterns.get("candlestick_patterns",[])),
-      "head_shoulders_state":patterns.get("head_shoulders_state"),
-      "inverse_head_shoulders_state":patterns.get("inverse_head_shoulders_state"),
+      "technical_pattern_points":max(patterns_1h.get("points",0), patterns_4h.get("points",0), patterns_1d.get("points",0)),
+      "candlestick_patterns":"; ".join(patterns_4h.get("candlestick_patterns",[]) or patterns_1h.get("candlestick_patterns",[])),
+      "head_shoulders_state":patterns_4h.get("head_shoulders_state"),
+      "inverse_head_shoulders_state":patterns_4h.get("inverse_head_shoulders_state"),
+      "head_shoulders_state_1d":patterns_1d.get("head_shoulders_state"),
+      "inverse_head_shoulders_state_1d":patterns_1d.get("inverse_head_shoulders_state"),
       "early_watch_score":early_watch["early_watch_score"],
       "early_watch_candidate":early_watch["early_watch_candidate"],
       "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
@@ -1170,7 +1325,12 @@ def main():
         "volume_change": lambda r: min(float(r.get("volume_anomaly_ratio_vs_prior_20h") or 0), 5.0),
         "breakout_readiness": lambda r: int(r.get("breakout_state") in {"approaching", "confirmed", "retest_watch"}),
         "distance_to_high": lambda r: -min(float(r.get("distance_to_30d_high_pct") or 100), float(r.get("distance_to_90d_high_pct") or 100)),
-        "market_structure": lambda r: (2 * int(bool(r.get("rising_lows"))) + 2 * int(bool(r.get("rising_highs"))) + int(r.get("trend_4h") == "bullish") + int(r.get("trend_1d") == "bullish")),
+        "market_structure": lambda r: (
+            3 * int(bool(r.get("rising_lows_4h"))) + 3 * int(bool(r.get("rising_highs_4h")))
+            + 2 * int(bool(r.get("rising_lows_1d"))) + 2 * int(bool(r.get("rising_highs_1d")))
+            + int(bool(r.get("rising_lows"))) + int(bool(r.get("rising_highs")))
+            + 2 * int(r.get("trend_4h") == "bullish") + 2 * int(r.get("trend_1d") == "bullish")
+        ),
         "weekly_context": lambda r: int(r.get("trend_1w") == "bullish") - int(r.get("trend_1w") == "bearish"),
     }
     for name, feature in rank_features.items():

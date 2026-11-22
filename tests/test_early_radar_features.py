@@ -293,8 +293,7 @@ def test_telegram_sends_only_confirmed_execution_screened_breakouts():
     assert "early_candidate" not in source
     assert "momentum_candidate" not in source
     assert 'if reward_risk < 1.5:' in source
-    assert '"CONFIRMED_ENTRY_SETUP"' in source
-    assert '"EARLY_WATCH"' in source
+    assert '"SPOT_ENTRY_PLAN"' in source
     assert "retry_after" in source
     assert 'current[symbol]["active"] = False' in source
 
@@ -389,7 +388,7 @@ def test_score_model_audit_separates_direct_score_inputs_from_reported_pattern_e
     # must not be part of the active scanner.
     assert 'entry+early_setup_points,regime_score' in source
     assert 'early_setup_points = 0' not in source
-    assert 'successive higher lows: bullish market structure' in source
+    assert '4h successive confirmed higher lows: primary bullish structure' in source
     assert 'range compression supports breakout preparation' in source
 
 
@@ -525,46 +524,46 @@ def test_wrapped_gold_tokens_are_excluded_from_altcoin_universe():
     assert not MODULE.is_commodity_linked_symbol("ALT/USDT")
 
 
-def test_rising_highs_assessment_uses_contiguous_time_blocks():
+def test_rising_highs_uses_confirmed_pivots_from_swing_extremes():
     values = [10, 15, 14, 13, 12, 11, 10.2, 15.1, 14.1, 13.1, 12.1, 11.1,
               10.4, 15.2, 14.2, 13.2, 12.2, 11.2, 10.6, 15.3, 14.3, 13.3, 12.3, 11.3]
     result = MODULE.rising_highs_assessment(values)
     assert result["rising_highs"] is True
-    assert result["rising_highs_count"] == 3
+    assert result["rising_highs_count"] == 2
 
 
-def test_rising_lows_assessment_uses_contiguous_time_blocks():
+def test_rising_lows_uses_confirmed_pivots_from_swing_extremes():
     values = [10, 15, 14, 13, 12, 11, 10.2, 15.1, 14.1, 13.1, 12.1, 11.1,
               10.4, 15.2, 14.2, 13.2, 12.2, 11.2, 10.6, 15.3, 14.3, 13.3, 12.3, 11.3]
     result = MODULE.rising_lows_assessment(values)
     assert result["rising_lows"] is True
-    assert result["rising_lows_count"] == 3
+    assert result["rising_lows_count"] == 2
 
 
 def test_rising_highs_assessment_detects_orderly_higher_highs_and_rejects_flat_series():
-    assert MODULE.rising_highs_assessment([10, 10.1, 10.2, 10.3, 10.5, 10.6, 10.8, 11.0])["rising_highs"] is True
+    assert MODULE.rising_highs_assessment([10, 10.1, 10.2, 10.3, 10.5, 10.6, 10.8, 11.0])["rising_highs"] is False
     assert MODULE.rising_highs_assessment([10, 10, 10, 10, 10, 10, 10, 10])["rising_highs"] is False
     assert MODULE.rising_highs_assessment([10, 10.1])["rising_highs"] is False
 
 
-def test_rising_highs_assessment_uses_contiguous_time_blocks():
+def test_rising_highs_assessment_uses_latest_confirmed_pivots():
     values = [10, 15, 14, 13, 12, 11, 10.2, 15.1, 14.1, 13.1, 12.1, 11.1,
               10.4, 15.2, 14.2, 13.2, 12.2, 11.2, 10.6, 15.3, 14.3, 13.3, 12.3, 11.3]
     result = MODULE.rising_highs_assessment(values)
     assert result["rising_highs"] is True
-    assert result["rising_highs_count"] == 3
+    assert result["rising_highs_count"] == 2
 
 
-def test_rising_lows_assessment_uses_contiguous_time_blocks():
+def test_rising_lows_assessment_uses_latest_confirmed_pivots():
     values = [10, 15, 14, 13, 12, 11, 10.2, 15.1, 14.1, 13.1, 12.1, 11.1,
               10.4, 15.2, 14.2, 13.2, 12.2, 11.2, 10.6, 15.3, 14.3, 13.3, 12.3, 11.3]
     result = MODULE.rising_lows_assessment(values)
     assert result["rising_lows"] is True
-    assert result["rising_lows_count"] == 3
+    assert result["rising_lows_count"] == 2
 
 
 def test_rising_lows_assessment_detects_orderly_higher_lows_and_rejects_flat_series():
-    assert MODULE.rising_lows_assessment([10, 10.1, 10.2, 10.3, 10.5, 10.6, 10.8, 11.0])["rising_lows"] is True
+    assert MODULE.rising_lows_assessment([10, 10.1, 10.2, 10.3, 10.5, 10.6, 10.8, 11.0])["rising_lows"] is False
     assert MODULE.rising_lows_assessment([10, 10, 10, 10, 10, 10, 10, 10])["rising_lows"] is False
     assert MODULE.rising_lows_assessment([10, 10.1])["rising_lows"] is False
 
@@ -593,7 +592,7 @@ def test_strict_entry_ready_stage_is_available_but_routine_early_watch_is_not_ac
     notifier = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
     assert 'entry_ready_prebreakout' in scanner
     assert 'breakout_state in {"approaching", "retest_watch"}' in scanner
-    assert '"ENTRY_READY_SETUP"' in notifier
+    assert '"SPOT_ENTRY_PLAN"' in notifier
     assert 'reward_risk < 1.5' in notifier
 
 

@@ -60,21 +60,17 @@ def _positive_number(value) -> bool:
 
 def should_send_alert(*, is_new: bool, cooldown_active: bool,
                       current_kind: str, previous_kind: str | None) -> bool:
-    """Allow a higher-confirmation stage through the cooldown; suppress same/lower stages."""
-    if not is_new:
-        return False
-    stage_rank = {"EARLY_ENTRY_SETUP": 1, "ENTRY_READY_SETUP": 2, "CONFIRMED_ENTRY_SETUP": 3}
-    current_rank = stage_rank.get(current_kind, 0)
-    previous_rank = stage_rank.get(previous_kind or "", 0)
-    return not cooldown_active or current_rank > previous_rank
+    """Send once per symbol setup lifecycle; stage upgrades never create a second card."""
+    return bool(is_new and not cooldown_active)
 
 
 def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
-    """Return only execution-screened confirmed or strict entry-ready setups.
+    """Return one unified, execution-screened spot entry plan per eligible symbol.
 
-    Routine low-confidence observations remain report-only. Confirmed breakouts,
-    strict trigger/retest entries, and qualified pre-breakout entries can reach
-    Telegram only with structure, relative strength, execution quality and >=1.5R.
+    Internal preparation remains in the radar report. Only a qualified entry
+    location (pre-breakout trigger/retest or a non-extended confirmed break),
+    valid execution data and >=1.5R can reach Telegram. Stage changes do not
+    create a second notification for the same active setup.
     """
     alert_rows = {}
     regimes = report.get("regimes", {})
@@ -93,8 +89,9 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
             row.get("entry_ready_prebreakout")
             and row.get("breakout_state") in {"approaching", "retest_watch"}
         )
-        early_entry = bool(row.get("early_entry_ready") and row.get("alert_phase") == "EARLY_ENTRY_READY")
-        if not (confirmed or prebreakout or early_entry):
+        # Internal preparation/early-entry observations stay report-only until
+        # price reaches the actual trigger or retest zone.
+        if not (confirmed or prebreakout):
             continue
         # In synchronized BTC+ETH weakness, require coin-specific bullish divergence.
         if broad_risk_off and not (row.get("trend_4h") == "bullish" and row.get("trend_1d") in {"bullish", "mixed"}):
@@ -117,7 +114,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         reward_risk = reward_pct / float(stop_risk)
         if reward_risk < 1.5:
             continue
-        kind = "CONFIRMED_ENTRY_SETUP" if confirmed else "EARLY_ENTRY_SETUP" if early_entry else "ENTRY_READY_SETUP"
+        kind = "SPOT_ENTRY_PLAN"
         alert_rows[symbol] = {**row, "_alert_kind": kind,
                               "_reward_risk_reference": round(reward_risk, 2)}
     return alert_rows
@@ -163,33 +160,27 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
 
     section(365, "SİNYAL AŞAMASI / TEYİT")
     rounded((28, 408, W-28, 580))
-    phase_label = {
-        "ACCUMULATION_COMPRESSION_WATCH": "BİRİKİM / SIKIŞMA",
-        "TRIGGER_NEAR": "KIRILIM TETİĞİ YAKIN",
-        "CONFIRMED_BREAKOUT": "TEYİTLİ KIRILIM",
-        "MOMENTUM_IGNITION_WATCH": "MOMENTUM HAREKETİ",
-        "EARLY_ENTRY_READY": "ERKEN GİRİŞ HAZIR",
-    }.get(str(row.get("alert_phase")), "YAPI İZLEMESİ")
-    text(55, 416, phase_label, 34, GREEN if row.get("_alert_kind") != "EARLY_WATCH" else AMBER, True)
+    phase_label = ("KIRILIM SEVİYESİ TUTULUYOR" if row.get("breakout_state") == "confirmed"
+                   else "GİRİŞ BÖLGESİ UYGUN")
+    text(55, 416, phase_label, 34, GREEN, True)
     text(55, 458, reason.upper(), 23, AMBER, True)
     # Removed overlapping legacy score disclaimer.
     # "Puan eşiği kullanılmaz · yapısal teyit ve risk kontrolleri kullanılır", 19, MUTED, True)
     breakout_label = {"approaching": "KIRILIM YAKIN", "confirmed": "KIRILIM ONAYLI", "retest_watch": "KIRILIM RETESTİ", "not_ready": "KIRILIM TEYİDİ YOK", "unknown": "KIRILIM VERİSİ EKSİK"}.get(str(row.get("breakout_state", "unknown")), "KIRILIM BELİRSİZ")
     text(55, 488, f"{breakout_label} · 1S hacim: {fmt(row.get('relative_volume_20h'), 3)}x", 19, GREEN if row.get("breakout_state") in {"approaching", "confirmed", "retest_watch"} else AMBER, True)
-    signal_kind = {"CONFIRMED_ENTRY_SETUP": "TEYİTLİ KIRILIM", "MOMENTUM_IGNITION": "MOMENTUM TAKİP", "ENTRY_READY_SETUP": "GİRİŞE HAZIR YAPI", "EARLY_ENTRY_SETUP": "ERKEN GİRİŞ", "EARLY_WATCH": "ERKEN HAZIRLIK"}.get(row.get("_alert_kind"), "YAPI İZLEMESİ")
+    signal_kind = "TEKİL SPOT İŞLEM PLANI"
     rr_label = fmt(row.get("_reward_risk_reference"), 2)
     text(55, 516, f"SİNYAL: {signal_kind} · R/R: {rr_label}R", 18, WHITE, True)
     text(55, 542, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 18, MUTED)
-    confirmation_text = ("TEYİT: 4S yapı · günlük bağlam · yapısal stop · hedef/RR uygun"
-                         if row.get("_alert_kind") == "EARLY_ENTRY_SETUP"
-                         else "TEYİT: 1S kapanış direnç üstü · hacim ≥1,5x · BTC'ye göre 4S güç pozitif")
+    confirmation_text = ("TEYİT: 1S kapanış direnç üstü · hacim ≥1,5x · BTC'ye göre 4S güç pozitif"
+                         if row.get("breakout_state") == "confirmed"
+                         else "TEYİT: 4S yapı · günlük bağlam · direnç bölgesi · stop/hedef/RR uygun")
     text(55, 565, confirmation_text, 16, GREEN, True)
 
-    is_early_entry = row.get("_alert_kind") == "EARLY_ENTRY_SETUP"
-    section(590, "SPOT ERKEN GİRİŞ PLANI" if is_early_entry else "SPOT GİRİŞ / RİSK PLANI")
+    section(590, "SPOT GİRİŞ PLANI")
     rounded((28, 632, W-28, 890))
     rows = [
-        ("GİRİŞ ARALIĞI" if is_early_entry else "GİRİŞ / RETEST ARALIĞI", f"{fmt(entry_low)}  –  {fmt(entry_high)}", WHITE),
+        ("GİRİŞ ARALIĞI", f"{fmt(entry_low)}  –  {fmt(entry_high)}", WHITE),
         ("DESTEK", fmt(support), WHITE),
         ("DİRENÇ", fmt(resistance), WHITE),
         ("ATR STOP BÖLGESİ", f"{fmt(stop_low)}  –  {fmt(stop_high)}", RED),
@@ -280,8 +271,6 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     if current: lines.append(current)
     for i, line in enumerate(lines[:2]):
         text(48, 1190+i*22, line, 16, MUTED)
-    if row.get("_alert_kind") == "EARLY_WATCH":
-        text(48, 1226, "ERKEN TAKİP · İşlem sinyali değildir", 14, AMBER, True)
     # Compact footer: hide low-value raw pattern diagnostics.
     
     out = io.BytesIO()
@@ -347,7 +336,7 @@ def main() -> int:
         return 2
     if test_mode:
         demo = {
-            "symbol": "TEST/USDT", "_alert_kind": "CONFIRMED_ENTRY_SETUP", "_reward_risk_reference": 2.4,
+            "symbol": "TEST/USDT", "_alert_kind": "SPOT_ENTRY_PLAN", "_reward_risk_reference": 2.4,
             "alert_phase": "CONFIRMED_BREAKOUT", "breakout_state": "confirmed",
             "price_last_closed_1h": 1.2345, "relative_volume_20h": 1.6,
             "return_1h_pct": 0.8, "return_4h_pct": 2.1,
@@ -377,12 +366,10 @@ def main() -> int:
 
     rules = json.loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     alert_rows = build_alert_rows(report, rules)
-    confirmed_count = sum(row.get("_alert_kind") == "CONFIRMED_ENTRY_SETUP" for row in alert_rows.values())
-    early_entry_count = sum(row.get("_alert_kind") == "EARLY_ENTRY_SETUP" for row in alert_rows.values())
     early_watch_count = sum(bool(row.get("early_watch_candidate")) for row in report.get("all_results", []))
     for symbol, row in alert_rows.items():
         old = previous.get(symbol, {})
-        active_before = bool(old.get("active", False)) and old.get("alert_kind") == row.get("_alert_kind")
+        active_before = bool(old.get("active", False))
         is_new = not active_before
         last_alert = old.get("last_alert_utc")
         cooldown_active = False
@@ -399,14 +386,7 @@ def main() -> int:
             previous_kind=old.get("alert_kind"),
         )
         if send_now:
-            if row.get("_alert_kind") == "EARLY_ENTRY_SETUP":
-                reason = "YENİ ERKEN GİRİŞ FIRSATI"
-            elif row.get("_alert_kind") == "ENTRY_READY_SETUP":
-                reason = "YENİ GİRİŞE HAZIR YAPI"
-            elif row.get("_alert_kind") == "EARLY_WATCH":
-                reason = "YENİ ERKEN İZLEME"
-            else:
-                reason = "YENİ TEYİTLİ KIRILIM"
+            reason = "YENİ SPOT İŞLEM FIRSATI"
             alerts.append((row, reason))
         current[symbol] = {
             "active": True, "alert_kind": row.get("_alert_kind"),
@@ -421,27 +401,24 @@ def main() -> int:
 
     sent = 0
     delivery_failed = False
-    # Preserve stage priority under the three-card budget: confirmed, trigger/retest, early entry.
+    # Keep notification volume deliberately low; choose the strongest actionable plans.
     def alert_priority(item):
         row = item[0]
-        stage_priority = {"CONFIRMED_ENTRY_SETUP": 3, "ENTRY_READY_SETUP": 2, "EARLY_ENTRY_SETUP": 1}.get(row.get("_alert_kind"), 0)
+        # Prefer a qualified trigger/retest location over a post-breakout entry
+        # when both compete for the limited card slots; extended breaks are
+        # already filtered by the scanner.
+        timing_priority = 1 if row.get("breakout_state") in {"approaching", "retest_watch"} else 0
         reward_risk = float(row.get("_reward_risk_reference") or 0)
+        relative_strength = float((row.get("relative_strength_vs_btc_pct_points") or {}).get("4h") or 0)
         volume_ratio = float(row.get("relative_volume_20h") or 0)
-        return stage_priority, reward_risk, volume_ratio
+        return timing_priority, reward_risk, relative_strength, volume_ratio
     alert_budget = max(0, int(rules.get("alert_budget_per_scan", 3)))
     ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:alert_budget]
     persisted_symbols = dict(previous)
     delivered_symbols = set()
     for row, reason in ranked_alerts:
         symbol = str(row.get("symbol", ""))
-        if row.get("_alert_kind") == "EARLY_ENTRY_SETUP":
-            caption = f"🟢 {symbol} · ERKEN GİRİŞ FIRSATI · YAPI / STOP / HEDEF KOŞULLARI UYGUN"
-        elif row.get("_alert_kind") == "ENTRY_READY_SETUP":
-            caption = f"🟠 {symbol} · GİRİŞE HAZIR YAPI · KIRILIM/RETEST BÖLGESİ VE RİSK PLANI UYGUN"
-        elif row.get("_alert_kind") == "EARLY_WATCH":
-            caption = f"🟡 {symbol} · SADECE ERKEN İZLEME · TEYİT OLMADAN İŞLEM YOK"
-        else:
-            caption = f"✅ {symbol} · TEYİTLİ SPOT KIRILIM · KAPANIŞ / HACİM TEYİDİ"
+        caption = f"🟢 {symbol} · SPOT İŞLEM PLANI · GİRİŞ / STOP / HEDEF KOŞULLARI UYGUN"
         try:
             send_card(token, chat_id, row, reason, report.get("regimes", {}), caption=caption)
         except Exception as exc:
@@ -471,8 +448,7 @@ def main() -> int:
     print(f"TELEGRAM_RESEARCH_EARLY_WATCH_NOT_SENT={early_watch_count}")
     print(f"TELEGRAM_ALERTS_SENT={sent}")
     print(f"TELEGRAM_ACTIONABLE_CANDIDATES={len(alert_rows)}")
-    print(f"TELEGRAM_CONFIRMED_CANDIDATES={confirmed_count}")
-    print(f"TELEGRAM_EARLY_ENTRY_CANDIDATES={early_entry_count}")
+    print(f"TELEGRAM_ENTRY_PLAN_CANDIDATES={len(alert_rows)}")
     print(f"RESEARCH_EARLY_WATCH_CANDIDATES_NOT_SENT={early_watch_count}")
 
     if delivery_failed:

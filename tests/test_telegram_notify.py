@@ -57,7 +57,7 @@ def early_watch(symbol="PROPS/USDT", **overrides):
 def test_confirmed_alert_does_not_require_liquidity_ok_exact_class_or_top10_rank():
     report = {"candidates": [confirmed(top10_rank=None)], "all_results": []}
     selected = NOTIFIER.build_alert_rows(report, {"early_watch_min_score": 30})
-    assert selected["BTC/USDT"]["_alert_kind"] == "CONFIRMED_ENTRY_SETUP"
+    assert selected["BTC/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
 
 
 def test_early_watch_stays_in_research_only_and_never_sends_telegram():
@@ -65,27 +65,36 @@ def test_early_watch_stays_in_research_only_and_never_sends_telegram():
     assert NOTIFIER.build_alert_rows(report, {}) == {}
 
 
-def test_qualified_prebreakout_base_is_sent_as_actionable_early_entry():
+def test_preparation_only_state_is_not_sent_before_trigger_zone():
     row = early_watch(
         "EARLY/USDT", early_entry_ready=True, alert_phase="EARLY_ENTRY_READY",
-        breakout_state="not_ready",
+        breakout_state="not_ready", entry_ready_prebreakout=False,
     )
     selected = NOTIFIER.build_alert_rows({"candidates": [row], "all_results": []}, {})
-    assert selected["EARLY/USDT"]["_alert_kind"] == "EARLY_ENTRY_SETUP"
+    assert selected == {}
+
+
+def test_qualified_trigger_or_retest_setup_gets_one_unified_entry_plan():
+    row = early_watch(
+        "TRIGGER/USDT", entry_ready_prebreakout=True,
+        alert_phase="TRIGGER_NEAR", breakout_state="approaching",
+    )
+    selected = NOTIFIER.build_alert_rows({"candidates": [row], "all_results": []}, {})
+    assert selected["TRIGGER/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
 
 
 def test_early_entry_card_uses_entry_language_not_watch_language():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert '"SPOT ERKEN GİRİŞ PLANI"' in source
+    assert '"SPOT GİRİŞ PLANI"' in source
     assert '"GİRİŞ ARALIĞI"' in source
     assert '"TAKİP ARALIĞI"' not in source
 
 
-def test_early_entry_can_progress_to_trigger_entry_during_cooldown():
+def test_stage_upgrade_does_not_send_a_second_card_during_same_setup():
     assert NOTIFIER.should_send_alert(
-        is_new=True, cooldown_active=True,
-        current_kind="ENTRY_READY_SETUP", previous_kind="EARLY_ENTRY_SETUP",
-    ) is True
+        is_new=False, cooldown_active=True,
+        current_kind="SPOT_ENTRY_PLAN", previous_kind="SPOT_ENTRY_PLAN",
+    ) is False
 
 
 def test_early_watch_near_trigger_is_suppressed_even_with_tp():
@@ -152,21 +161,21 @@ def test_confirmed_setup_no_longer_requires_arbitrary_twenty_percent_target():
     row = confirmed("REALISTIC_TP/USDT", take_profit_plan={"tp1_reference": 11.0})
     selected = NOTIFIER.build_alert_rows({"candidates": [row], "all_results": []},
         {"confirmed_min_tp1_upside_pct": 8, "confirmed_min_reward_risk": 2})
-    assert selected["REALISTIC_TP/USDT"]["_alert_kind"] == "CONFIRMED_ENTRY_SETUP"
+    assert selected["REALISTIC_TP/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
 
 
 
-def test_confirmed_breakout_stage_can_bypass_early_watch_cooldown():
+def test_confirmed_breakout_cannot_create_second_card_after_entry_plan():
     assert NOTIFIER.should_send_alert(
-        is_new=True, cooldown_active=True,
-        current_kind="CONFIRMED_ENTRY_SETUP", previous_kind="EARLY_WATCH",
-    ) is True
+        is_new=False, cooldown_active=True,
+        current_kind="SPOT_ENTRY_PLAN", previous_kind="SPOT_ENTRY_PLAN",
+    ) is False
 
 
 def test_same_or_lower_alert_stage_respects_cooldown():
     assert NOTIFIER.should_send_alert(
         is_new=True, cooldown_active=True,
-        current_kind="EARLY_WATCH", previous_kind="EARLY_WATCH",
+        current_kind="SPOT_ENTRY_PLAN", previous_kind="SPOT_ENTRY_PLAN",
     ) is False
     assert NOTIFIER.should_send_alert(
         is_new=True, cooldown_active=True,
