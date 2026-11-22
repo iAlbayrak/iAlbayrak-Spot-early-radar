@@ -185,10 +185,11 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
                          else "TEYİT: 1S kapanış direnç üstü · hacim ≥1,5x · BTC'ye göre 4S güç pozitif")
     text(55, 565, confirmation_text, 16, GREEN, True)
 
-    section(590, "SPOT TAKİP PLANI")
+    is_early_entry = row.get("_alert_kind") == "EARLY_ENTRY_SETUP"
+    section(590, "SPOT ERKEN GİRİŞ PLANI" if is_early_entry else "SPOT GİRİŞ / RİSK PLANI")
     rounded((28, 632, W-28, 890))
     rows = [
-        ("TAKİP ARALIĞI", f"{fmt(entry_low)}  –  {fmt(entry_high)}", WHITE),
+        ("GİRİŞ ARALIĞI" if is_early_entry else "GİRİŞ / RETEST ARALIĞI", f"{fmt(entry_low)}  –  {fmt(entry_high)}", WHITE),
         ("DESTEK", fmt(support), WHITE),
         ("DİRENÇ", fmt(resistance), WHITE),
         ("ATR STOP BÖLGESİ", f"{fmt(stop_low)}  –  {fmt(stop_high)}", RED),
