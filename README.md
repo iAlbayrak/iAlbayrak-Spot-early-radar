@@ -68,5 +68,7 @@ Actions dakikalarının kesin hesabı GitHub faturalandırma ekranından kontrol
 - Ortak sembol filtresi ve rotasyon: `scripts/market_universe.py`
 - Tarayıcı: `scripts/early_radar_scan.py`
 - Telegram: `scripts/telegram_notify.py`
+- Canlı kaçırılan-hareket denetimi: `reports/early_radar_mover_audit.csv`
+- Manuel tarihsel kaçırılan-hareket replay'i: `scripts/missed_mover_diagnostic.py`
 - İleri sonuç takibi: `scripts/alert_outcome_tracker.py`
 - Canlı kurulum ve Telegram: [docs/telegram-live-monitor-setup.md](docs/telegram-live-monitor-setup.md)
