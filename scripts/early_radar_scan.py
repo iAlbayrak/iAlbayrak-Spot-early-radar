@@ -856,7 +856,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     tp_flags=list(flags)
     if is_price_extended(ret1, ret4, breakout_state):
         if "extended_move" not in tp_flags: tp_flags.append("extended_move")
-    tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],tp_flags,breakout_state,support_1h=support)
+    tp_plan=build_tp_plan(price,atr,risk,resistance,resistance_4h,resistance_1d,regime(fs["4h"])["state"],tp_flags,breakout_state,support_1h=support_48h)
     # A confirmed structural breakout is not vetoed merely because a +20%
     # target is absent. Targets remain optional evidence on the Telegram card.
     breakout_vr = breakout.get("confirmation_volume_ratio", vr)
