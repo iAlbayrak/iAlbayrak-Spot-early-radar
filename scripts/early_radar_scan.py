@@ -115,18 +115,20 @@ def technical_pattern_assessment(frame):
     if len(peaks) >= 3:
         p1, p2, p3 = peaks[-3:]
         shoulders_close = abs(high[p1] - high[p3]) / max(high[p1], high[p3]) <= 0.04
+        shoulders_spaced = (p2 - p1) >= 3 and (p3 - p2) >= 3
         head_higher = high[p2] >= max(high[p1], high[p3]) * 1.02
         between = [low[i] for i in troughs if p1 < i < p3]
         neckline = sum(between) / len(between) if len(between) >= 2 else None
-        if shoulders_close and head_higher:
+        if shoulders_close and shoulders_spaced and head_higher:
             hs_state = "breakdown_confirmed" if neckline is not None and close[-1] < neckline else "forming"
     if len(troughs) >= 3:
         p1, p2, p3 = troughs[-3:]
         shoulders_close = abs(low[p1] - low[p3]) / max(abs(low[p1]), abs(low[p3]), 1e-12) <= 0.04
+        shoulders_spaced = (p2 - p1) >= 3 and (p3 - p2) >= 3
         head_lower = low[p2] <= min(low[p1], low[p3]) * 0.98
         between = [high[i] for i in peaks if p1 < i < p3]
         neckline = sum(between) / len(between) if len(between) >= 2 else None
-        if shoulders_close and head_lower:
+        if shoulders_close and shoulders_spaced and head_lower:
             ihs_state = "breakout_confirmed" if neckline is not None and close[-1] > neckline else "forming"
 
     reasons = []
@@ -541,6 +543,8 @@ def higher_timeframe_context(daily):
     d = d.set_index("dt").sort_index()
     weekly = d.resample("W-SUN", label="right", closed="right").agg(
         {"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
+    # Exclude the still-forming current week; only completed weekly candles are context.
+    weekly = weekly[weekly.index <= d.index[-1]]
     out["weekly_bars"] = int(len(weekly))
     if len(weekly) >= 20:
         wc = weekly["close"]
@@ -553,6 +557,8 @@ def higher_timeframe_context(daily):
     # Monthly context is derived from already-fetched daily candles; no API calls added.
     monthly = d.resample("ME", label="right", closed="right").agg(
         {"open":"first","high":"max","low":"min","close":"last","volume":"sum"}).dropna(subset=["close"])
+    # Exclude the still-forming current month; partial monthly candles must not bias context.
+    monthly = monthly[monthly.index <= d.index[-1]]
     out["monthly_bars"] = int(len(monthly))
     if len(monthly) >= 12:
         mc = monthly["close"]
