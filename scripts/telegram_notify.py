@@ -404,10 +404,14 @@ def main() -> int:
     # Keep notification volume deliberately low; choose the strongest actionable plans.
     def alert_priority(item):
         row = item[0]
+        # Prefer a qualified trigger/retest location over a post-breakout entry
+        # when both compete for the limited card slots; extended breaks are
+        # already filtered by the scanner.
+        timing_priority = 1 if row.get("breakout_state") in {"approaching", "retest_watch"} else 0
         reward_risk = float(row.get("_reward_risk_reference") or 0)
         relative_strength = float((row.get("relative_strength_vs_btc_pct_points") or {}).get("4h") or 0)
         volume_ratio = float(row.get("relative_volume_20h") or 0)
-        return reward_risk, relative_strength, volume_ratio
+        return timing_priority, reward_risk, relative_strength, volume_ratio
     alert_budget = max(0, int(rules.get("alert_budget_per_scan", 3)))
     ranked_alerts = sorted(alerts, key=alert_priority, reverse=True)[:alert_budget]
     persisted_symbols = dict(previous)
