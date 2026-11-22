@@ -671,24 +671,31 @@ def structural_support_reference(frame, price, atr, lookback=48, max_distance_pc
                 pivots.append((i, low))
     if pivots:
         return float(pivots[-1][1])
-    recent_low = float(d["low"].tail(24).min())
-    distance = (float(price) / recent_low - 1.0) * 100.0 if recent_low > 0 else float("inf")
-    return recent_low if 0 < distance <= float(max_distance_pct) else None
+    return None
 
 
 def select_structural_support(frame, price, atr, support_48h, max_distance_pct=12.0):
-    """Return a nearby structural support and whether a fallback was used.
+    """Return nearest swing support, then a nearby 24h/48h fallback.
 
-    The 48h extreme is accepted only when it is itself within the same maximum
-    distance. Otherwise no actionable stop reference is returned.
+    Fallback status is explicit so reports distinguish a confirmed local pivot
+    from a range-low substitute. No fallback farther than max_distance_pct is
+    accepted as an actionable stop reference.
     """
     local = structural_support_reference(frame, price, atr, max_distance_pct=max_distance_pct)
     if local is not None:
         return local, False
-    if not ok(price) or float(price) <= 0 or not ok(support_48h) or float(support_48h) <= 0:
+    if not ok(price) or float(price) <= 0:
         return None, True
-    distance = (float(price) / float(support_48h) - 1.0) * 100.0
-    if 0 < distance <= float(max_distance_pct):
+    if frame is not None and len(frame):
+        recent_low = float(frame["low"].tail(24).min())
+        if recent_low > 0:
+            distance_24h = (float(price) / recent_low - 1.0) * 100.0
+            if 0 < distance_24h <= float(max_distance_pct):
+                return recent_low, True
+    if not ok(support_48h) or float(support_48h) <= 0:
+        return None, True
+    distance_48h = (float(price) / float(support_48h) - 1.0) * 100.0
+    if 0 < distance_48h <= float(max_distance_pct):
         return float(support_48h), True
     return None, True
 
