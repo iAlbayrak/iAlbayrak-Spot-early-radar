@@ -669,6 +669,22 @@ def test_priority_mover_slice_ranks_liquid_rebounds_by_strength():
     assert [row["symbol"] for row in selected[:2]] == ["REBOUND/USDT", "LOW/USDT"]
 
 
+def test_live_mover_audit_uses_existing_ticker_snapshot_and_fixed_ohlcv_budget():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert '"early_radar_mover_audit.csv"' in source
+    assert "NOT_SCANNED_WITHIN_250_SYMBOL_BUDGET" in source
+    assert "change < 10.0 and rebound < 8.0" in source
+    assert "no extra OHLCV calls" in source
+
+
+def test_manual_missed_mover_replay_reports_early_entry_without_guessing_historical_scan_rank():
+    source = (ROOT / "scripts" / "missed_mover_diagnostic.py").read_text(encoding="utf-8")
+    assert '"early_entry_ready": r.get("early_entry_ready")' in source
+    assert "first actionable early entry" in source
+    assert "Historical scan membership is not stored" in source
+    assert "scanned={rank <= int(S.RULES['max_symbols'])}" not in source
+
+
 def test_quality_screen_prioritizes_rebounds_from_the_24h_low():
     source = (ROOT / "scripts" / "quality_screen.py").read_text(encoding="utf-8")
     assert "rebound_from_24h_low_pct" in source
