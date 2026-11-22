@@ -1128,6 +1128,7 @@ def main():
         print(f"SCAN_SOURCE_COUNTS={json.dumps(source_counts,sort_keys=True)}")
         print(f"SCAN_ROTATION_SLOT={scan_rotation_slot}")
         print(f"PRIORITY_MOVERS_SELECTED={sum(str(row.get('priority_scan', '')).lower() in {'1','true','yes'} for row in selected)}")
+        print(f"PRIORITY_MOVERS_RESERVED_CAP={min(int(RULES.get('priority_mover_symbols', 30)), len(selected))}")
         print(f"SCAN_CORE_SYMBOLS={min(int(RULES.get('scan_core_symbols',150)),len(selected))}")
         print(f"SCAN_ROTATING_SYMBOLS={max(0,len(selected)-int(RULES.get('scan_core_symbols',150)))}")
 
