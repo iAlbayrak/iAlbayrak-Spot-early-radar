@@ -925,7 +925,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     preparation_ready = bool(
         preparation_evidence_count >= 2
         and ok(nearest_overhead_room)
-        and 0 < nearest_overhead_room <= float(RULES.get("preparation_max_resistance_distance_pct", 8.0))
+        and (
+            breakout_state == "retest_watch"
+            or nearest_overhead_room <= float(RULES.get("preparation_max_resistance_distance_pct", 8.0))
+        )
         and (not ok(ret4) or float(ret4) > -8.0)
     )
     breakout_confirmed = bool(
@@ -956,7 +959,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and four_hour_context_ok
         and daily_context_ok
         and ok(rel.get("4h")) and float(rel.get("4h")) > 0
-        and ok(vr) and float(vr) >= 1.0
+        and ok(vr) and float(vr) >= (0.8 if breakout_state == "retest_watch" else 1.0)
         and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
         and ok(spread) and float(spread) <= 0.5
         and ok(risk_pct) and 0 < float(risk_pct) <= 10.0
