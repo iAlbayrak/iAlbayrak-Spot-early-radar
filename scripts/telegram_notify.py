@@ -63,7 +63,7 @@ def should_send_alert(*, is_new: bool, cooldown_active: bool,
     """Allow a higher-confirmation stage through the cooldown; suppress same/lower stages."""
     if not is_new:
         return False
-    stage_rank = {"MOMENTUM_IGNITION": 1, "ENTRY_READY_SETUP": 2, "CONFIRMED_ENTRY_SETUP": 3}
+    stage_rank = {"EARLY_ENTRY_SETUP": 1, "ENTRY_READY_SETUP": 2, "CONFIRMED_ENTRY_SETUP": 3}
     current_rank = stage_rank.get(current_kind, 0)
     previous_rank = stage_rank.get(previous_kind or "", 0)
     return not cooldown_active or current_rank > previous_rank
@@ -180,7 +180,10 @@ def draw_card(row: dict, reason: str, regimes: dict) -> bytes:
     rr_label = fmt(row.get("_reward_risk_reference"), 2)
     text(55, 516, f"SİNYAL: {signal_kind} · R/R: {rr_label}R", 18, WHITE, True)
     text(55, 542, f"Hacim: {fmt(row.get('relative_volume_20h'), 4)}x · 1S: {pct(row.get('return_1h_pct'))} · 4S: {pct(row.get('return_4h_pct'))}", 18, MUTED)
-    text(55, 565, "TEYİT: 1S kapanış direnç üstü · hacim ≥1,5x · BTC'ye göre 4S güç pozitif", 16, GREEN, True)
+    confirmation_text = ("TEYİT: 4S yapı · günlük bağlam · yapısal stop · hedef/RR uygun"
+                         if row.get("_alert_kind") == "EARLY_ENTRY_SETUP"
+                         else "TEYİT: 1S kapanış direnç üstü · hacim ≥1,5x · BTC'ye göre 4S güç pozitif")
+    text(55, 565, confirmation_text, 16, GREEN, True)
 
     section(590, "SPOT TAKİP PLANI")
     rounded((28, 632, W-28, 890))
@@ -394,7 +397,9 @@ def main() -> int:
             previous_kind=old.get("alert_kind"),
         )
         if send_now:
-            if row.get("_alert_kind") == "ENTRY_READY_SETUP":
+            if row.get("_alert_kind") == "EARLY_ENTRY_SETUP":
+                reason = "YENİ ERKEN GİRİŞ FIRSATI"
+            elif row.get("_alert_kind") == "ENTRY_READY_SETUP":
                 reason = "YENİ GİRİŞE HAZIR YAPI"
             elif row.get("_alert_kind") == "EARLY_WATCH":
                 reason = "YENİ ERKEN İZLEME"
@@ -414,7 +419,7 @@ def main() -> int:
 
     sent = 0
     delivery_failed = False
-    # All Telegram cards are confirmed; rank by structural reward/risk then volume.
+    # Rank actionable cards by stage, structural reward/risk and volume.
     def alert_priority(item):
         row = item[0]
         reward_risk = float(row.get("_reward_risk_reference") or 0)
@@ -426,7 +431,9 @@ def main() -> int:
     delivered_symbols = set()
     for row, reason in ranked_alerts:
         symbol = str(row.get("symbol", ""))
-        if row.get("_alert_kind") == "ENTRY_READY_SETUP":
+        if row.get("_alert_kind") == "EARLY_ENTRY_SETUP":
+            caption = f"🟢 {symbol} · ERKEN GİRİŞ FIRSATI · YAPI / STOP / HEDEF KOŞULLARI UYGUN"
+        elif row.get("_alert_kind") == "ENTRY_READY_SETUP":
             caption = f"🟠 {symbol} · GİRİŞE HAZIR YAPI · KIRILIM/RETEST BÖLGESİ VE RİSK PLANI UYGUN"
         elif row.get("_alert_kind") == "EARLY_WATCH":
             caption = f"🟡 {symbol} · SADECE ERKEN İZLEME · TEYİT OLMADAN İŞLEM YOK"
