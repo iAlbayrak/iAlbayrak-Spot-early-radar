@@ -74,6 +74,13 @@ def test_qualified_prebreakout_base_is_sent_as_actionable_early_entry():
     assert selected["EARLY/USDT"]["_alert_kind"] == "EARLY_ENTRY_SETUP"
 
 
+def test_early_entry_card_uses_entry_language_not_watch_language():
+    source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
+    assert '"SPOT ERKEN GİRİŞ PLANI"' in source
+    assert '"GİRİŞ ARALIĞI"' in source
+    assert '"TAKİP ARALIĞI"' not in source
+
+
 def test_early_entry_can_progress_to_trigger_entry_during_cooldown():
     assert NOTIFIER.should_send_alert(
         is_new=True, cooldown_active=True,
