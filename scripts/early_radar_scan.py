@@ -1022,7 +1022,7 @@ def main():
 
     active_exchange_id = primary_exchange_id
     exchanges={}; markets_by_source={}; tickers_by_source={}
-    errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]; selected=[]
+    errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]; selected=[]; mover_audit_rows=[]
     try:
         # Open each public source once. OHLCV requests are still limited to the
         # selected max_symbols universe, not multiplied by the number of sources.
@@ -1095,6 +1095,26 @@ def main():
             core_symbols=int(RULES.get("scan_core_symbols",150)),slot=scan_rotation_slot,
             priority_symbols=int(RULES.get("priority_mover_symbols", 30)),
         )
+        selected_keys = {(row.get("exchange_source") or active_exchange_id, row.get("symbol")) for row in selected}
+        # Audit notable movers from already-fetched ticker metadata; no extra OHLCV calls.
+        for market_row in eligible_rows:
+            source = market_row.get("exchange_source") or active_exchange_id
+            symbol = market_row.get("symbol")
+            change = float(market_row.get("change_24h_pct") or 0)
+            rebound = float(market_row.get("rebound_from_24h_low_pct") or 0)
+            if change < 10.0 and rebound < 8.0:
+                continue
+            selected_now = (source, symbol) in selected_keys
+            mover_audit_rows.append({
+                "symbol": symbol, "exchange_source": source,
+                "change_24h_pct": change, "rebound_from_24h_low_pct": rebound,
+                "quote_volume_24h_usdt": market_row.get("quote_volume_24h_usdt"),
+                "priority_scan": market_row.get("priority_scan"), "priority_score": market_row.get("priority_score"),
+                "scan_status": "SELECTED_FOR_OHLCV" if selected_now else "NOT_SCANNED_WITHIN_250_SYMBOL_BUDGET",
+                "scan_reason": "selected_priority_or_core_or_rotation" if selected_now else "priority_capacity_or_rotation_limit",
+            })
+        mover_audit_rows.sort(key=lambda row: (row["change_24h_pct"], row["rebound_from_24h_low_pct"], float(row.get("quote_volume_24h_usdt") or 0)), reverse=True)
+        mover_audit_rows = mover_audit_rows[:200]
         source_counts={}
         for row in selected: source_counts[row.get("exchange_source") or active_exchange_id]=source_counts.get(row.get("exchange_source") or active_exchange_id,0)+1
         print(f"CRYPTO_ELIGIBLE_UNIVERSE={len(eligible_rows)}")
@@ -1116,6 +1136,8 @@ def main():
                     continue
                 result=analyse(sym,fs,tickers_by_source[source][sym],row.get("quality_class","unknown"),regimes)
                 result["exchange_source"]=source
+                result["ticker_change_24h_pct"]=row.get("change_24h_pct")
+                result["ticker_rebound_from_24h_low_pct"]=row.get("rebound_from_24h_low_pct")
                 results.append(result)
             except Exception as e:
                 errors.append({"symbol":sym,"exchange_source":source,"timeframe":"all","error":f"{type(e).__name__}: {e}"})
@@ -1158,6 +1180,21 @@ def main():
     for rank, row in enumerate(top10, 1):
         row["top10_rank"] = rank
     REPORTS.mkdir(parents=True,exist_ok=True)
+    scanned_by_key = {(row.get("exchange_source"), row.get("symbol")): row for row in results}
+    for audit_row in mover_audit_rows:
+        scanned_row = scanned_by_key.get((audit_row["exchange_source"], audit_row["symbol"]))
+        if scanned_row:
+            audit_row.update({
+                "scan_status": "SCANNED_BUT_NOT_CONFIRMED" if scanned_row.get("alert_phase") not in {"CONFIRMED_BREAKOUT", "TRIGGER_NEAR", "EARLY_ENTRY_READY"} else "SCANNED_ACTIONABLE_PHASE",
+                "alert_phase": scanned_row.get("alert_phase"), "breakout_state": scanned_row.get("breakout_state"),
+                "trend_4h": scanned_row.get("trend_4h"), "trend_1d": scanned_row.get("trend_1d"),
+                "spread_pct": scanned_row.get("spread_pct"), "structural_risk_pct": scanned_row.get("structural_risk_pct"),
+                "resistance_room_pct": scanned_row.get("resistance_room_pct"), "risk_flags": scanned_row.get("risk_flags"),
+            })
+    mover_fields = ["symbol","exchange_source","change_24h_pct","rebound_from_24h_low_pct","quote_volume_24h_usdt","priority_scan","priority_score","scan_status","scan_reason","alert_phase","breakout_state","trend_4h","trend_1d","spread_pct","structural_risk_pct","resistance_room_pct","risk_flags"]
+    with (REPORTS/"early_radar_mover_audit.csv").open("w",newline="",encoding="utf-8") as handle:
+        writer=csv.DictWriter(handle,fieldnames=mover_fields,extrasaction="ignore"); writer.writeheader(); writer.writerows(mover_audit_rows)
+    print(f"MOVER_AUDIT_ROWS={len(mover_audit_rows)}")
     report={"project":SETTINGS["project_name"],"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":active_exchange_id,"primary_exchange":primary_exchange_id,"fallback_exchange":fallback_exchange_id,"active_exchange_sources":list(exchanges.keys()),
       "mode":"read_only_research_no_trading","symbols_scanned":len(results),"candidate_count":sum(r["status"]=="watch_candidate" for r in results),
       "research_watchlist_count":len(watchlist),"research_watchlist":[{k:v for k,v in row.items()} for row in watchlist],
