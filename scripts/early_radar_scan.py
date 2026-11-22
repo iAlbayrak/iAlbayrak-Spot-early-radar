@@ -648,13 +648,43 @@ def higher_timeframe_context(daily):
             out["weekly_return_pct"] = round((wc.iloc[-1] / wc.iloc[-5] - 1) * 100, 2)
     return out
 
+def structural_support_reference(frame, price, atr, lookback=48, max_distance_pct=12.0):
+    """Choose the nearest confirmed local swing low for trade invalidation.
+
+    A deep wick from an older selloff must not define the stop for a fresh,
+    higher-low rebound. A pivot is confirmed only after two closed candles
+    to its right. The 48h extreme remains a separate context reference.
+    """
+    if frame is None or len(frame) < 8 or not ok(price) or float(price) <= 0:
+        return None
+    d = frame.reset_index(drop=True)
+    start = max(2, len(d) - int(lookback))
+    end = len(d) - 2
+    pivots = []
+    for i in range(start, end):
+        low = float(d.iloc[i]["low"])
+        neighbors = [float(v) for v in d.iloc[i-2:i]["low"]]
+        neighbors += [float(v) for v in d.iloc[i+1:i+3]["low"]]
+        if low <= min(neighbors) and low < float(price):
+            distance = (float(price) / low - 1.0) * 100.0
+            if distance <= float(max_distance_pct):
+                pivots.append((i, low))
+    if pivots:
+        return float(pivots[-1][1])
+    recent_low = float(d["low"].tail(24).min())
+    distance = (float(price) / recent_low - 1.0) * 100.0 if recent_low > 0 else float("inf")
+    return recent_low if 0 < distance <= float(max_distance_pct) else None
+
+
 def analyse(symbol,fs,ticker,qclass,regimes):
     h=features(fs["1h"]); f=features(fs["4h"]); day=features(fs["1d"]); higher=higher_timeframe_context(fs["1d"])
     x,y=h.iloc[-1],f.iloc[-1]; z=day.iloc[-1] if len(day) else None; price=float(x.close)
     atr=float(x.atr) if ok(x.atr) and x.atr>0 else price*.03
     if price<=0: raise ValueError("invalid close")
     prior_h=h.iloc[:-1]
-    support=float(prior_h.low.tail(48).min()) if len(prior_h) else float(h.low.min())
+    support_48h=float(prior_h.low.tail(48).min()) if len(prior_h) else float(h.low.min())
+    structural_support=structural_support_reference(prior_h, price, max(atr, float(y.atr) if ok(y.atr) and y.atr>0 else atr))
+    support=structural_support if structural_support is not None else support_48h
     resistance=float(prior_h.high.tail(48).max()) if len(prior_h) else float(h.high.max())
     resistance_4h=float(f.high.tail(30).max()) if len(f) else None
     resistance_1d=float(day.high.tail(30).max()) if len(day)>=20 else None
@@ -1023,7 +1053,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,"base_duration_hours":int(min(20,len(h))),"base_depth_pct":round(float(x.range_pct),2) if ok(x.range_pct) else None,"listing_age_status":"unknown_not_integrated","unlock_status":"unknown_not_integrated","multi_exchange_confirmation_status":"not_integrated","distance_to_30d_high_pct":round(distance_high30,2) if high30 is not None else None,"distance_to_90d_high_pct":round(distance_high90,2) if high90 is not None else None,
       "obv_flow_ratio_20h":obv_metrics["obv_flow_ratio"],"obv_price_return_20h_pct":obv_metrics["obv_price_return_pct"],"obv_accumulation_watch":obv_accumulation_watch,
       "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,"tradability_label":("NOT_ACTIONABLE_SPREAD" if spread is not None and spread>1.0 else "NOT_ACTIONABLE_STOP" if risk_pct is not None and risk_pct>12 else "QUALITY_UNKNOWN" if qclass in {"unknown","needs_data_review"} else "RESEARCH_LIQUIDITY_OK" if qclass=="liquidity_ok_for_research" else "CAUTION"),
-      "stop_model":"48h structural support minus 4h ATR buffer; R targets use this exact distance",
+      "support_48h_context":round(support_48h,12),
+      "structural_support_reference":round(support,12),
+      "stop_model":"nearest confirmed 1h swing low (fallback: nearby 24h base low; last resort: 48h low) minus 0.25x max(1h,4h) ATR; R targets use this exact distance",
       "trend_1h":regime(fs["1h"])["state"],"trend_4h":regime(fs["4h"])["state"],"trend_1d":regime(fs["1d"])["state"],
       "higher_timeframe_context":higher,"trend_1w":higher["weekly_state"],
       "rsi_1h":round(rsi,2),"relative_volume_20h":round(vr,2) if ok(vr) else None,"volume_anomaly_ratio_vs_prior_20h":round(vr,2) if ok(vr) else None,
