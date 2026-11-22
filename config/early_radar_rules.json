@@ -18,8 +18,7 @@
   },
   "blocking_flags": [
     "spread_very_wide",
-    "limited_resistance_room",
-    "volume_without_price_progress"
+    "limited_resistance_room"
   ],
   "notes": [
     "Initial research thresholds only; not backtested.",
