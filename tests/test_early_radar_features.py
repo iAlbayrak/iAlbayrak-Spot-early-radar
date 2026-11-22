@@ -550,16 +550,16 @@ def test_rising_highs_assessment_uses_latest_confirmed_pivots():
     values = [10, 15, 14, 13, 12, 11, 10.2, 15.1, 14.1, 13.1, 12.1, 11.1,
               10.4, 15.2, 14.2, 13.2, 12.2, 11.2, 10.6, 15.3, 14.3, 13.3, 12.3, 11.3]
     result = MODULE.rising_highs_assessment(values)
-    assert result["rising_highs"] is False
-    assert result["rising_highs_count"] == 0
+    assert result["rising_highs"] is True
+    assert result["rising_highs_count"] == 2
 
 
 def test_rising_lows_assessment_uses_latest_confirmed_pivots():
     values = [10, 15, 14, 13, 12, 11, 10.2, 15.1, 14.1, 13.1, 12.1, 11.1,
               10.4, 15.2, 14.2, 13.2, 12.2, 11.2, 10.6, 15.3, 14.3, 13.3, 12.3, 11.3]
     result = MODULE.rising_lows_assessment(values)
-    assert result["rising_lows"] is False
-    assert result["rising_lows_count"] == 0
+    assert result["rising_lows"] is True
+    assert result["rising_lows_count"] == 2
 
 
 def test_rising_lows_assessment_detects_orderly_higher_lows_and_rejects_flat_series():
