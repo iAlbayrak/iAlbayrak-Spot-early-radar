@@ -676,6 +676,23 @@ def structural_support_reference(frame, price, atr, lookback=48, max_distance_pc
     return recent_low if 0 < distance <= float(max_distance_pct) else None
 
 
+def select_structural_support(frame, price, atr, support_48h, max_distance_pct=12.0):
+    """Return a nearby structural support and whether a fallback was used.
+
+    The 48h extreme is accepted only when it is itself within the same maximum
+    distance. Otherwise no actionable stop reference is returned.
+    """
+    local = structural_support_reference(frame, price, atr, max_distance_pct=max_distance_pct)
+    if local is not None:
+        return local, False
+    if not ok(price) or float(price) <= 0 or not ok(support_48h) or float(support_48h) <= 0:
+        return None, True
+    distance = (float(price) / float(support_48h) - 1.0) * 100.0
+    if 0 < distance <= float(max_distance_pct):
+        return float(support_48h), True
+    return None, True
+
+
 def analyse(symbol,fs,ticker,qclass,regimes):
     h=features(fs["1h"]); f=features(fs["4h"]); day=features(fs["1d"]); higher=higher_timeframe_context(fs["1d"])
     x,y=h.iloc[-1],f.iloc[-1]; z=day.iloc[-1] if len(day) else None; price=float(x.close)
@@ -683,14 +700,12 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     if price<=0: raise ValueError("invalid close")
     prior_h=h.iloc[:-1]
     support_48h=float(prior_h.low.tail(48).min()) if len(prior_h) else float(h.low.min())
-    structural_support=structural_support_reference(prior_h, price, max(atr, float(y.atr) if ok(y.atr) and y.atr>0 else atr))
-    support_fallback_used = structural_support is None
-    support_48h_distance_pct = (price / support_48h - 1.0) * 100.0 if support_48h > 0 else float("inf")
-    # Never fall back to a distant 48h wick: if no nearby confirmed structure
-    # exists, mark invalidation unavailable and keep the setup non-actionable.
-    support = structural_support if structural_support is not None else (
-        support_48h if 0 < support_48h_distance_pct <= 12.0 else 0.0
+    structural_support, support_fallback_used = select_structural_support(
+        prior_h, price, max(atr, float(y.atr) if ok(y.atr) and y.atr>0 else atr), support_48h
     )
+    support_48h_distance_pct = (price / support_48h - 1.0) * 100.0 if support_48h > 0 else float("inf")
+    # Missing nearby support is explicitly non-actionable, never a forced stop.
+    support = structural_support if structural_support is not None else 0.0
     resistance=float(prior_h.high.tail(48).max()) if len(prior_h) else float(h.high.max())
     resistance_4h=float(f.high.tail(30).max()) if len(f) else None
     resistance_1d=float(day.high.tail(30).max()) if len(day)>=20 else None
