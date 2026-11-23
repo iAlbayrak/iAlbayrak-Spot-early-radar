@@ -1,7 +1,19 @@
 {
-  "updated_at_utc": "2026-11-22T21:22:23.014601+00:00",
-  "last_scan_at_utc": "2026-11-22T21:22:22.546343+00:00",
+  "updated_at_utc": "2026-11-23T01:46:30.829185+00:00",
+  "last_scan_at_utc": "2026-11-23T01:46:30.352572+00:00",
   "symbols": {
+    "XINTC/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-11-23T01:46:30.829185+00:00",
+      "last_alert_utc": "2026-11-23T01:46:30.829185+00:00"
+    },
+    "DELLG/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-11-23T01:46:30.829185+00:00",
+      "last_alert_utc": "2026-11-23T01:46:30.829185+00:00"
+    },
     "UNHG/USDT": {
       "active": false,
       "alert_kind": "ENTRY_READY_SETUP",
