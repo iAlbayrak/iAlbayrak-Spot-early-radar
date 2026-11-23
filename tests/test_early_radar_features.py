@@ -744,3 +744,15 @@ def test_support_selector_allows_48h_fallback_only_when_nearby():
     )
     assert support == 100.0
     assert used_fallback is True
+
+
+
+def test_early_discovery_watch_surfaces_quiet_structural_movers_without_relaxing_entry_gates():
+    scanner = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    notifier = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
+    assert '"early_discovery_watch"] = bool(' in scanner
+    assert 'RULES.get("early_discovery_min_score", 12)' in scanner
+    assert '"early_discovery_watch":early_watch["early_discovery_watch"]' in scanner
+    assert 'r.get("early_watch_candidate") or r.get("early_discovery_watch")' in scanner
+    # Discovery is report-only: Telegram must not consume the new field.
+    assert "early_discovery_watch" not in notifier
