@@ -1071,6 +1071,22 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and risk > 0
         and not ("volume_without_price_progress" in flags and not obv_accumulation_watch)
     )
+    # Separate quiet-mover discovery from setup/entry qualification. This research-only
+    # lane catches developing structure before the two-family preparation gate;
+    # it never changes eligible, entry_ready, Telegram, or execution conditions.
+    early_watch["early_discovery_watch"] = bool(
+        early_watch["early_watch_score"] >= int(RULES.get("early_discovery_min_score", 12))
+        and trend_4h_state in {"bullish", "mixed"}
+        and trend_1d_state in {"bullish", "mixed", "unknown"}
+        and ok(rsi) and 40.0 <= float(rsi) <= 68.0
+        and (not ok(ret4) or float(ret4) > -8.0)
+        and not is_price_extended(ret1, ret4, breakout_state)
+        and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
+    )
+    early_watch["early_discovery_note"] = (
+        "RESEARCH_ONLY: developing pre-move evidence; not an entry or Telegram signal."
+        if early_watch["early_discovery_watch"] else None
+    )
     extended_move = ("extended_move" in flags or is_price_extended(ret1, ret4, breakout_state))
     if momentum_ignition:
         alert_phase = "MOMENTUM_IGNITION_WATCH"
@@ -1147,6 +1163,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "inverse_head_shoulders_state_1d":patterns_1d.get("inverse_head_shoulders_state"),
       "early_watch_score":early_watch["early_watch_score"],
       "early_watch_candidate":early_watch["early_watch_candidate"],
+      "early_discovery_watch":early_watch["early_discovery_watch"],
+      "early_discovery_note":early_watch["early_discovery_note"],
       "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
       "early_watch_note":early_watch["early_watch_note"],
       "fundamentals_status":"unknown_not_integrated" if "fundamentals_unknown" in flags else "integrated",
@@ -1316,7 +1334,11 @@ def main():
     results.sort(key=lambda r:(r["status"]=="watch_candidate",r["score"]),reverse=True)
     # A ranked research watchlist remains useful even when no setup clears the stricter candidate gates.
     watchlist=results[:int(RULES.get("research_watchlist_size",20))]
-    early_watchlist=sorted([r for r in results if r.get("early_watch_candidate")], key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)), reverse=True)
+    early_watchlist=sorted(
+        [r for r in results if r.get("early_watch_candidate") or r.get("early_discovery_watch")],
+        key=lambda r:(r.get("early_watch_score",0),r.get("potential_score_excluding_market_regime",0)),
+        reverse=True
+    )
     # Multi-family equal-weight percentile ranking; this is relative rank, not a probability.
     rank_features = {
         "compression": lambda r: int(bool(r.get("range_compression_watch"))),
