@@ -1,0 +1,77 @@
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from discovery_replay import build_scan_universe_audit, forward_outcome, replay_symbol_frames
+
+
+def test_universe_audit_accounts_for_selected_and_excluded_rows_without_mutating_selection():
+    rows = [
+        {"symbol": f"C{i}/USDT", "quote_volume_24h_usdt": 1000-i,
+         "priority_scan": "true" if i == 3 else "false", "priority_score": 10 if i == 3 else 0}
+        for i in range(8)
+    ]
+    selected = [rows[3], rows[0], rows[1]]
+    before = [r["symbol"] for r in selected]
+    audit = build_scan_universe_audit(rows, selected, slot=7)
+    assert len(audit) == len(rows)
+    assert sum(r["selected_for_ohlcv"] for r in audit) == 3
+    assert next(r for r in audit if r["symbol"] == "C3/USDT")["selection_bucket"] == "priority"
+    assert next(r for r in audit if r["symbol"] == "C7/USDT")["selection_bucket"] == "outside_250_budget"
+    assert [r["symbol"] for r in selected] == before
+
+
+def test_forward_outcome_uses_only_candles_after_decision_time():
+    frame = pd.DataFrame({
+        "ts": [0, 3_600_000, 7_200_000, 10_800_000],
+        "open": [100, 100, 100, 100],
+        "high": [101, 110, 112, 108],
+        "low": [99, 98, 97, 96],
+        "close": [100, 105, 108, 107],
+        "volume": [1, 1, 1, 1],
+    })
+    result = forward_outcome(frame, 3_600_000, 100, 2)
+    assert result["observations"] == 2
+    assert result["close_return_pct"] == 8.0
+    assert result["mfe_pct"] == 12.0
+    assert result["mae_pct"] == -4.0
+
+
+def test_replay_passes_only_closed_timeframe_candles_and_tracks_forward_horizons():
+    hourly = pd.DataFrame({
+        "ts": [i * 3_600_000 for i in range(8)],
+        "open": [100.0] * 8, "high": [101.0 + i for i in range(8)],
+        "low": [99.0] * 8, "close": [100.0 + i for i in range(8)],
+        "volume": [10.0] * 8,
+    })
+    four_hour = pd.DataFrame({
+        "ts": [0, 4 * 3_600_000],
+        "open": [100.0, 104.0], "high": [105.0, 109.0],
+        "low": [99.0, 103.0], "close": [104.0, 108.0], "volume": [40.0, 40.0],
+    })
+    daily = pd.DataFrame(columns=hourly.columns)
+    seen = []
+
+    def analyze(symbol, fs, ticker, quality, regimes):
+        seen.append((int(fs["1h"].iloc[-1]["ts"]), len(fs["4h"])))
+        return {"status": "monitor_or_reject", "alert_phase": "MONITOR",
+                "early_discovery_watch": True, "risk_flags": []}
+
+    rows = replay_symbol_frames(
+        "TEST/USDT", {"1h": hourly, "4h": four_hour, "1d": daily},
+        analyze, lambda symbol, price, ts: {"bid": price * .999, "ask": price * 1.001},
+        step_hours=3, horizons=(3,)
+    )
+    assert rows
+    assert all(ts + 3_600_000 <= row["decision_time_ms"] for (ts, _), row in zip(seen, rows))
+    assert seen[0][1] == 0  # 4h candle is not exposed before its close
+    assert rows[0]["early_discovery_watch"] is True
+    assert "3h_mfe_pct" in rows[0]
+
+
+def test_replay_rejects_zero_step():
+    with __import__("pytest").raises(ValueError):
+        replay_symbol_frames("X", {"1h": pd.DataFrame()}, lambda *a: {}, lambda *a: {}, step_hours=0)
