@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from early_radar_shared import early_setup_points as shared_early_setup_points, obv_flow_metrics
 from market_universe import is_non_crypto_wrapped_symbol, select_rotating_scan_universe
+from discovery_replay import build_scan_universe_audit
 
 
 def is_equity_linked_symbol(symbol):
@@ -1275,6 +1276,10 @@ def main():
             core_symbols=int(RULES.get("scan_core_symbols",150)),slot=scan_rotation_slot,
             priority_symbols=int(RULES.get("priority_mover_symbols", 30)),
         )
+        universe_audit_rows = build_scan_universe_audit(
+            eligible_rows, selected, scan_rotation_slot,
+            priority_limit=int(RULES.get("priority_mover_symbols", 30)),
+        )
         selected_keys = {(row.get("exchange_source") or active_exchange_id, row.get("symbol")) for row in selected}
         # Audit notable movers from already-fetched ticker metadata; no extra OHLCV calls.
         for market_row in eligible_rows:
@@ -1381,6 +1386,13 @@ def main():
                 "spread_pct": scanned_row.get("spread_pct"), "structural_risk_pct": scanned_row.get("structural_risk_pct"),
                 "resistance_room_pct": scanned_row.get("resistance_room_pct"), "risk_flags": scanned_row.get("risk_flags"),
             })
+    with (REPORTS/"early_radar_universe_audit.csv").open("w",newline="",encoding="utf-8") as handle:
+        audit_fields = list(universe_audit_rows[0].keys()) if universe_audit_rows else [
+            "symbol","exchange_source","universe_rank_by_quote_volume","scan_rotation_slot",
+            "selected_for_ohlcv","selection_bucket"
+        ]
+        writer=csv.DictWriter(handle,fieldnames=audit_fields,extrasaction="ignore")
+        writer.writeheader(); writer.writerows(universe_audit_rows)
     mover_fields = ["symbol","exchange_source","change_24h_pct","rebound_from_24h_low_pct","quote_volume_24h_usdt","priority_scan","priority_score","scan_status","scan_reason","alert_phase","breakout_state","trend_4h","trend_1d","spread_pct","structural_risk_pct","resistance_room_pct","risk_flags"]
     with (REPORTS/"early_radar_mover_audit.csv").open("w",newline="",encoding="utf-8") as handle:
         writer=csv.DictWriter(handle,fieldnames=mover_fields,extrasaction="ignore"); writer.writeheader(); writer.writerows(mover_audit_rows)
@@ -1450,6 +1462,6 @@ def main():
     print("TRADING_ENABLED=false")
     print(f"TELEGRAM_ENABLED_IN_SETTINGS={str(bool(SETTINGS.get('telegram_enabled', False))).lower()}")
     print("TELEGRAM_CREDENTIALS_CHECKED_BY=scripts/telegram_notify.py")
-    print("REPORTS=reports/early_radar_report.json,reports/early_radar_candidates.csv")
+    print("REPORTS=reports/early_radar_report.json,reports/early_radar_candidates.csv,reports/early_radar_universe_audit.csv")
     return 0 if scan_healthy else 1
 if __name__=="__main__": raise SystemExit(main())
