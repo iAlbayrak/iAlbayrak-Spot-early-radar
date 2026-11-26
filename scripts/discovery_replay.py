@@ -8,7 +8,7 @@ import pandas as pd
 TF_MS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 
 
-def build_scan_universe_audit(rows, selected, slot: int):
+def build_scan_universe_audit(rows, selected, slot: int, priority_limit: int = 0):
     """Return one auditable row per eligible ticker without changing selection."""
     selected_ids = {id(row) for row in selected}
     ordered = list(rows)
@@ -17,7 +17,7 @@ def build_scan_universe_audit(rows, selected, slot: int):
         float(r.get("priority_score") or r.get("change_24h_pct") or 0),
         float(r.get("quote_volume_24h_usdt") or 0),
     ), reverse=True)
-    priority_ids = {id(r) for r in priority[:max(0, len(selected))]}
+    priority_ids = {id(r) for r in priority[:max(0, int(priority_limit))]}
     selected_priority_ids = priority_ids & selected_ids
     audit = []
     for rank, row in enumerate(ordered, 1):
