@@ -1203,7 +1203,7 @@ def main():
 
     active_exchange_id = primary_exchange_id
     exchanges={}; markets_by_source={}; tickers_by_source={}
-    errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]; selected=[]; mover_audit_rows=[]
+    errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]; selected=[]; mover_audit_rows=[]; universe_audit_rows=[]
     try:
         # Open each public source once. OHLCV requests are still limited to the
         # selected max_symbols universe, not multiplied by the number of sources.
