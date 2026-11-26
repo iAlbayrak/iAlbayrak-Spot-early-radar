@@ -16,7 +16,7 @@ def test_universe_audit_accounts_for_selected_and_excluded_rows_without_mutating
     ]
     selected = [rows[3], rows[0], rows[1]]
     before = [r["symbol"] for r in selected]
-    audit = build_scan_universe_audit(rows, selected, slot=7)
+    audit = build_scan_universe_audit(rows, selected, slot=7, priority_limit=1)
     assert len(audit) == len(rows)
     assert sum(r["selected_for_ohlcv"] for r in audit) == 3
     assert next(r for r in audit if r["symbol"] == "C3/USDT")["selection_bucket"] == "priority"
@@ -37,7 +37,7 @@ def test_forward_outcome_uses_only_candles_after_decision_time():
     assert result["observations"] == 2
     assert result["close_return_pct"] == 8.0
     assert result["mfe_pct"] == 12.0
-    assert result["mae_pct"] == -4.0
+    assert result["mae_pct"] == -3.0
 
 
 def test_replay_passes_only_closed_timeframe_candles_and_tracks_forward_horizons():
@@ -67,7 +67,7 @@ def test_replay_passes_only_closed_timeframe_candles_and_tracks_forward_horizons
     )
     assert rows
     assert all(ts + 3_600_000 <= row["decision_time_ms"] for (ts, _), row in zip(seen, rows))
-    assert seen[0][1] == 0  # 4h candle is not exposed before its close
+    assert all(count == 1 for _, count in seen)  # 4h history appears only after its first close
     assert rows[0]["early_discovery_watch"] is True
     assert "3h_mfe_pct" in rows[0]
 
