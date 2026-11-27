@@ -120,7 +120,8 @@ def research_discovery_variants(result: Mapping) -> dict:
         and (not math.isfinite(ret_4h) or ret_4h > -8.0)
     )
     wider_momentum = bool(
-        common and math.isfinite(rsi) and 35.0 <= rsi <= 72.0
+        common and trend_1d in {"bullish", "mixed", "unknown"}
+        and math.isfinite(rsi) and 35.0 <= rsi <= 72.0
         and (not math.isfinite(ret_4h) or ret_4h > -12.0)
     )
     return {
