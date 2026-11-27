@@ -159,3 +159,35 @@ def test_ohlcv_snapshot_serializes_only_available_closed_frames():
 def test_replay_rejects_zero_step():
     with __import__("pytest").raises(ValueError):
         replay_symbol_frames("X", {"1h": pd.DataFrame()}, lambda *a: {}, lambda *a: {}, step_hours=0)
+
+
+def test_point_in_time_snapshot_frame_excludes_future_archives_and_open_candles():
+    from discovery_replay import point_in_time_snapshot_frame
+
+    hour = 3_600_000
+    rows = [
+        # Available by slot 8 (24h); only candles closed by slot 8 are eligible.
+        {"snapshot_slot_utc": 8, "symbol": "X/USDT", "timeframe": "1h",
+         "ts": 20 * hour, "open": 1, "high": 2, "low": .5, "close": 1.5, "volume": 10},
+        {"snapshot_slot_utc": 8, "symbol": "X/USDT", "timeframe": "1h",
+         "ts": 23 * hour, "open": 1, "high": 2, "low": .5, "close": 1.5, "volume": 10},
+        # Same candle first appears in a later snapshot with altered values:
+        # earlier point-in-time data must remain authoritative.
+        {"snapshot_slot_utc": 16, "symbol": "X/USDT", "timeframe": "1h",
+         "ts": 20 * hour, "open": 1, "high": 99, "low": .5, "close": 90, "volume": 99},
+        {"snapshot_slot_utc": 8, "symbol": "Y/USDT", "timeframe": "1h",
+         "ts": 20 * hour, "open": 1, "high": 2, "low": .5, "close": 1.5, "volume": 10},
+    ]
+    result = point_in_time_snapshot_frame(rows, "X/USDT", "1h", decision_slot_utc=8)
+    assert result["ts"].tolist() == [20 * hour]
+    assert result.iloc[0]["close"] == 1.5
+    assert point_in_time_snapshot_frame(rows, "X/USDT", "1h", 7).empty
+
+
+def test_point_in_time_snapshot_frame_validates_timeframe_and_missing_data():
+    import pytest
+    from discovery_replay import point_in_time_snapshot_frame
+
+    assert point_in_time_snapshot_frame([], "X/USDT", "4h", 8).empty
+    with pytest.raises(ValueError):
+        point_in_time_snapshot_frame([], "X/USDT", "15m", 8)
