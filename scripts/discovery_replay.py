@@ -43,6 +43,31 @@ def build_scan_universe_audit(rows, selected, slot: int, priority_limit: int = 0
     return audit
 
 
+
+def build_ohlcv_snapshot_rows(symbol: str, exchange_source: str,
+                              frames: Mapping[str, pd.DataFrame],
+                              snapshot_slot_utc: int) -> list[dict]:
+    """Serialize already-fetched closed OHLCV candles for daily research archives."""
+    rows = []
+    for timeframe in ("1h", "4h", "1d"):
+        frame = frames.get(timeframe)
+        if frame is None or frame.empty:
+            continue
+        for candle in frame.itertuples(index=False):
+            rows.append({
+                "snapshot_slot_utc": int(snapshot_slot_utc),
+                "symbol": symbol,
+                "exchange_source": exchange_source,
+                "timeframe": timeframe,
+                "ts": int(candle.ts),
+                "open": float(candle.open),
+                "high": float(candle.high),
+                "low": float(candle.low),
+                "close": float(candle.close),
+                "volume": float(candle.volume),
+            })
+    return rows
+
 def _closed_at(frame: pd.DataFrame, timeframe: str, timestamp_ms: int) -> pd.DataFrame:
     """Only expose candles whose close time is at or before the decision time."""
     if timeframe not in TF_MS or frame is None or frame.empty:
