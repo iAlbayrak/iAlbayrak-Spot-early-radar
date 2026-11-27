@@ -70,6 +70,118 @@ def forward_outcome(hourly: pd.DataFrame, decision_ms: int, entry_price: float,
     }
 
 
+
+def research_discovery_variants(result: Mapping) -> dict:
+    """Evaluate one-factor research variants without changing live scanner gates.
+
+    The daily-relaxed variant removes only the daily-trend veto. The broad
+    variant separately tests a modestly wider RSI/4h-return envelope. Both
+    retain the 4h trend, non-extension and execution-quality exclusions.
+    These are discovery labels for offline evaluation, never entry signals.
+    """
+    score = result.get("early_watch_score")
+    try:
+        score_ok = score is not None and float(score) >= 12
+    except (TypeError, ValueError):
+        score_ok = False
+    trend_4h = result.get("trend_4h")
+    trend_1d = result.get("trend_1d")
+    rsi = result.get("rsi_1h")
+    ret_1h = result.get("return_1h_pct")
+    ret_4h = result.get("return_4h_pct")
+    quality = result.get("quality_class", "unknown")
+    breakout_state = result.get("breakout_state")
+    try:
+        rsi = float(rsi)
+    except (TypeError, ValueError):
+        rsi = float("nan")
+    try:
+        ret_1h = float(ret_1h)
+    except (TypeError, ValueError):
+        ret_1h = float("nan")
+    try:
+        ret_4h = float(ret_4h)
+    except (TypeError, ValueError):
+        ret_4h = float("nan")
+    quality_ok = quality not in {"high_execution_risk", "needs_data_review", "unknown"}
+    not_extended = (
+        breakout_state != "confirmed_extended"
+        and not (math.isfinite(ret_1h) and abs(ret_1h) > 12.0)
+        and not (math.isfinite(ret_4h) and ret_4h >= 20.0)
+    )
+    common = bool(score_ok and trend_4h in {"bullish", "mixed"} and quality_ok and not_extended)
+    current_gate = bool(
+        common and trend_1d in {"bullish", "mixed", "unknown"}
+        and math.isfinite(rsi) and 40.0 <= rsi <= 68.0
+        and (not math.isfinite(ret_4h) or ret_4h > -8.0)
+    )
+    daily_relaxed = bool(
+        common and math.isfinite(rsi) and 40.0 <= rsi <= 68.0
+        and (not math.isfinite(ret_4h) or ret_4h > -8.0)
+    )
+    wider_momentum = bool(
+        common and trend_1d in {"bullish", "mixed", "unknown"}
+        and math.isfinite(rsi) and 35.0 <= rsi <= 72.0
+        and (not math.isfinite(ret_4h) or ret_4h > -12.0)
+    )
+    return {
+        "research_gate_current_reconstructed": current_gate,
+        "research_gate_daily_relaxed": daily_relaxed,
+        "research_gate_wider_momentum": wider_momentum,
+        "research_gate_daily_only_blocked": bool(daily_relaxed and not current_gate),
+        "research_gate_wider_only_added": bool(wider_momentum and not daily_relaxed),
+    }
+
+
+def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct=10.0):
+    """Aggregate offline discovery variants; no-threshold-hit is not a trade FP.
+
+    Rows are point-in-time replay decisions. Overlapping decisions are retained
+    as observations; callers should not interpret them as independent trades.
+    """
+    variants = (
+        "research_gate_current_reconstructed",
+        "research_gate_daily_relaxed",
+        "research_gate_wider_momentum",
+    )
+    summary = []
+    for variant in variants:
+        selected = [row for row in rows if bool(row.get(variant))]
+        for horizon in horizons:
+            prefix = f"{int(horizon)}h_"
+            covered = []
+            for row in selected:
+                try:
+                    observations = int(row.get(prefix + "observations") or 0)
+                    close_return = float(row.get(prefix + "close_return_pct"))
+                    mfe = float(row.get(prefix + "mfe_pct"))
+                    mae = float(row.get(prefix + "mae_pct"))
+                except (TypeError, ValueError):
+                    continue
+                if observations > 0 and all(math.isfinite(v) for v in (close_return, mfe, mae)):
+                    covered.append((close_return, mfe, mae))
+            closes = [item[0] for item in covered]
+            mfes = [item[1] for item in covered]
+            maes = [item[2] for item in covered]
+            count = len(covered)
+            summary.append({
+                "variant": variant,
+                "horizon_hours": int(horizon),
+                "candidate_decisions": len(selected),
+                "outcome_covered_decisions": count,
+                "outcome_coverage_pct": round(100.0 * count / len(selected), 2) if selected else None,
+                "mean_close_return_pct": round(sum(closes) / count, 4) if count else None,
+                "median_close_return_pct": round(float(pd.Series(closes).median()), 4) if count else None,
+                "mean_mfe_pct": round(sum(mfes) / count, 4) if count else None,
+                "mean_mae_pct": round(sum(maes) / count, 4) if count else None,
+                "positive_close_rate_pct": round(100.0 * sum(v > 0 for v in closes) / count, 2) if count else None,
+                "mfe_threshold_hit_rate_pct": round(100.0 * sum(v >= float(mfe_threshold_pct) for v in mfes) / count, 2) if count else None,
+                "no_mfe_threshold_hit_rate_pct": round(100.0 * sum(v < float(mfe_threshold_pct) for v in mfes) / count, 2) if count else None,
+                "mfe_threshold_pct": float(mfe_threshold_pct),
+                "interpretation_note": "Overlapping replay decisions are not independent trades; no-threshold-hit rate is a screening metric, not a calibrated false-positive rate.",
+            })
+    return summary
+
 def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
                          analyze_fn: Callable, ticker_fn: Callable,
                          regimes_fn: Callable | None = None,
@@ -108,10 +220,32 @@ def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
                 "alert_phase": result.get("alert_phase"),
                 "early_watch_candidate": bool(result.get("early_watch_candidate")),
                 "early_discovery_watch": bool(result.get("early_discovery_watch")),
+                # Preserve the underlying point-in-time evidence so missed-mover
+                # reviews can distinguish a missing clue from a restrictive gate.
+                "early_watch_score": result.get("early_watch_score"),
+                "early_watch_reasons": result.get("early_watch_reasons"),
+                "preparation_evidence_count": result.get("preparation_evidence_count"),
+                "preparation_stage_ready": bool(result.get("preparation_stage_ready")),
+                "rising_lows": bool(result.get("rising_lows")),
+                "rising_highs": bool(result.get("rising_highs")),
+                "range_compression_watch": bool(result.get("range_compression_watch")),
+                "obv_accumulation_watch": bool(result.get("obv_accumulation_watch")),
+                "obv_flow_ratio_20h": result.get("obv_flow_ratio_20h"),
+                "relative_strength_vs_btc_pct_points": result.get("relative_strength_vs_btc_pct_points"),
+                "breakout_distance_to_resistance_pct": result.get("breakout_distance_to_resistance_pct"),
+                "risk_score_heuristic_0_100": result.get("risk_score_heuristic_0_100"),
                 "entry_ready_prebreakout": bool(result.get("entry_ready_prebreakout")),
                 "early_entry_ready": bool(result.get("early_entry_ready")),
                 "risk_flags": result.get("risk_flags"),
                 "breakout_state": result.get("breakout_state"),
+                "trend_4h": result.get("trend_4h"),
+                "trend_1d": result.get("trend_1d"),
+                "rsi_1h": result.get("rsi_1h"),
+                "return_1h_pct": result.get("return_1h_pct"),
+                "return_4h_pct": result.get("return_4h_pct"),
+                "quality_class": result.get("quality_class"),
+                "spread_pct": result.get("spread_pct"),
+                **research_discovery_variants(result),
             }
             for horizon in horizons:
                 outcome = forward_outcome(hourly, decision_ms, price, int(horizon))

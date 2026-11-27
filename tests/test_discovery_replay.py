@@ -58,7 +58,14 @@ def test_replay_passes_only_closed_timeframe_candles_and_tracks_forward_horizons
     def analyze(symbol, fs, ticker, quality, regimes):
         seen.append((int(fs["1h"].iloc[-1]["ts"]), len(fs["4h"])))
         return {"status": "monitor_or_reject", "alert_phase": "MONITOR",
-                "early_discovery_watch": True, "risk_flags": []}
+                "early_discovery_watch": True, "risk_flags": [],
+                "early_watch_score": 19, "early_watch_reasons": "higher_lows;obv_flow",
+                "preparation_evidence_count": 2, "preparation_stage_ready": True,
+                "rising_lows": True, "rising_highs": False,
+                "range_compression_watch": True, "obv_accumulation_watch": True,
+                "obv_flow_ratio_20h": 0.31, "relative_strength_vs_btc_pct_points": 1.4,
+                "breakout_distance_to_resistance_pct": 6.2,
+                "risk_score_heuristic_0_100": 24}
 
     rows = replay_symbol_frames(
         "TEST/USDT", {"1h": hourly, "4h": four_hour, "1d": daily},
@@ -69,8 +76,71 @@ def test_replay_passes_only_closed_timeframe_candles_and_tracks_forward_horizons
     assert all(ts + 3_600_000 <= row["decision_time_ms"] for (ts, _), row in zip(seen, rows))
     assert all(count == 1 for _, count in seen)  # 4h history appears only after its first close
     assert rows[0]["early_discovery_watch"] is True
+    assert rows[0]["early_watch_score"] == 19
+    assert rows[0]["preparation_evidence_count"] == 2
+    assert rows[0]["obv_flow_ratio_20h"] == 0.31
+    assert rows[0]["breakout_distance_to_resistance_pct"] == 6.2
+    assert rows[0]["rising_lows"] is True
     assert "3h_mfe_pct" in rows[0]
 
+
+
+
+def test_research_discovery_variants_isolate_daily_and_momentum_relaxations():
+    from discovery_replay import research_discovery_variants
+
+    cfg_like = {
+        "early_watch_score": 25, "trend_4h": "mixed", "trend_1d": "bearish",
+        "rsi_1h": 55, "return_1h_pct": 1.0, "return_4h_pct": 3.0,
+        "quality_class": "liquidity_ok_for_research", "breakout_state": "not_ready",
+    }
+    flags = research_discovery_variants(cfg_like)
+    assert flags["research_gate_current_reconstructed"] is False
+    assert flags["research_gate_daily_relaxed"] is True
+    assert flags["research_gate_daily_only_blocked"] is True
+    assert flags["research_gate_wider_only_added"] is False
+
+    weak_momentum = dict(cfg_like, trend_1d="bullish", rsi_1h=38, return_4h_pct=-10)
+    flags = research_discovery_variants(weak_momentum)
+    assert flags["research_gate_daily_relaxed"] is False
+    assert flags["research_gate_wider_momentum"] is True
+    assert flags["research_gate_wider_only_added"] is True
+
+    unsafe = dict(cfg_like, quality_class="high_execution_risk")
+    flags = research_discovery_variants(unsafe)
+    assert not flags["research_gate_daily_relaxed"]
+    assert not flags["research_gate_wider_momentum"]
+
+    extended = dict(cfg_like, return_1h_pct=13)
+    flags = research_discovery_variants(extended)
+    assert not flags["research_gate_daily_relaxed"]
+    assert not flags["research_gate_wider_momentum"]
+
+
+def test_summary_reports_coverage_returns_and_explicit_no_hit_rate():
+    from discovery_replay import summarize_discovery_variants
+
+    rows = [
+        {"research_gate_current_reconstructed": True, "research_gate_daily_relaxed": True,
+         "research_gate_wider_momentum": False, "24h_observations": 24,
+         "24h_close_return_pct": 4.0, "24h_mfe_pct": 12.0, "24h_mae_pct": -3.0},
+        {"research_gate_current_reconstructed": False, "research_gate_daily_relaxed": True,
+         "research_gate_wider_momentum": True, "24h_observations": 24,
+         "24h_close_return_pct": -2.0, "24h_mfe_pct": 5.0, "24h_mae_pct": -6.0},
+        {"research_gate_current_reconstructed": True, "research_gate_daily_relaxed": False,
+         "research_gate_wider_momentum": False, "24h_observations": 0,
+         "24h_close_return_pct": None, "24h_mfe_pct": None, "24h_mae_pct": None},
+    ]
+    summary = summarize_discovery_variants(rows, horizons=(24,), mfe_threshold_pct=10)
+    current = next(row for row in summary if row["variant"] == "research_gate_current_reconstructed")
+    relaxed = next(row for row in summary if row["variant"] == "research_gate_daily_relaxed")
+    assert current["candidate_decisions"] == 2
+    assert current["outcome_covered_decisions"] == 1
+    assert current["mfe_threshold_hit_rate_pct"] == 100.0
+    assert relaxed["candidate_decisions"] == 2
+    assert relaxed["mean_close_return_pct"] == 1.0
+    assert relaxed["mfe_threshold_hit_rate_pct"] == 50.0
+    assert relaxed["no_mfe_threshold_hit_rate_pct"] == 50.0
 
 def test_replay_rejects_zero_step():
     with __import__("pytest").raises(ValueError):
