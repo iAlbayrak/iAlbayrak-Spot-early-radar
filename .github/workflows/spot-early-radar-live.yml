@@ -150,6 +150,18 @@ jobs:
             echo "Could not persist alert state after 3 attempts." >&2
             exit 1
           fi
+      - name: Upload daily historical OHLCV research snapshot
+        if: always() && hashFiles('reports/early_radar_ohlcv_snapshot.csv') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: spot-early-radar-ohlcv-snapshot
+          path: |
+            reports/early_radar_ohlcv_snapshot.csv
+            reports/early_radar_all_results.csv
+            reports/early_radar_universe_audit.csv
+            reports/early_radar_mover_audit.csv
+          if-no-files-found: warn
+          retention-days: 90
       - name: Upload live-monitor reports
         if: always()
         uses: actions/upload-artifact@v4
