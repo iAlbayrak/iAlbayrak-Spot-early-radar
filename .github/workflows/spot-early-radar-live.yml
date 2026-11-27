@@ -51,8 +51,8 @@ jobs:
           if os.environ.get("EVENT_NAME") != "schedule":
               print("run_scan=true")
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-                  f.write("run_scan=true\n")
-                  f.write(f"scan_slot={int(datetime.now(timezone.utc).timestamp() // (3 * 60 * 60))}\n")
+                  f.write("run_scan=true\\n")
+                  f.write(f"scan_slot={int(datetime.now(timezone.utc).timestamp() // (3 * 60 * 60))}\\n")
               raise SystemExit(0)
 
           now = datetime.now(timezone.utc)
@@ -77,8 +77,8 @@ jobs:
 
           print(f"FULL_SCAN_DUE={str(due).lower()}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-              f.write(f"run_scan={str(due).lower()}\n")
-              f.write(f"scan_slot={current_slot}\n")
+              f.write(f"run_scan={str(due).lower()}\\n")
+              f.write(f"scan_slot={current_slot}\\n")
           PY
 
   monitor:
@@ -124,7 +124,7 @@ jobs:
           # Older runs may not have created the optional outcomes file yet.
           if [ -n "$(git status --porcelain -- config/radar_schedule_state.json config/telegram_alert_state.json config/telegram_alert_outcomes.json)" ]; then
             git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git config user.email "41898282+users.noreply.github.com"
             git add -A -- config/radar_schedule_state.json config/telegram_alert_state.json
             if [ -f config/telegram_alert_outcomes.json ]; then
               git add -A -- config/telegram_alert_outcomes.json
@@ -165,6 +165,7 @@ jobs:
             reports/early_radar_early_watchlist.csv
             reports/early_radar_top10_potential.csv
             reports/early_radar_mover_audit.csv
+            reports/early_radar_universe_audit.csv
             config/telegram_alert_outcomes.json
           if-no-files-found: warn
           retention-days: 14
