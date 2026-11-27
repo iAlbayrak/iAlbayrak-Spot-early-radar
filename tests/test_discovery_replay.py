@@ -170,7 +170,7 @@ def test_point_in_time_snapshot_frame_excludes_future_archives_and_open_candles(
         {"snapshot_slot_utc": 8, "symbol": "X/USDT", "timeframe": "1h",
          "ts": 20 * hour, "open": 1, "high": 2, "low": .5, "close": 1.5, "volume": 10},
         {"snapshot_slot_utc": 8, "symbol": "X/USDT", "timeframe": "1h",
-         "ts": 23 * hour, "open": 1, "high": 2, "low": .5, "close": 1.5, "volume": 10},
+         "ts": 24 * hour, "open": 1, "high": 2, "low": .5, "close": 1.5, "volume": 10},
         # Same candle first appears in a later snapshot with altered values:
         # earlier point-in-time data must remain authoritative.
         {"snapshot_slot_utc": 16, "symbol": "X/USDT", "timeframe": "1h",
