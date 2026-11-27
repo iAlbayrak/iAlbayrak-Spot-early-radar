@@ -70,6 +70,67 @@ def forward_outcome(hourly: pd.DataFrame, decision_ms: int, entry_price: float,
     }
 
 
+
+def research_discovery_variants(result: Mapping) -> dict:
+    """Evaluate one-factor research variants without changing live scanner gates.
+
+    The daily-relaxed variant removes only the daily-trend veto. The broad
+    variant separately tests a modestly wider RSI/4h-return envelope. Both
+    retain the 4h trend, non-extension and execution-quality exclusions.
+    These are discovery labels for offline evaluation, never entry signals.
+    """
+    score = result.get("early_watch_score")
+    try:
+        score_ok = score is not None and float(score) >= 12
+    except (TypeError, ValueError):
+        score_ok = False
+    trend_4h = result.get("trend_4h")
+    trend_1d = result.get("trend_1d")
+    rsi = result.get("rsi_1h")
+    ret_1h = result.get("return_1h_pct")
+    ret_4h = result.get("return_4h_pct")
+    quality = result.get("quality_class", "unknown")
+    breakout_state = result.get("breakout_state")
+    try:
+        rsi = float(rsi)
+    except (TypeError, ValueError):
+        rsi = float("nan")
+    try:
+        ret_1h = float(ret_1h)
+    except (TypeError, ValueError):
+        ret_1h = float("nan")
+    try:
+        ret_4h = float(ret_4h)
+    except (TypeError, ValueError):
+        ret_4h = float("nan")
+    quality_ok = quality not in {"high_execution_risk", "needs_data_review", "unknown"}
+    not_extended = (
+        breakout_state != "confirmed_extended"
+        and not (math.isfinite(ret_1h) and abs(ret_1h) > 12.0)
+        and not (math.isfinite(ret_4h) and ret_4h >= 20.0)
+    )
+    common = bool(score_ok and trend_4h in {"bullish", "mixed"} and quality_ok and not_extended)
+    current_gate = bool(
+        common and trend_1d in {"bullish", "mixed", "unknown"}
+        and math.isfinite(rsi) and 40.0 <= rsi <= 68.0
+        and (not math.isfinite(ret_4h) or ret_4h > -8.0)
+    )
+    daily_relaxed = bool(
+        common and math.isfinite(rsi) and 40.0 <= rsi <= 68.0
+        and (not math.isfinite(ret_4h) or ret_4h > -8.0)
+    )
+    wider_momentum = bool(
+        common and math.isfinite(rsi) and 35.0 <= rsi <= 72.0
+        and (not math.isfinite(ret_4h) or ret_4h > -12.0)
+    )
+    return {
+        "research_gate_current_reconstructed": current_gate,
+        "research_gate_daily_relaxed": daily_relaxed,
+        "research_gate_wider_momentum": wider_momentum,
+        "research_gate_daily_only_blocked": bool(daily_relaxed and not current_gate),
+        "research_gate_wider_only_added": bool(wider_momentum and not daily_relaxed),
+    }
+
 def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
                          analyze_fn: Callable, ticker_fn: Callable,
                          regimes_fn: Callable | None = None,
@@ -126,6 +187,14 @@ def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
                 "early_entry_ready": bool(result.get("early_entry_ready")),
                 "risk_flags": result.get("risk_flags"),
                 "breakout_state": result.get("breakout_state"),
+                "trend_4h": result.get("trend_4h"),
+                "trend_1d": result.get("trend_1d"),
+                "rsi_1h": result.get("rsi_1h"),
+                "return_1h_pct": result.get("return_1h_pct"),
+                "return_4h_pct": result.get("return_4h_pct"),
+                "quality_class": result.get("quality_class"),
+                "spread_pct": result.get("spread_pct"),
+                **research_discovery_variants(result),
             }
             for horizon in horizons:
                 outcome = forward_outcome(hourly, decision_ms, price, int(horizon))
