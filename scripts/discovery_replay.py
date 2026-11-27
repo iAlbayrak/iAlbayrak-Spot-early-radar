@@ -279,3 +279,45 @@ def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
             decision_rows.append(row)
         decision_ms += step_ms
     return decision_rows
+
+
+def point_in_time_snapshot_frame(rows, symbol: str, timeframe: str,
+                                 decision_slot_utc: int) -> pd.DataFrame:
+    """Build a no-lookahead OHLCV frame from daily snapshots available at a decision slot.
+
+    A candle is usable only if a snapshot containing it had already been archived
+    by the decision slot and the candle itself had closed by that slot. When the
+    same candle appears in multiple daily snapshots, retain its earliest
+    point-in-time appearance; later snapshots must never backfill earlier
+    decisions.
+    """
+    columns = ["ts", "open", "high", "low", "close", "volume"]
+    if timeframe not in TF_MS:
+        raise ValueError(f"unsupported timeframe: {timeframe}")
+    if rows is None:
+        return pd.DataFrame(columns=columns)
+    frame = pd.DataFrame(rows)
+    required = {"snapshot_slot_utc", "symbol", "timeframe", *columns}
+    if frame.empty or not required.issubset(frame.columns):
+        return pd.DataFrame(columns=columns)
+    decision_slot = int(decision_slot_utc)
+    decision_ms = decision_slot * 3 * TF_MS["1h"]
+    selected = frame.loc[
+        (frame["symbol"].astype(str) == str(symbol))
+        & (frame["timeframe"].astype(str) == timeframe)
+        & (pd.to_numeric(frame["snapshot_slot_utc"], errors="coerce") <= decision_slot)
+    ].copy()
+    if selected.empty:
+        return pd.DataFrame(columns=columns)
+    selected["ts"] = pd.to_numeric(selected["ts"], errors="coerce")
+    selected = selected.dropna(subset=["ts"])
+    selected = selected.loc[selected["ts"] + TF_MS[timeframe] <= decision_ms]
+    if selected.empty:
+        return pd.DataFrame(columns=columns)
+    selected["snapshot_slot_utc"] = pd.to_numeric(selected["snapshot_slot_utc"], errors="coerce")
+    selected = selected.sort_values(["snapshot_slot_utc", "ts"])
+    selected = selected.drop_duplicates("ts", keep="first")
+    for column in columns[1:]:
+        selected[column] = pd.to_numeric(selected[column], errors="coerce")
+    return (selected.dropna(subset=columns)
+            .sort_values("ts")[columns].reset_index(drop=True))
