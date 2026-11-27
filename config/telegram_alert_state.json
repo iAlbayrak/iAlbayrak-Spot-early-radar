@@ -1,7 +1,13 @@
 {
-  "updated_at_utc": "2026-11-27T10:13:47.237152+00:00",
-  "last_scan_at_utc": "2026-11-27T10:13:46.794693+00:00",
+  "updated_at_utc": "2026-11-27T12:20:36.526770+00:00",
+  "last_scan_at_utc": "2026-11-27T12:20:36.089294+00:00",
   "symbols": {
+    "TAO/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-11-27T12:20:36.526770+00:00",
+      "last_alert_utc": "2026-11-27T12:20:36.526770+00:00"
+    },
     "SKY/USDT": {
       "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
@@ -838,11 +844,6 @@
       "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
     },
     "PUMP/USDT": {
-      "score": 0,
-      "active": false,
-      "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
-    },
-    "TAO/USDT": {
       "score": 0,
       "active": false,
       "last_seen_utc": "2026-10-11T17:23:33.996692+00:00"
