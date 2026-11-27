@@ -132,6 +132,56 @@ def research_discovery_variants(result: Mapping) -> dict:
         "research_gate_wider_only_added": bool(wider_momentum and not daily_relaxed),
     }
 
+
+def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct=10.0):
+    """Aggregate offline discovery variants; no-threshold-hit is not a trade FP.
+
+    Rows are point-in-time replay decisions. Overlapping decisions are retained
+    as observations; callers should not interpret them as independent trades.
+    """
+    variants = (
+        "research_gate_current_reconstructed",
+        "research_gate_daily_relaxed",
+        "research_gate_wider_momentum",
+    )
+    summary = []
+    for variant in variants:
+        selected = [row for row in rows if bool(row.get(variant))]
+        for horizon in horizons:
+            prefix = f"{int(horizon)}h_"
+            covered = []
+            for row in selected:
+                try:
+                    observations = int(row.get(prefix + "observations") or 0)
+                    close_return = float(row.get(prefix + "close_return_pct"))
+                    mfe = float(row.get(prefix + "mfe_pct"))
+                    mae = float(row.get(prefix + "mae_pct"))
+                except (TypeError, ValueError):
+                    continue
+                if observations > 0 and all(math.isfinite(v) for v in (close_return, mfe, mae)):
+                    covered.append((close_return, mfe, mae))
+            closes = [item[0] for item in covered]
+            mfes = [item[1] for item in covered]
+            maes = [item[2] for item in covered]
+            count = len(covered)
+            summary.append({
+                "variant": variant,
+                "horizon_hours": int(horizon),
+                "candidate_decisions": len(selected),
+                "outcome_covered_decisions": count,
+                "outcome_coverage_pct": round(100.0 * count / len(selected), 2) if selected else None,
+                "mean_close_return_pct": round(sum(closes) / count, 4) if count else None,
+                "median_close_return_pct": round(float(pd.Series(closes).median()), 4) if count else None,
+                "mean_mfe_pct": round(sum(mfes) / count, 4) if count else None,
+                "mean_mae_pct": round(sum(maes) / count, 4) if count else None,
+                "positive_close_rate_pct": round(100.0 * sum(v > 0 for v in closes) / count, 2) if count else None,
+                "mfe_threshold_hit_rate_pct": round(100.0 * sum(v >= float(mfe_threshold_pct) for v in mfes) / count, 2) if count else None,
+                "no_mfe_threshold_hit_rate_pct": round(100.0 * sum(v < float(mfe_threshold_pct) for v in mfes) / count, 2) if count else None,
+                "mfe_threshold_pct": float(mfe_threshold_pct),
+                "interpretation_note": "Overlapping replay decisions are not independent trades; no-threshold-hit rate is a screening metric, not a calibrated false-positive rate.",
+            })
+    return summary
+
 def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
                          analyze_fn: Callable, ticker_fn: Callable,
                          regimes_fn: Callable | None = None,
