@@ -116,6 +116,32 @@ def test_research_discovery_variants_isolate_daily_and_momentum_relaxations():
     assert not flags["research_gate_daily_relaxed"]
     assert not flags["research_gate_wider_momentum"]
 
+
+def test_summary_reports_coverage_returns_and_explicit_no_hit_rate():
+    from discovery_replay import summarize_discovery_variants
+
+    rows = [
+        {"research_gate_current_reconstructed": True, "research_gate_daily_relaxed": True,
+         "research_gate_wider_momentum": False, "24h_observations": 24,
+         "24h_close_return_pct": 4.0, "24h_mfe_pct": 12.0, "24h_mae_pct": -3.0},
+        {"research_gate_current_reconstructed": False, "research_gate_daily_relaxed": True,
+         "research_gate_wider_momentum": True, "24h_observations": 24,
+         "24h_close_return_pct": -2.0, "24h_mfe_pct": 5.0, "24h_mae_pct": -6.0},
+        {"research_gate_current_reconstructed": True, "research_gate_daily_relaxed": False,
+         "research_gate_wider_momentum": False, "24h_observations": 0,
+         "24h_close_return_pct": None, "24h_mfe_pct": None, "24h_mae_pct": None},
+    ]
+    summary = summarize_discovery_variants(rows, horizons=(24,), mfe_threshold_pct=10)
+    current = next(row for row in summary if row["variant"] == "research_gate_current_reconstructed")
+    relaxed = next(row for row in summary if row["variant"] == "research_gate_daily_relaxed")
+    assert current["candidate_decisions"] == 2
+    assert current["outcome_covered_decisions"] == 1
+    assert current["mfe_threshold_hit_rate_pct"] == 100.0
+    assert relaxed["candidate_decisions"] == 2
+    assert relaxed["mean_close_return_pct"] == 1.0
+    assert relaxed["mfe_threshold_hit_rate_pct"] == 50.0
+    assert relaxed["no_mfe_threshold_hit_rate_pct"] == 50.0
+
 def test_replay_rejects_zero_step():
     with __import__("pytest").raises(ValueError):
         replay_symbol_frames("X", {"1h": pd.DataFrame()}, lambda *a: {}, lambda *a: {}, step_hours=0)
