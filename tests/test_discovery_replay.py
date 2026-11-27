@@ -191,3 +191,24 @@ def test_point_in_time_snapshot_frame_validates_timeframe_and_missing_data():
     assert point_in_time_snapshot_frame([], "X/USDT", "4h", 8).empty
     with pytest.raises(ValueError):
         point_in_time_snapshot_frame([], "X/USDT", "15m", 8)
+
+
+def test_point_in_time_snapshot_frame_isolates_exchange_sources():
+    from discovery_replay import point_in_time_snapshot_frame
+
+    hour = 3_600_000
+    rows = [
+        {"snapshot_slot_utc": 8, "symbol": "X/USDT", "exchange_source": "binance",
+         "timeframe": "1h", "ts": 20 * hour, "open": 1, "high": 2, "low": .5,
+         "close": 1.5, "volume": 10},
+        {"snapshot_slot_utc": 8, "symbol": "X/USDT", "exchange_source": "okx",
+         "timeframe": "1h", "ts": 20 * hour, "open": 1, "high": 3, "low": .5,
+         "close": 2.5, "volume": 20},
+    ]
+    result = point_in_time_snapshot_frame(
+        rows, "X/USDT", "1h", 8, exchange_source="okx"
+    )
+    assert result.iloc[0]["close"] == 2.5
+    assert point_in_time_snapshot_frame(
+        rows, "X/USDT", "1h", 8, exchange_source="coinbase"
+    ).empty

@@ -282,7 +282,8 @@ def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
 
 
 def point_in_time_snapshot_frame(rows, symbol: str, timeframe: str,
-                                 decision_slot_utc: int) -> pd.DataFrame:
+                                 decision_slot_utc: int,
+                                 exchange_source: str | None = None) -> pd.DataFrame:
     """Build a no-lookahead OHLCV frame from daily snapshots available at a decision slot.
 
     A candle is usable only if a snapshot containing it had already been archived
@@ -302,11 +303,16 @@ def point_in_time_snapshot_frame(rows, symbol: str, timeframe: str,
         return pd.DataFrame(columns=columns)
     decision_slot = int(decision_slot_utc)
     decision_ms = decision_slot * 3 * TF_MS["1h"]
-    selected = frame.loc[
+    mask = (
         (frame["symbol"].astype(str) == str(symbol))
         & (frame["timeframe"].astype(str) == timeframe)
         & (pd.to_numeric(frame["snapshot_slot_utc"], errors="coerce") <= decision_slot)
-    ].copy()
+    )
+    if exchange_source is not None:
+        if "exchange_source" not in frame.columns:
+            return pd.DataFrame(columns=columns)
+        mask &= frame["exchange_source"].astype(str) == str(exchange_source)
+    selected = frame.loc[mask].copy()
     if selected.empty:
         return pd.DataFrame(columns=columns)
     selected["ts"] = pd.to_numeric(selected["ts"], errors="coerce")
