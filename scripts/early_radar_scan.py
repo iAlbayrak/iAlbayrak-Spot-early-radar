@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from early_radar_shared import early_setup_points as shared_early_setup_points, obv_flow_metrics
 from market_universe import is_non_crypto_wrapped_symbol, select_rotating_scan_universe
-from discovery_replay import build_scan_universe_audit
+from discovery_replay import build_ohlcv_snapshot_rows, build_scan_universe_audit
 
 
 def is_equity_linked_symbol(symbol):
@@ -1204,6 +1204,13 @@ def main():
     active_exchange_id = primary_exchange_id
     exchanges={}; markets_by_source={}; tickers_by_source={}
     errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]; selected=[]; mover_audit_rows=[]; universe_audit_rows=[]
+    snapshot_rows=[]
+    try:
+        snapshot_slot_utc=int(os.environ.get("SCHEDULE_SLOT_UTC", "").strip())
+    except ValueError:
+        snapshot_slot_utc=int(datetime.now(timezone.utc).timestamp() // (3 * 60 * 60))
+    # One daily archive reuses the OHLCV already fetched by the normal scan.
+    snapshot_due=(snapshot_slot_utc % 8 == 0)
     try:
         # Open each public source once. OHLCV requests are still limited to the
         # selected max_symbols universe, not multiplied by the number of sources.
@@ -1242,6 +1249,8 @@ def main():
             for tf in TFS:
                 try:
                     frame=candles(regime_ex,sym,tf,RULES["ohlcv_limit"])
+                    if snapshot_due:
+                        snapshot_rows.extend(build_ohlcv_snapshot_rows(sym, regime_exchange_id, {tf: frame}, snapshot_slot_utc))
                     regimes[sym][tf]=regime(frame)
                     if len(frame)>1:
                         regimes[sym][tf]["return_pct"]=round((float(frame.iloc[-1].close)/float(frame.iloc[-2].close)-1)*100,4)
@@ -1315,6 +1324,8 @@ def main():
             ex=exchanges[source]
             try:
                 fs={tf:candles(ex,sym,tf,RULES["ohlcv_limit"]) for tf in TFS}
+                if snapshot_due:
+                    snapshot_rows.extend(build_ohlcv_snapshot_rows(sym, source, fs, snapshot_slot_utc))
                 minimums=RULES["minimum_closed_candles"]
                 if len(fs["1h"])<minimums["1h"] or len(fs["4h"])<minimums["4h"]:
                     skipped_insufficient_history.append({"symbol":sym,"exchange_source":source,"timeframe":"all","reason":"insufficient_history_minimums",
@@ -1434,6 +1445,16 @@ def main():
     scan_healthy = bool(results and attempted_count and completion_ratio >= 0.90)
     print(f"SCAN_COMPLETION_RATIO={completion_ratio:.4f}")
     print(f"SCAN_HEALTHY={str(scan_healthy).lower()}")
+    if snapshot_due and scan_healthy and snapshot_rows:
+        snapshot_path = REPORTS / "early_radar_ohlcv_snapshot.csv"
+        snapshot_fields = ["snapshot_slot_utc","symbol","exchange_source","timeframe","ts","open","high","low","close","volume"]
+        with snapshot_path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=snapshot_fields, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(snapshot_rows)
+        print(f"OHLCV_SNAPSHOT_ROWS={len(snapshot_rows)}")
+    else:
+        print("OHLCV_SNAPSHOT_SKIPPED=not_daily_slot_or_unhealthy_scan")
     if scan_healthy:
         schedule_state_path = ROOT / "config" / "radar_schedule_state.json"
         try:
