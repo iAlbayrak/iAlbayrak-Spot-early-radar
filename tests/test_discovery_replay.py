@@ -5,7 +5,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from discovery_replay import build_scan_universe_audit, forward_outcome, replay_symbol_frames
+from discovery_replay import build_ohlcv_snapshot_rows, build_scan_universe_audit, forward_outcome, replay_symbol_frames
 
 
 def test_universe_audit_accounts_for_selected_and_excluded_rows_without_mutating_selection():
@@ -141,6 +141,20 @@ def test_summary_reports_coverage_returns_and_explicit_no_hit_rate():
     assert relaxed["mean_close_return_pct"] == 1.0
     assert relaxed["mfe_threshold_hit_rate_pct"] == 50.0
     assert relaxed["no_mfe_threshold_hit_rate_pct"] == 50.0
+
+
+def test_ohlcv_snapshot_serializes_only_available_closed_frames():
+    frames = {
+        "1h": pd.DataFrame({"ts": [0], "open": [1], "high": [2], "low": [.5], "close": [1.5], "volume": [10]}),
+        "4h": pd.DataFrame(columns=["ts", "open", "high", "low", "close", "volume"]),
+    }
+    rows = build_ohlcv_snapshot_rows("TEST/USDT", "okx", frames, snapshot_slot_utc=123)
+    assert len(rows) == 1
+    assert rows[0] == {
+        "snapshot_slot_utc": 123, "symbol": "TEST/USDT", "exchange_source": "okx",
+        "timeframe": "1h", "ts": 0, "open": 1.0, "high": 2.0,
+        "low": .5, "close": 1.5, "volume": 10.0,
+    }
 
 def test_replay_rejects_zero_step():
     with __import__("pytest").raises(ValueError):
