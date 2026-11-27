@@ -84,6 +84,38 @@ def test_replay_passes_only_closed_timeframe_candles_and_tracks_forward_horizons
     assert "3h_mfe_pct" in rows[0]
 
 
+
+
+def test_research_discovery_variants_isolate_daily_and_momentum_relaxations():
+    from discovery_replay import research_discovery_variants
+
+    cfg_like = {
+        "early_watch_score": 25, "trend_4h": "mixed", "trend_1d": "bearish",
+        "rsi_1h": 55, "return_1h_pct": 1.0, "return_4h_pct": 3.0,
+        "quality_class": "liquidity_ok_for_research", "breakout_state": "not_ready",
+    }
+    flags = research_discovery_variants(cfg_like)
+    assert flags["research_gate_current_reconstructed"] is False
+    assert flags["research_gate_daily_relaxed"] is True
+    assert flags["research_gate_daily_only_blocked"] is True
+    assert flags["research_gate_wider_only_added"] is False
+
+    weak_momentum = dict(cfg_like, trend_1d="bullish", rsi_1h=38, return_4h_pct=-10)
+    flags = research_discovery_variants(weak_momentum)
+    assert flags["research_gate_daily_relaxed"] is False
+    assert flags["research_gate_wider_momentum"] is True
+    assert flags["research_gate_wider_only_added"] is True
+
+    unsafe = dict(cfg_like, quality_class="high_execution_risk")
+    flags = research_discovery_variants(unsafe)
+    assert not flags["research_gate_daily_relaxed"]
+    assert not flags["research_gate_wider_momentum"]
+
+    extended = dict(cfg_like, return_1h_pct=13)
+    flags = research_discovery_variants(extended)
+    assert not flags["research_gate_daily_relaxed"]
+    assert not flags["research_gate_wider_momentum"]
+
 def test_replay_rejects_zero_step():
     with __import__("pytest").raises(ValueError):
         replay_symbol_frames("X", {"1h": pd.DataFrame()}, lambda *a: {}, lambda *a: {}, step_hours=0)
