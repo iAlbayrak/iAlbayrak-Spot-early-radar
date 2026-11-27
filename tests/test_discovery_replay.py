@@ -58,7 +58,14 @@ def test_replay_passes_only_closed_timeframe_candles_and_tracks_forward_horizons
     def analyze(symbol, fs, ticker, quality, regimes):
         seen.append((int(fs["1h"].iloc[-1]["ts"]), len(fs["4h"])))
         return {"status": "monitor_or_reject", "alert_phase": "MONITOR",
-                "early_discovery_watch": True, "risk_flags": []}
+                "early_discovery_watch": True, "risk_flags": [],
+                "early_watch_score": 19, "early_watch_reasons": "higher_lows;obv_flow",
+                "preparation_evidence_count": 2, "preparation_stage_ready": True,
+                "rising_lows": True, "rising_highs": False,
+                "range_compression_watch": True, "obv_accumulation_watch": True,
+                "obv_flow_ratio_20h": 0.31, "relative_strength_vs_btc_pct_points": 1.4,
+                "breakout_distance_to_resistance_pct": 6.2,
+                "risk_score_heuristic_0_100": 24}
 
     rows = replay_symbol_frames(
         "TEST/USDT", {"1h": hourly, "4h": four_hour, "1d": daily},
@@ -69,6 +76,11 @@ def test_replay_passes_only_closed_timeframe_candles_and_tracks_forward_horizons
     assert all(ts + 3_600_000 <= row["decision_time_ms"] for (ts, _), row in zip(seen, rows))
     assert all(count == 1 for _, count in seen)  # 4h history appears only after its first close
     assert rows[0]["early_discovery_watch"] is True
+    assert rows[0]["early_watch_score"] == 19
+    assert rows[0]["preparation_evidence_count"] == 2
+    assert rows[0]["obv_flow_ratio_20h"] == 0.31
+    assert rows[0]["breakout_distance_to_resistance_pct"] == 6.2
+    assert rows[0]["rising_lows"] is True
     assert "3h_mfe_pct" in rows[0]
 
 
