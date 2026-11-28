@@ -212,3 +212,55 @@ def test_point_in_time_snapshot_frame_isolates_exchange_sources():
     assert point_in_time_snapshot_frame(
         rows, "X/USDT", "1h", 8, exchange_source="coinbase"
     ).empty
+
+
+
+def test_snapshot_archive_replay_inputs_separate_point_in_time_features_from_future_outcomes():
+    from discovery_replay import build_snapshot_archive_replay_inputs
+
+    hour = 3_600_000
+    rows = []
+    def add(slot, symbol, tf, ts, close):
+        rows.append({
+            "snapshot_slot_utc": slot, "symbol": symbol, "exchange_source": "okx",
+            "timeframe": tf, "ts": ts, "open": close, "high": close + 1,
+            "low": close - 1, "close": close, "volume": 10,
+        })
+
+    # At slot 8 (24h), only the 22h hourly candle is closed and archived.
+    add(8, "X/USDT", "1h", 22 * hour, 100)
+    add(8, "X/USDT", "4h", 16 * hour, 100)
+    # Later daily snapshot contributes future hourly candles for outcomes only.
+    add(16, "X/USDT", "1h", 24 * hour, 105)
+    add(16, "X/USDT", "1h", 25 * hour, 108)
+    add(16, "X/USDT", "4h", 20 * hour, 105)
+
+    decisions = build_snapshot_archive_replay_inputs(rows, horizons=(3,))
+    first = next(item for item in decisions if item["decision_slot_utc"] == 8)
+    assert first["frames"]["1h"]["ts"].tolist() == [22 * hour]
+    assert first["frames"]["4h"]["ts"].tolist() == [16 * hour]
+    assert first["3h_observations"] == 2
+    assert first["3h_close_return_pct"] == 8.0
+    assert first["ticker_context_available"] is False
+    assert first["quality_context_available"] is False
+    assert first["quality_class"] == "unknown"
+
+
+def test_snapshot_archive_replay_inputs_keep_exchanges_separate():
+    from discovery_replay import build_snapshot_archive_replay_inputs
+
+    hour = 3_600_000
+    rows = []
+    for exchange, price in (("binance", 100.0), ("okx", 200.0)):
+        rows.extend([
+            {"snapshot_slot_utc": 8, "symbol": "X/USDT", "exchange_source": exchange,
+             "timeframe": "1h", "ts": 22 * hour, "open": price, "high": price + 1,
+             "low": price - 1, "close": price, "volume": 10},
+            {"snapshot_slot_utc": 8, "symbol": "X/USDT", "exchange_source": exchange,
+             "timeframe": "4h", "ts": 16 * hour, "open": price, "high": price + 1,
+             "low": price - 1, "close": price, "volume": 40},
+        ])
+    decisions = build_snapshot_archive_replay_inputs(rows, horizons=(3,))
+    assert {item["exchange_source"] for item in decisions} == {"binance", "okx"}
+    prices = {item["exchange_source"]: item["decision_price"] for item in decisions}
+    assert prices == {"binance": 100.0, "okx": 200.0}
