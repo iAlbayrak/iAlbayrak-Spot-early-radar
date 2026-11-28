@@ -356,6 +356,7 @@ def build_snapshot_archive_replay_inputs(rows, horizons=(24, 72, 168)):
 
     has_exchange = "exchange_source" in archive.columns
     group_columns = ["symbol"] + (["exchange_source"] if has_exchange else [])
+    archive_records = archive.to_dict("records")
     decisions = archive[["snapshot_slot_utc", *group_columns]].drop_duplicates()
     decisions = decisions.sort_values(["snapshot_slot_utc", *group_columns])
     output = []
@@ -366,7 +367,7 @@ def build_snapshot_archive_replay_inputs(rows, horizons=(24, 72, 168)):
         exchange = str(decision[2]) if has_exchange else None
         frames = {
             tf: point_in_time_snapshot_frame(
-                archive.to_dict("records"), symbol, tf, slot,
+                archive_records, symbol, tf, slot,
                 exchange_source=exchange
             )
             for tf in ("1h", "4h", "1d")
