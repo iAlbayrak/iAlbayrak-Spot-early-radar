@@ -327,3 +327,92 @@ def point_in_time_snapshot_frame(rows, symbol: str, timeframe: str,
         selected[column] = pd.to_numeric(selected[column], errors="coerce")
     return (selected.dropna(subset=columns)
             .sort_values("ts")[columns].reset_index(drop=True))
+
+
+
+def build_snapshot_archive_replay_inputs(rows, horizons=(24, 72, 168)):
+    """Build one point-in-time feature frame per archived daily decision slot.
+
+    Feature frames use only candles present in snapshots available by the
+    decision slot and closed by that slot. Forward outcomes are calculated
+    separately from the union of later archived hourly candles. Ticker/spread
+    and historical quality metadata are deliberately marked unavailable:
+    OHLCV-only archives cannot reproduce those execution gates.
+    """
+    if rows is None:
+        return []
+    archive = pd.DataFrame(rows)
+    required = {"snapshot_slot_utc", "symbol", "timeframe", "ts",
+                "open", "high", "low", "close", "volume"}
+    if archive.empty or not required.issubset(archive.columns):
+        return []
+    archive["snapshot_slot_utc"] = pd.to_numeric(
+        archive["snapshot_slot_utc"], errors="coerce"
+    )
+    archive["ts"] = pd.to_numeric(archive["ts"], errors="coerce")
+    archive = archive.dropna(subset=["snapshot_slot_utc", "ts"]).copy()
+    if archive.empty:
+        return []
+
+    has_exchange = "exchange_source" in archive.columns
+    group_columns = ["symbol"] + (["exchange_source"] if has_exchange else [])
+    decisions = archive[["snapshot_slot_utc", *group_columns]].drop_duplicates()
+    decisions = decisions.sort_values(["snapshot_slot_utc", *group_columns])
+    output = []
+
+    for decision in decisions.itertuples(index=False, name=None):
+        slot = int(decision[0])
+        symbol = str(decision[1])
+        exchange = str(decision[2]) if has_exchange else None
+        frames = {
+            tf: point_in_time_snapshot_frame(
+                archive.to_dict("records"), symbol, tf, slot,
+                exchange_source=exchange
+            )
+            for tf in ("1h", "4h", "1d")
+        }
+        hourly = frames["1h"]
+        if hourly.empty or frames["4h"].empty:
+            continue
+        decision_ms = slot * 3 * TF_MS["1h"]
+        eligible = hourly.loc[
+            hourly["ts"] + TF_MS["1h"] <= decision_ms
+        ]
+        if eligible.empty:
+            continue
+        price = float(eligible.iloc[-1]["close"])
+
+        # Outcome-only series may include candles first archived after the
+        # decision. Keep the earliest archived version of each candle and
+        # never feed this series into the feature/analyse callback.
+        future_mask = (
+            (archive["symbol"].astype(str) == symbol)
+            & (archive["timeframe"].astype(str) == "1h")
+        )
+        if exchange is not None:
+            future_mask &= archive["exchange_source"].astype(str) == exchange
+        outcome_rows = archive.loc[future_mask].copy()
+        outcome_rows = outcome_rows.sort_values(["snapshot_slot_utc", "ts"])
+        outcome_rows = outcome_rows.drop_duplicates("ts", keep="first")
+        for column in ("open", "high", "low", "close", "volume"):
+            outcome_rows[column] = pd.to_numeric(outcome_rows[column], errors="coerce")
+        outcome_hourly = (outcome_rows.dropna(subset=["ts", "open", "high", "low", "close", "volume"])
+                          .sort_values("ts").reset_index(drop=True))
+
+        item = {
+            "symbol": symbol,
+            "exchange_source": exchange,
+            "decision_slot_utc": slot,
+            "decision_time_ms": decision_ms,
+            "decision_price": price,
+            "frames": frames,
+            "ticker_context_available": False,
+            "quality_context_available": False,
+            "quality_class": "unknown",
+        }
+        for horizon in horizons:
+            outcome = forward_outcome(outcome_hourly, decision_ms, price, int(horizon))
+            for key, value in outcome.items():
+                item[f"{int(horizon)}h_{key}"] = value
+        output.append(item)
+    return output
