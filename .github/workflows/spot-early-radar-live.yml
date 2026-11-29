@@ -51,8 +51,8 @@ jobs:
           if os.environ.get("EVENT_NAME") != "schedule":
               print("run_scan=true")
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-                  f.write("run_scan=true\n")
-                  f.write(f"scan_slot={int(datetime.now(timezone.utc).timestamp() // (3 * 60 * 60))}\n")
+                  f.write("run_scan=true\\n")
+                  f.write(f"scan_slot={int(datetime.now(timezone.utc).timestamp() // (3 * 60 * 60))}\\n")
               raise SystemExit(0)
 
           now = datetime.now(timezone.utc)
@@ -77,8 +77,8 @@ jobs:
 
           print(f"FULL_SCAN_DUE={str(due).lower()}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-              f.write(f"run_scan={str(due).lower()}\n")
-              f.write(f"scan_slot={current_slot}\n")
+              f.write(f"run_scan={str(due).lower()}\\n")
+              f.write(f"scan_slot={current_slot}\\n")
           PY
 
   monitor:
@@ -104,9 +104,13 @@ jobs:
           SPOT_QUALITY_SKIP_HISTORY: "1"
         run: python scripts/quality_screen.py
       - name: Run read-only early radar scan
-        env:
-          SCHEDULE_SLOT_UTC: ${{ needs.due_check.outputs.scan_slot }}
-        run: python scripts/early_radar_scan.py
+        run: |
+          # The due-check job may wait in GitHub's concurrency queue across a
+          # 3-hour boundary. Persist the slot at actual scan start, not the
+          # earlier gate time, so the next hourly check cannot duplicate it.
+          SCAN_SLOT_UTC="$(python -c 'from datetime import datetime, timezone; print(int(datetime.now(timezone.utc).timestamp() // (3 * 60 * 60)))')"
+          echo "SCAN_SLOT_UTC=$SCAN_SLOT_UTC"
+          SCHEDULE_SLOT_UTC="$SCAN_SLOT_UTC" python scripts/early_radar_scan.py
       - name: Send Telegram connection test or strict actionable alerts
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
