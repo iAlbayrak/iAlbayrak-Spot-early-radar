@@ -34,5 +34,5 @@ def test_rotating_universe_keeps_core_and_cycles_remaining_symbols():
 
 
 def test_known_gate_equity_wrappers_are_excluded_from_crypto_universe():
-    for symbol in ("JNJG/USDT", "WMTG/USDT", "AAPLG/USDT", "AMATG/USDT", "ORCLG/USDT", "MSFTG/USDT", "XGOOGL/USDT"):
+    for symbol in ("JNJG/USDT", "WMTG/USDT", "AAPLG/USDT", "AMATG/USDT", "ORCLG/USDT", "MSFTG/USDT", "XGOOGL/USDT", "AVGO/USDT", "MRVL/USDT", "AVGOK/USDT"):
         assert is_non_crypto_wrapped_symbol(symbol)
