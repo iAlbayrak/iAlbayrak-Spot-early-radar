@@ -45,9 +45,9 @@ jobs:
           REPLAY_SYMBOLS: ${{ inputs.symbols }}
         run: |
           if [ -n "$REPLAY_SYMBOLS" ]; then
-            python scripts/missed_mover_diagnostic.py --symbols "$REPLAY_SYMBOLS" --auto-top-gainers 20 --lookback-days 14 --pre-hours 96 --step-hours 3
+            python scripts/missed_mover_diagnostic.py --symbols "$REPLAY_SYMBOLS" --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
           else
-            python scripts/missed_mover_diagnostic.py --auto-top-gainers 20 --lookback-days 14 --pre-hours 96 --step-hours 3
+            python scripts/missed_mover_diagnostic.py --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
           fi
       - name: Upload missed-mover replay reports
         if: always()
