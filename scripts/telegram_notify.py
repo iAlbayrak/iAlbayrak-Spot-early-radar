@@ -113,8 +113,27 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         if not (confirmed or prebreakout or early_entry or momentum):
             continue
         # In synchronized BTC+ETH weakness, require coin-specific bullish divergence.
-        if broad_risk_off and not (row.get("trend_4h") == "bullish" and row.get("trend_1d") in {"bullish", "mixed"}):
-            continue
+        # A mixed 4h regime is acceptable only when the coin is still outperforming
+        # BTC on the same closed 4h horizon; this aligns the Telegram gate with the
+        # scanner's strict early-entry rule instead of silently vetoing its valid setups.
+        if broad_risk_off:
+            trend_4h = row.get("trend_4h")
+            trend_1d = row.get("trend_1d")
+            try:
+                relative_strength_4h = float(
+                    (row.get("relative_strength_vs_btc_pct_points") or {}).get("4h")
+                )
+            except (TypeError, ValueError):
+                relative_strength_4h = None
+            bullish_divergence = (
+                trend_1d in {"bullish", "mixed"}
+                and (
+                    trend_4h == "bullish"
+                    or (trend_4h == "mixed" and relative_strength_4h is not None and relative_strength_4h > 0)
+                )
+            )
+            if not bullish_divergence:
+                continue
         if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
             continue
         spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
