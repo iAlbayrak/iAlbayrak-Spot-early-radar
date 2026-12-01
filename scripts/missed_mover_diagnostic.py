@@ -121,7 +121,17 @@ def diagnose(ex, source, symbol, args, btc, eth, universe, now_ms):
         half_spread = args.assume_spread_pct / 200
         regimes = regimes_at(btc, eth, t_ms)
         r = S.analyse(symbol, fs, {"bid": price*(1-half_spread), "ask": price*(1+half_spread)}, qclass, regimes)
-        entry_rows = N.build_alert_rows({"candidates": [r] if r.get("status") == "watch_candidate" else [], "regimes": regimes})
+        telegram_rejections = []
+        if r.get("status") == "watch_candidate":
+            entry_rows = N.build_alert_rows(
+                {"candidates": [r], "regimes": regimes},
+                rejection_log=telegram_rejections,
+            )
+        else:
+            entry_rows = {}
+            telegram_rejections.append({"symbol": symbol, "reason": "scanner_not_watch_candidate"})
+        structure_health = r.get("structure_health") or {}
+        relative_strength = r.get("relative_strength_vs_btc_pct_points") or {}
         records.append({
             "exchange_source": source,
             "symbol": symbol,
@@ -133,6 +143,20 @@ def diagnose(ex, source, symbol, args, btc, eth, universe, now_ms):
             "trend_4h": r.get("trend_4h"), "trend_1d": r.get("trend_1d"),
             "rising_lows_4h": r.get("rising_lows_4h"), "rising_highs_4h": r.get("rising_highs_4h"),
             "stop_pct": r.get("structural_risk_pct"), "risk_flags": r.get("risk_flags"),
+            "quality_class": r.get("quality_class"), "spread_pct": r.get("spread_pct"),
+            "relative_strength_4h": relative_strength.get("4h"),
+            "relative_strength_1d": relative_strength.get("1d"),
+            "relative_volume_20h": r.get("relative_volume_20h"),
+            "return_1h_pct": r.get("return_1h_pct"), "return_4h_pct": r.get("return_4h_pct"),
+            "rsi_1h": r.get("rsi_1h"), "resistance_room_pct": r.get("resistance_room_pct"),
+            "nearest_overhead_resistance_room_pct": r.get("nearest_overhead_resistance_room_pct"),
+            "structure_health_state": structure_health.get("state"),
+            "structure_health_hard_break": structure_health.get("hard_break"),
+            "structure_health_warnings": "; ".join(structure_health.get("warnings") or []),
+            "early_watch_reasons": r.get("early_watch_reasons"),
+            "tp1_reference": (r.get("take_profit_plan") or {}).get("tp1_reference"),
+            "scanner_candidate": r.get("status") == "watch_candidate",
+            "telegram_rejection_reasons": "; ".join(item["reason"] for item in telegram_rejections),
             "status": r.get("status"), "early_watch": r.get("early_watch_candidate"),
             "early_discovery_watch": r.get("early_discovery_watch"),
             "early_entry_ready": r.get("early_entry_ready"),
