@@ -245,3 +245,35 @@ def test_btc_eth_regime_is_not_a_global_veto_when_benchmarks_are_not_both_bearis
     row = confirmed("ALT/USDT", trend_4h="mixed", trend_1d="bearish")
     selected = NOTIFIER.build_alert_rows({"candidates": [row], "regimes": regimes}, {})
     assert set(selected) == {"ALT/USDT"}
+
+
+def test_synchronized_bear_market_allows_mixed_4h_trend_with_positive_btc_relative_strength():
+    regimes = {
+        "BTC/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
+        "ETH/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
+    }
+    positive_rs = confirmed(
+        "EVAA_LIKE/USDT", trend_4h="mixed", trend_1d="mixed",
+        relative_strength_vs_btc_pct_points={"4h": 1.25},
+    )
+    no_rs = confirmed(
+        "NO_RS/USDT", trend_4h="mixed", trend_1d="mixed",
+        relative_strength_vs_btc_pct_points={"4h": 0.0},
+    )
+    negative_rs = confirmed(
+        "NEGATIVE_RS/USDT", trend_4h="mixed", trend_1d="mixed",
+        relative_strength_vs_btc_pct_points={"4h": -0.5},
+    )
+    selected = NOTIFIER.build_alert_rows(
+        {"candidates": [positive_rs, no_rs, negative_rs], "regimes": regimes}, {}
+    )
+    assert set(selected) == {"EVAA_LIKE/USDT"}
+
+
+def test_synchronized_bear_market_does_not_allow_mixed_trend_without_relative_strength():
+    regimes = {
+        "BTC/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
+        "ETH/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
+    }
+    row = confirmed("MIXED_NO_RS/USDT", trend_4h="mixed", trend_1d="mixed")
+    assert NOTIFIER.build_alert_rows({"candidates": [row], "regimes": regimes}, {}) == {}
