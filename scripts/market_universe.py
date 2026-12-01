@@ -93,7 +93,7 @@ def is_leveraged_product(symbol: str, market: dict | None = None) -> bool:
                 return True
         for key in ("productType", "product_type", "instrumentType", "instrument_type", "name", "description"):
             label = str(source.get(key) or "").lower()
-            if "leveraged" in label or re.search(r"\\b\\d+(?:\\.\\d+)?x\\s+(?:long|short)\\b", label):
+            if "leveraged" in label or re.search(r"\b\d+(?:\.\d+)?x\s+(?:long|short)\b", label):
                 return True
     return False
 
