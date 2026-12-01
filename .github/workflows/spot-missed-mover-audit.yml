@@ -1,0 +1,61 @@
+name: Spot Early Radar Missed Mover Audit
+
+on:
+  # Daily read-only replay of the strongest liquid movers. This workflow never
+  # calls the Telegram notifier and never changes live alert state.
+  schedule:
+    - cron: "37 1 * * *"
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "Optional comma-separated symbols to replay on their listed venue (e.g. VANA/USDT,EVAA/USDT)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spot-early-radar-missed-mover-audit
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Refresh venue-specific liquid crypto universe
+        env:
+          SPOT_QUALITY_SKIP_HISTORY: "1"
+        run: python scripts/quality_screen.py
+      - name: Replay recent liquid gainers and rebounds
+        env:
+          REPLAY_SYMBOLS: ${{ inputs.symbols }}
+        run: |
+          if [ -n "$REPLAY_SYMBOLS" ]; then
+            python scripts/missed_mover_diagnostic.py --symbols "$REPLAY_SYMBOLS" --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
+          else
+            python scripts/missed_mover_diagnostic.py --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
+          fi
+      - name: Upload missed-mover replay reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spot-early-radar-missed-mover-audit
+          path: |
+            reports/spot_quality_universe.csv
+            reports/missed_mover_replay_*.csv
+          if-no-files-found: warn
+          retention-days: 30

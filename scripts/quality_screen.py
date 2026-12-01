@@ -54,6 +54,37 @@ def classify_spread(spread: float | None, rules: dict[str, Any]) -> str:
     return "very_wide"
 
 
+def is_priority_mover(
+    change_24h_pct: float | None,
+    rebound_from_low_pct: float | None,
+    quote_volume_24h_usdt: float | None,
+    quality_class: str,
+    config: dict[str, Any],
+) -> bool:
+    """Promote only liquid, executable movers into the scarce OHLCV priority slice."""
+    try:
+        quote_volume = float(quote_volume_24h_usdt)
+        if not math.isfinite(quote_volume):
+            return False
+    except (TypeError, ValueError):
+        return False
+    min_volume = float(config.get("priority_mover_min_quote_volume_usdt", 100000))
+    if quote_volume < min_volume or quality_class in {"high_execution_risk", "needs_data_review"}:
+        return False
+    try:
+        change = float(change_24h_pct)
+    except (TypeError, ValueError):
+        change = -999.0
+    try:
+        rebound = float(rebound_from_low_pct)
+    except (TypeError, ValueError):
+        rebound = -999.0
+    return (
+        change >= float(config.get("priority_mover_min_change_24h_pct", 6.0))
+        or rebound >= float(config.get("priority_mover_min_rebound_pct", 4.0))
+    )
+
+
 def select_stratified_sample(rows: list[dict[str, Any]], size: int) -> list[dict[str, Any]]:
     """Pick top-ranked assets plus deterministic samples across the full rank range."""
     if not rows or size <= 0:
@@ -162,16 +193,8 @@ def main() -> int:
                         float(change_24h) if change_24h is not None else -999.0,
                         (float(rebound_24h_pct) * 0.75) if rebound_24h_pct is not None else -999.0,
                     )
-                    rebound_priority = bool(
-                        rebound_24h_pct is not None
-                        and rebound_24h_pct >= float(config.get("priority_mover_min_rebound_pct", 4.0))
-                        and qv is not None
-                        and qv >= float(config.get("priority_mover_min_quote_volume_usdt", 250000))
-                    )
-                    priority_scan = bool(
-                        ((change_24h is not None and change_24h >= float(config.get("priority_mover_min_change_24h_pct", 6.0)))
-                         or rebound_priority)
-                        and quality_class not in {"high_execution_risk", "needs_data_review"}
+                    priority_scan = is_priority_mover(
+                        change_24h, rebound_24h_pct, qv, quality_class, config
                     )
                     source_rows[exchange_id][symbol] = {
                         "symbol": symbol, "exchange_source": exchange_id,

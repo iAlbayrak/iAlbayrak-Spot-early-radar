@@ -8,7 +8,7 @@ from market_universe import is_non_crypto_wrapped_symbol, select_rotating_scan_u
 def test_tokenized_equity_suffix_is_excluded_but_crypto_tickers_are_kept():
     for symbol in ("NVDAON/USDT", "CPNGON/USDT", "UNGON/USDT", "QQQON/USDT"):
         assert is_non_crypto_wrapped_symbol(symbol)
-    for symbol in ("NEON/USDT", "ELON/USDT", "SOON/USDT", "MON/USDT", "AUCTION/USDT"):
+    for symbol in ("NEON/USDT", "ELON/USDT", "SOON/USDT", "MON/USDT", "AUCTION/USDT", "IGNITION/USDT"):
         assert not is_non_crypto_wrapped_symbol(symbol)
 
 
@@ -35,4 +35,49 @@ def test_rotating_universe_keeps_core_and_cycles_remaining_symbols():
 
 def test_known_gate_equity_wrappers_are_excluded_from_crypto_universe():
     for symbol in ("JNJG/USDT", "WMTG/USDT", "AAPLG/USDT", "AMATG/USDT", "ORCLG/USDT", "MSFTG/USDT", "XGOOGL/USDT", "AVGO/USDT", "MRVL/USDT", "AVGOK/USDT"):
+        assert is_non_crypto_wrapped_symbol(symbol)
+
+
+
+def test_gate_tokenized_equity_aliases_seen_in_live_radar_are_excluded():
+    for symbol in (
+        "XMRVL/USDT", "XTQQQ/USDT", "INTCG/USDT", "MRVLG/USDT",
+        "AVGOG/USDT", "TQQQG/USDT", "TSLAG/USDT", "DELLG/USDT",
+        "XQQQ/USDT", "XINTC/USDT", "XAVGO/USDT", "XTSLA/USDT",
+        "GOOGLG/USDT", "QQQG/USDT", "XAMZN/USDT", "AMZNG/USDT",
+        "XNVDA/USDT", "XAAPL/USDT", "AMDG/USDT", "XAMD/USDT", "NVDAG/USDT",
+    ):
+        assert is_non_crypto_wrapped_symbol(symbol)
+
+
+def test_equity_metadata_is_checked_without_rejecting_ordinary_spot_metadata():
+    assert is_non_crypto_wrapped_symbol(
+        "ABC/USDT", {"spot": True, "info": {"assetType": "equity_token"}}
+    )
+    assert is_non_crypto_wrapped_symbol(
+        "XYZ/USDT", {"spot": True, "info": {"productType": "ETF"}}
+    )
+    assert not is_non_crypto_wrapped_symbol(
+        "NEON/USDT", {"spot": True, "info": {"productType": "spot"}}
+    )
+
+
+def test_equity_alias_filter_preserves_short_and_known_crypto_tickers():
+    for symbol in (
+        "C/USDT", "V/USDT", "LI/USDT", "MA/USDT", "ANT/USDT",
+        "ONG/USDT", "QNT/USDT", "QNTG/USDT", "MOG/USDT", "YGG/USDT",
+        "ZIG/USDT", "DOG/USDT", "ERG/USDT", "XLM/USDT", "XRP/USDT",
+        "XTZ/USDT", "XCN/USDT", "XAI/USDT", "XEM/USDT",
+    ):
+        assert not is_non_crypto_wrapped_symbol(symbol)
+
+
+def test_additional_live_audit_stock_aliases_are_excluded():
+    for symbol in (
+        "ABBVG/USDT", "COING/USDT", "CRCLG/USDT", "CRWVG/USDT",
+        "SNDKG/USDT", "SOXLG/USDT", "SPYG/USDT", "VOOG/USDT",
+        "XCRCL/USDT", "XIREN/USDT", "XNBIS/USDT", "XNVDL/USDT",
+        "XAMC/USDT", "XFLY/USDT", "XMSTU/USDT",
+        "XSOXL/USDT", "XEWY/USDT", "XKORU/USDT", "XSMH/USDT",
+    ):
         assert is_non_crypto_wrapped_symbol(symbol)

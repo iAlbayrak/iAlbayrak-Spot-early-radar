@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Read-only point-in-time replay to diagnose missed spot movers.
+"""Read-only point-in-time replay to diagnose missed spot movers across both exchanges.
 
 Examples:
-  python scripts/missed_mover_diagnostic.py --symbols PEPE/USDT,WIF/USDT
-  python scripts/missed_mover_diagnostic.py --auto-top-gainers 15
-No exchange credentials or orders are used. Historical bid/ask is approximated.
+  python scripts/missed_mover_diagnostic.py --symbols VANA/USDT,EVAA/USDT
+  python scripts/missed_mover_diagnostic.py --auto-top-gainers 20
+No exchange credentials, orders, or Telegram sends are used. Historical bid/ask is approximated.
 """
 from __future__ import annotations
 import argparse, csv, sys
@@ -18,7 +18,14 @@ from market_universe import is_non_crypto_wrapped_symbol
 import telegram_notify as N
 
 TF_MS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
-MAIN_BO = ("approaching", "confirmed", "retest_watch")
+
+
+def make_exchange(exchange_id):
+    ccxt_id = {"gateio": "gate"}.get(exchange_id, exchange_id)
+    return getattr(S.ccxt, ccxt_id)({
+        "enableRateLimit": True, "timeout": 30000,
+        "options": {"defaultType": "spot"},
+    })
 
 
 def fetch_all(ex, symbol, tf, days, now_ms):
@@ -60,24 +67,37 @@ def regimes_at(btc, eth, t_ms):
 
 
 def load_universe():
+    """Keep venue identity: the same ticker can have different listing/quality per exchange."""
     p = S.ROOT / "reports/spot_quality_universe.csv"
     if not p.exists():
         return {}
     with p.open(encoding="utf-8") as f:
-        rows = sorted(csv.DictReader(f), key=lambda r: float(r.get("quote_volume_24h_usdt") or 0), reverse=True)
-    return {r["symbol"]: (i + 1, r.get("quality_class", "unknown"), r.get("quote_volume_24h_usdt")) for i, r in enumerate(rows)}
+        rows = list(csv.DictReader(f))
+    rows.sort(key=lambda r: float(r.get("quote_volume_24h_usdt") or 0), reverse=True)
+    result = {}
+    ranks = {}
+    for row in rows:
+        source, symbol = row.get("exchange_source", ""), row.get("symbol", "")
+        if not source or not symbol:
+            continue
+        ranks[source] = ranks.get(source, 0) + 1
+        result[(source, symbol)] = (
+            ranks[source], row.get("quality_class", "unknown"),
+            row.get("quote_volume_24h_usdt"),
+        )
+    return result
 
 
-def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
-    print("=" * 88, symbol)
-    info = universe.get(symbol)
+def diagnose(ex, source, symbol, args, btc, eth, universe, now_ms):
+    print("=" * 88, f"{source}:{symbol}")
+    info = universe.get((source, symbol))
     if info:
         rank, qclass, vol = info
-        print(f"Universe snapshot: volume rank {rank}, quality={qclass}, quoteVolume={vol}")
-        print("Historical scan membership is not stored; current volume rank cannot prove whether this symbol was scanned then.")
+        print(f"Venue-specific universe snapshot: {source} volume rank {rank}, quality={qclass}, quoteVolume={vol}")
+        print("Historical scan membership is not stored; this current rank does not prove past OHLCV selection.")
     else:
         qclass = "unknown"
-        print("Universe: not found in current quality CSV (may be new/listing/filtered)")
+        print("Universe: not found in current venue-specific quality CSV (may be new/listing/filtered)")
     coin = {tf: fetch_all(ex, symbol, tf, args.lookback_days + (260 if tf == "1d" else 12), now_ms) for tf in S.TFS}
     h = coin["1h"]
     h = h[h.ts + TF_MS["1h"] <= now_ms].reset_index(drop=True)
@@ -99,8 +119,12 @@ def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
             continue
         price = float(fs["1h"].iloc[-1].close)
         half_spread = args.assume_spread_pct / 200
-        r = S.analyse(symbol, fs, {"bid": price*(1-half_spread), "ask": price*(1+half_spread)}, qclass, regimes_at(btc, eth, t_ms))
+        regimes = regimes_at(btc, eth, t_ms)
+        r = S.analyse(symbol, fs, {"bid": price*(1-half_spread), "ask": price*(1+half_spread)}, qclass, regimes)
+        entry_rows = N.build_alert_rows({"candidates": [r] if r.get("status") == "watch_candidate" else [], "regimes": regimes})
         records.append({
+            "exchange_source": source,
+            "symbol": symbol,
             "time_utc": pd.Timestamp(t_ms, unit="ms", tz="UTC").isoformat(),
             "hours_from_trough": round((int(ts)-t0)/TF_MS["1h"], 1),
             "pct_from_trough": round(100*(price/p0-1), 2),
@@ -110,8 +134,11 @@ def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
             "rising_lows_4h": r.get("rising_lows_4h"), "rising_highs_4h": r.get("rising_highs_4h"),
             "stop_pct": r.get("structural_risk_pct"), "risk_flags": r.get("risk_flags"),
             "status": r.get("status"), "early_watch": r.get("early_watch_candidate"),
+            "early_discovery_watch": r.get("early_discovery_watch"),
             "early_entry_ready": r.get("early_entry_ready"),
-            "telegram_candidate": bool(N.build_alert_rows({"candidates": [r] if r.get("status") == "watch_candidate" else []})),
+            "entry_ready_prebreakout": r.get("entry_ready_prebreakout"),
+            "momentum_ignition": r.get("momentum_ignition"),
+            "telegram_candidate": bool(entry_rows),
             "alert_phase": r.get("alert_phase"),
         })
     if not records:
@@ -121,9 +148,17 @@ def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
     for label, subset in (("before move", df[df.hours_from_trough < 0]), ("during move", df[df.hours_from_trough >= 0])):
         if subset.empty:
             continue
-        print(f"{label}: points={len(subset)}, early-watch={subset.early_watch.fillna(False).mean():.0%}, TP20-room={subset.target20_room.fillna(False).mean():.0%}, main candidates={(subset.status == 'watch_candidate').mean():.0%}")
-    for col, label in (("early_watch", "first internal early watch"), ("early_entry_ready", "first actionable early entry"), ("status", "first structural candidate"), ("telegram_candidate", "first Telegram-eligible setup")):
-        hits = df[df[col].fillna(False)] if col in {"early_watch", "early_entry_ready", "telegram_candidate"} else df[df[col] == "watch_candidate"]
+        print(f"{label}: points={len(subset)}, early-watch={subset.early_watch.fillna(False).mean():.0%}, early-discovery={subset.early_discovery_watch.fillna(False).mean():.0%}, main candidates={(subset.status == 'watch_candidate').mean():.0%}")
+    for col, label in (
+        ("early_watch", "first internal early watch"),
+        ("early_discovery_watch", "first quiet discovery observation"),
+        ("early_entry_ready", "first actionable early entry"),
+        ("entry_ready_prebreakout", "first trigger/retest entry"),
+        ("momentum_ignition", "first momentum continuation"),
+        ("status", "first structural candidate"),
+        ("telegram_candidate", "first Telegram-eligible setup"),
+    ):
+        hits = df[df[col].fillna(False)] if col not in {"status"} else df[df[col] == "watch_candidate"]
         if hits.empty:
             print(label + ": NEVER")
         else:
@@ -132,8 +167,8 @@ def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
     flags = Counter(flag.strip() for item in df.risk_flags.fillna("") for flag in str(item).split(";") if flag.strip())
     if flags:
         print("Frequent flags:", ", ".join(f"{k}={v}" for k, v in flags.most_common(8)))
-    out = S.REPORTS / f"missed_mover_replay_{symbol.replace('/', '_')}.csv"
     S.REPORTS.mkdir(parents=True, exist_ok=True)
+    out = S.REPORTS / f"missed_mover_replay_{source}_{symbol.replace('/', '_')}.csv"
     df.to_csv(out, index=False)
     print("CSV:", out)
 
@@ -141,35 +176,109 @@ def diagnose(ex, symbol, args, btc, eth, universe, now_ms):
 def main(ex=None, argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--symbols", default="")
-    ap.add_argument("--auto-top-gainers", type=int, default=0)
+    ap.add_argument("--auto-top-gainers", type=int, default=0,
+                    help="Replay the strongest liquid gainers and rebounds across primary and fallback exchanges")
     ap.add_argument("--lookback-days", type=float, default=14)
-    ap.add_argument("--pre-hours", type=int, default=72)
+    ap.add_argument("--pre-hours", type=int, default=96)
     ap.add_argument("--step-hours", type=int, default=3)
     ap.add_argument("--assume-spread-pct", type=float, default=0.1)
     args = ap.parse_args(argv)
-    if ex is None:
-        ex = getattr(S.ccxt, S.SETTINGS["exchange"])({"enableRateLimit": True, "timeout": 30000, "options": {"defaultType": "spot"}})
-    now_ms = ex.milliseconds()
-    symbols = [x.strip() for x in args.symbols.split(",") if x.strip() and not is_non_crypto_wrapped_symbol(x.strip())]
-    if args.auto_top_gainers:
-        tickers = ex.fetch_tickers()
-        gainers = [(t.get("percentage") or -999, sym) for sym, t in tickers.items()
-                   if sym.endswith("/USDT") and not is_non_crypto_wrapped_symbol(sym) and (t.get("quoteVolume") or 0) > 50_000]
-        symbols.extend(sym for _, sym in sorted(gainers, reverse=True)[:args.auto_top_gainers] if sym not in symbols)
-    if not symbols:
-        ap.error("provide eligible crypto --symbols or --auto-top-gainers")
-    btc = {tf: fetch_all(ex, "BTC/USDT", tf, args.lookback_days + (260 if tf == "1d" else 12), now_ms) for tf in S.TFS}
-    eth = {tf: fetch_all(ex, "ETH/USDT", tf, args.lookback_days + (260 if tf == "1d" else 12), now_ms) for tf in S.TFS}
-    universe = load_universe()
-    for symbol in symbols:
-        try:
-            diagnose(ex, symbol, args, btc, eth, universe, now_ms)
-        except Exception as exc:
-            print(f"{symbol}: ERROR {type(exc).__name__}: {exc}")
+
+    exchange_ids = list(dict.fromkeys([
+        S.SETTINGS["exchange"], S.SETTINGS.get("fallback_exchange") or "gateio"
+    ]))
+    exchanges = {}
+    owned = set()
     try:
-        ex.close()
-    except Exception:
-        pass
+        if ex is not None:
+            exchanges[exchange_ids[0]] = ex
+            ex.load_markets()
+        else:
+            for source in exchange_ids:
+                try:
+                    exchanges[source] = make_exchange(source)
+                    owned.add(source)
+                    exchanges[source].load_markets()
+                except Exception as exc:
+                    print(f"EXCHANGE_UNAVAILABLE={source}:{type(exc).__name__}:{exc}")
+        if not exchanges:
+            raise RuntimeError("No configured exchange is available for mover replay")
+
+        now_by_source = {source: exchange.milliseconds() for source, exchange in exchanges.items()}
+        universe = load_universe()
+        selected = []
+
+        for raw_symbol in [x.strip() for x in args.symbols.split(",") if x.strip()]:
+            if is_non_crypto_wrapped_symbol(raw_symbol):
+                print(f"SKIP_NON_CRYPTO={raw_symbol}")
+                continue
+            matches = [
+                (source, raw_symbol) for source in exchanges
+                if (source, raw_symbol) in universe
+                or raw_symbol in getattr(exchanges[source], "markets", {})
+            ]
+            if matches:
+                # Prefer the venue with the highest recorded 24h quote volume.
+                matches.sort(key=lambda key: float((universe.get(key) or (0, "unknown", 0))[2] or 0), reverse=True)
+                selected.append(matches[0])
+
+        if args.auto_top_gainers:
+            min_volume = float(S.SETTINGS.get("priority_mover_min_quote_volume_usdt", 100000))
+            min_change = float(S.SETTINGS.get("priority_mover_min_change_24h_pct", 6))
+            min_rebound = float(S.SETTINGS.get("priority_mover_min_rebound_pct", 4))
+            auto_rows = []
+            for source, exchange in exchanges.items():
+                tickers = exchange.fetch_tickers()
+                for symbol, ticker in tickers.items():
+                    if not symbol.endswith("/USDT") or is_non_crypto_wrapped_symbol(symbol):
+                        continue
+                    try:
+                        qv = float(ticker.get("quoteVolume") or 0)
+                        change = float(ticker.get("percentage") if ticker.get("percentage") is not None else -999)
+                        last, low = float(ticker.get("last") or 0), float(ticker.get("low") or 0)
+                    except (TypeError, ValueError):
+                        continue
+                    if qv < min_volume:
+                        continue
+                    rebound = (last / low - 1) * 100 if last > 0 and low > 0 else -999
+                    if change < min_change and rebound < min_rebound:
+                        continue
+                    quality = universe.get((source, symbol), (0, "unknown", qv))[1]
+                    if quality in {"high_execution_risk", "needs_data_review"}:
+                        continue
+                    score = max(change, rebound * 0.75)
+                    auto_rows.append((score, qv, source, symbol))
+            auto_rows.sort(reverse=True)
+            seen = set(selected)
+            for _, _, source, symbol in auto_rows:
+                key = (source, symbol)
+                if key not in seen:
+                    selected.append(key)
+                    seen.add(key)
+                if len(selected) >= args.auto_top_gainers:
+                    break
+
+        if not selected:
+            ap.error("provide eligible listed crypto --symbols or --auto-top-gainers")
+        refs_by_source = {}
+        for source, symbol in selected:
+            if source not in refs_by_source:
+                exchange = exchanges[source]
+                now_ms = now_by_source[source]
+                btc = {tf: fetch_all(exchange, "BTC/USDT", tf, args.lookback_days + (260 if tf == "1d" else 12), now_ms) for tf in S.TFS}
+                eth = {tf: fetch_all(exchange, "ETH/USDT", tf, args.lookback_days + (260 if tf == "1d" else 12), now_ms) for tf in S.TFS}
+                refs_by_source[source] = (btc, eth)
+            btc, eth = refs_by_source[source]
+            try:
+                diagnose(exchanges[source], source, symbol, args, btc, eth, universe, now_by_source[source])
+            except Exception as exc:
+                print(f"{source}:{symbol}: ERROR {type(exc).__name__}: {exc}")
+    finally:
+        for source in owned:
+            try:
+                exchanges[source].close()
+            except Exception:
+                pass
     return 0
 
 
