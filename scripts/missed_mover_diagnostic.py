@@ -14,7 +14,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import early_radar_scan as S
-from market_universe import is_non_crypto_wrapped_symbol
+from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol
 import telegram_notify as N
 
 TF_MS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
@@ -209,8 +209,8 @@ def main(ex=None, argv=None):
         selected = []
 
         for raw_symbol in [x.strip() for x in args.symbols.split(",") if x.strip()]:
-            if is_non_crypto_wrapped_symbol(raw_symbol):
-                print(f"SKIP_NON_CRYPTO={raw_symbol}")
+            if is_non_crypto_wrapped_symbol(raw_symbol) or is_leveraged_product(raw_symbol):
+                print(f"SKIP_NON_CRYPTO_OR_LEVERAGED={raw_symbol}")
                 continue
             matches = [
                 (source, raw_symbol) for source in exchanges
@@ -232,7 +232,7 @@ def main(ex=None, argv=None):
             for source, exchange in exchanges.items():
                 tickers = exchange.fetch_tickers()
                 for symbol, ticker in tickers.items():
-                    if not symbol.endswith("/USDT") or is_non_crypto_wrapped_symbol(symbol):
+                    if not symbol.endswith("/USDT") or is_non_crypto_wrapped_symbol(symbol) or is_leveraged_product(symbol, exchange.markets.get(symbol)):
                         continue
                     try:
                         qv = float(ticker.get("quoteVolume") or 0)
