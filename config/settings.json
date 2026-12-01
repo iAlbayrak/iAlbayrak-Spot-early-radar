@@ -17,5 +17,7 @@
   "trade_execution_enabled": false,
   "fallback_exchange": "gateio",
   "data_source_policy": "primary_then_fallback",
-  "priority_mover_min_change_24h_pct": 6
+  "priority_mover_min_change_24h_pct": 6,
+  "priority_mover_min_quote_volume_usdt": 100000,
+  "priority_mover_min_rebound_pct": 4
 }
