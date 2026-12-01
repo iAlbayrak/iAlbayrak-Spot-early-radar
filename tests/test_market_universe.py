@@ -36,3 +36,27 @@ def test_rotating_universe_keeps_core_and_cycles_remaining_symbols():
 def test_known_gate_equity_wrappers_are_excluded_from_crypto_universe():
     for symbol in ("JNJG/USDT", "WMTG/USDT", "AAPLG/USDT", "AMATG/USDT", "ORCLG/USDT", "MSFTG/USDT", "XGOOGL/USDT", "AVGO/USDT", "MRVL/USDT", "AVGOK/USDT"):
         assert is_non_crypto_wrapped_symbol(symbol)
+
+
+
+def test_gate_tokenized_equity_aliases_seen_in_live_radar_are_excluded():
+    for symbol in (
+        "XMRVL/USDT", "XTQQQ/USDT", "INTCG/USDT", "MRVLG/USDT",
+        "AVGOG/USDT", "TQQQG/USDT", "TSLAG/USDT", "DELLG/USDT",
+        "XQQQ/USDT", "XINTC/USDT", "XAVGO/USDT", "XTSLA/USDT",
+        "GOOGLG/USDT", "QQQG/USDT", "XAMZN/USDT", "AMZNG/USDT",
+        "XNVDA/USDT", "XAAPL/USDT", "AMDG/USDT", "XAMD/USDT", "NVDAG/USDT",
+    ):
+        assert is_non_crypto_wrapped_symbol(symbol)
+
+
+def test_equity_metadata_is_checked_without_rejecting_ordinary_spot_metadata():
+    assert is_non_crypto_wrapped_symbol(
+        "ABC/USDT", {"spot": True, "info": {"assetType": "equity_token"}}
+    )
+    assert is_non_crypto_wrapped_symbol(
+        "XYZ/USDT", {"spot": True, "info": {"productType": "ETF"}}
+    )
+    assert not is_non_crypto_wrapped_symbol(
+        "NEON/USDT", {"spot": True, "info": {"productType": "spot"}}
+    )
