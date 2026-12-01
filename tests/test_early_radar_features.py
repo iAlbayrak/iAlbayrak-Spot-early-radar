@@ -287,7 +287,9 @@ def test_telegram_card_uses_confirmation_and_structural_target_labels():
 
 def test_telegram_sends_only_confirmed_execution_screened_breakouts():
     source = (ROOT / "scripts" / "telegram_notify.py").read_text(encoding="utf-8")
-    assert 'confirmed = bool(row.get("breakout_state") == "confirmed" and row.get("breakout_stage_confirmed"))' in source
+    assert 'breakout_state == "confirmed" and row.get("breakout_stage_confirmed")' in source
+    assert 'row.get("early_entry_ready")' in source
+    assert 'row.get("momentum_ignition")' in source
     assert 'prebreakout = bool(' in source
     assert 'row.get("entry_ready_prebreakout")' in source
     assert "early_candidate" not in source
@@ -309,6 +311,8 @@ def test_confirmed_breakout_uses_structure_not_score_or_twenty_percent_target():
     rules = __import__("json").loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     assert rules["max_symbols"] == 250
     assert rules["scan_core_symbols"] == 100
+    assert rules["priority_mover_symbols"] == 60
+    assert rules["priority_mover_min_quote_volume_usdt"] == 100000
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     assert "confirmed_structure = bool(" in source
     assert "eligible = bool(not blocked and confirmed_structure" in source
@@ -689,6 +693,19 @@ def test_quality_screen_prioritizes_rebounds_from_the_24h_low():
     assert "rebound_from_24h_low_pct" in source
     assert "priority_mover_min_rebound_pct" in source
     assert "priority_score" in source
+
+
+def test_priority_mover_requires_minimum_liquidity_for_gainers_and_rebounds():
+    import quality_screen as Q
+    config = {
+        "priority_mover_min_quote_volume_usdt": 100000,
+        "priority_mover_min_change_24h_pct": 6,
+        "priority_mover_min_rebound_pct": 4,
+    }
+    assert Q.is_priority_mover(20, 25, 250000, "watchlist", config)
+    assert Q.is_priority_mover(-5, 12, 150000, "caution", config)
+    assert not Q.is_priority_mover(40, 50, 50000, "watchlist", config)
+    assert not Q.is_priority_mover(40, 50, 200000, "high_execution_risk", config)
 
 
 def test_telegram_keeps_early_watch_report_only():
