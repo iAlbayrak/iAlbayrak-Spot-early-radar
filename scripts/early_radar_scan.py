@@ -9,13 +9,13 @@ import pandas as pd
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from early_radar_shared import early_setup_points as shared_early_setup_points, obv_flow_metrics
-from market_universe import is_non_crypto_wrapped_symbol, select_rotating_scan_universe
+from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol, select_rotating_scan_universe
 from discovery_replay import build_ohlcv_snapshot_rows, build_scan_universe_audit
 
 
 def is_equity_linked_symbol(symbol):
     """Compatibility alias for tests/reports; includes MEXC's ON share wrappers."""
-    return is_non_crypto_wrapped_symbol(symbol)
+    return is_non_crypto_wrapped_symbol(symbol) or is_leveraged_product(symbol)
 
 
 def is_commodity_linked_symbol(symbol):
@@ -1270,7 +1270,7 @@ def main():
                 continue
             if symbol in ("BTC/USDT","ETH/USDT"):
                 continue
-            if is_non_crypto_wrapped_symbol(symbol, markets_by_source[source].get(symbol)):
+            if is_non_crypto_wrapped_symbol(symbol, markets_by_source[source].get(symbol)) or is_leveraged_product(symbol, markets_by_source[source].get(symbol)):
                 continue
             eligible_rows.append(row)
 

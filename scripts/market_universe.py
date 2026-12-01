@@ -1,6 +1,8 @@
 """Shared exchange spot-universe guards for a crypto-only radar."""
 from __future__ import annotations
 
+import re
+
 # Genuine crypto tickers that happen to use MEXC's common tokenized-share ON suffix.
 CRYPTO_ON_SUFFIX_ALLOWLIST = {
     "NEON", "ELON", "SOON", "MON", "AEON", "ANON", "RON",
@@ -55,6 +57,46 @@ _SECURITY_WORDS = (
     "equity", "stock", "etf", "commodity", "tokenized share",
     "tokenised share", "security", "forex", "fiat",
 )
+
+
+LEVERAGED_UNDERLYINGS = {
+    "BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "DOT", "LINK", "LTC",
+    "BCH", "AVAX", "MATIC", "TRX", "EOS", "UNI", "ETC", "FIL", "ATOM", "AAVE",
+    "SUI", "TON", "PEPE", "FARTCOIN", "TRUMP", "ZEC", "NEAR", "MYX", "PUMP",
+}
+
+
+def is_leveraged_product(symbol: str, market: dict | None = None) -> bool:
+    """Identify leveraged long/short spot tokens without broad ticker substring rules."""
+    base = str(symbol or "").split("/")[0].split(":")[0].upper().strip()
+    if not base:
+        return False
+    if re.search(r"\d+[LS]$", base):
+        return True
+    for suffix in ("UP", "DOWN", "BULL", "BEAR"):
+        if base.endswith(suffix) and base[:-len(suffix)] in LEVERAGED_UNDERLYINGS:
+            return True
+    if not isinstance(market, dict):
+        return False
+    info = market.get("info") or {}
+    if not isinstance(info, dict):
+        info = {}
+    for source in (market, info):
+        for key in ("isLeveraged", "is_leveraged", "leveraged", "leverage", "leverageRatio", "leverage_ratio"):
+            value = source.get(key)
+            if value is True:
+                return True
+            try:
+                if value is not None and float(value) > 1.01:
+                    return True
+            except (TypeError, ValueError):
+                if "leverag" in str(value).lower():
+                    return True
+        for key in ("productType", "product_type", "instrumentType", "instrument_type", "name", "description"):
+            label = str(source.get(key) or "").lower()
+            if "leveraged" in label or re.search(r"\b\d+(?:\.\d+)?x\s+(?:long|short)\b", label):
+                return True
+    return False
 
 
 def _is_known_equity_alias(base: str) -> bool:

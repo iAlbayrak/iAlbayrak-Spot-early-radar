@@ -232,7 +232,7 @@ def test_synchronized_btc_eth_bear_market_requires_coin_specific_bullish_diverge
         "ETH/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
     }
     weak = confirmed("WEAK/USDT", trend_4h="bearish", trend_1d="bearish")
-    divergent = confirmed("DIVERGENT/USDT", trend_4h="bullish", trend_1d="mixed")
+    divergent = confirmed("DIVERGENT/USDT", trend_4h="bullish", trend_1d="mixed", relative_strength_vs_btc_pct_points={"4h": 2.0})
     selected = NOTIFIER.build_alert_rows({"candidates": [weak, divergent], "regimes": regimes}, {})
     assert set(selected) == {"DIVERGENT/USDT"}
 
@@ -245,3 +245,26 @@ def test_btc_eth_regime_is_not_a_global_veto_when_benchmarks_are_not_both_bearis
     row = confirmed("ALT/USDT", trend_4h="mixed", trend_1d="bearish")
     selected = NOTIFIER.build_alert_rows({"candidates": [row], "regimes": regimes}, {})
     assert set(selected) == {"ALT/USDT"}
+
+
+def test_synchronized_bear_market_allows_mixed_coin_with_positive_relative_strength():
+    regimes = {
+        "BTC/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
+        "ETH/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
+    }
+    mixed_leader = early_watch(
+        "EVAA/USDT", early_entry_ready=True, breakout_state="not_ready",
+        trend_4h="mixed", trend_1d="mixed",
+        relative_strength_vs_btc_pct_points={"4h": 3.4},
+    )
+    selected = NOTIFIER.build_alert_rows({"candidates": [mixed_leader], "regimes": regimes}, {})
+    assert set(selected) == {"EVAA/USDT"}
+
+
+def test_synchronized_bear_market_still_rejects_mixed_coin_without_relative_strength():
+    regimes = {
+        "BTC/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
+        "ETH/USDT": {"4h": {"state": "bearish"}, "1d": {"state": "bearish"}},
+    }
+    mixed = confirmed("NO_RS/USDT", trend_4h="mixed", trend_1d="mixed")
+    assert NOTIFIER.build_alert_rows({"candidates": [mixed], "regimes": regimes}, {}) == {}
