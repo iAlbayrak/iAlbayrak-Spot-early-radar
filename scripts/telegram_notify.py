@@ -67,10 +67,9 @@ def should_send_alert(*, is_new: bool, cooldown_active: bool,
 def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
     """Return one unified, execution-screened spot entry plan per eligible symbol.
 
-    Internal preparation remains in the radar report. Only a qualified entry
-    location (pre-breakout trigger/retest or a non-extended confirmed break),
-    valid execution data and >=1.5R can reach Telegram. Stage changes do not
-    create a second notification for the same active setup.
+    Routine early-watch stays report-only. A strict early-entry setup may alert
+    before the breakout trigger; momentum ignition may alert only while its
+    continuation limits and the same stop/target/execution checks remain valid.
     """
     alert_rows = {}
     regimes = report.get("regimes", {})
@@ -84,14 +83,34 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         symbol = str(row.get("symbol", ""))
         if not symbol or is_non_crypto_wrapped_symbol(symbol):
             continue
-        confirmed = bool(row.get("breakout_state") == "confirmed" and row.get("breakout_stage_confirmed"))
+        breakout_state = row.get("breakout_state")
+        confirmed = bool(breakout_state == "confirmed" and row.get("breakout_stage_confirmed"))
         prebreakout = bool(
             row.get("entry_ready_prebreakout")
-            and row.get("breakout_state") in {"approaching", "retest_watch"}
+            and breakout_state in {"approaching", "retest_watch"}
         )
-        # Internal preparation/early-entry observations stay report-only until
-        # price reaches the actual trigger or retest zone.
-        if not (confirmed or prebreakout):
+        # This is not the loose early-watch lane: early_entry_ready already
+        # requires structure, context, spread, stop and >=1.5R in the scanner.
+        early_entry = bool(row.get("early_entry_ready") and breakout_state == "not_ready")
+        # Momentum ignition is only eligible as a controlled continuation entry,
+        # not as permission to chase an arbitrary vertical candle.
+        try:
+            momentum_volume = float(row.get("relative_volume_20h") or 0)
+            momentum_return_1h = float(row.get("return_1h_pct") or 0)
+            momentum_return_4h = float(row.get("return_4h_pct") or 0)
+            momentum_rs_4h = float((row.get("relative_strength_vs_btc_pct_points") or {}).get("4h") or 0)
+        except (TypeError, ValueError):
+            momentum_volume = momentum_return_1h = momentum_return_4h = momentum_rs_4h = 0
+        momentum = bool(
+            row.get("momentum_ignition")
+            and breakout_state in {"confirmed", "confirmed_extended"}
+            and momentum_volume >= 3.0
+            and momentum_return_4h >= 6.0
+            and momentum_return_1h <= 12.0
+            and momentum_return_4h <= 25.0
+            and momentum_rs_4h > 0
+        )
+        if not (confirmed or prebreakout or early_entry or momentum):
             continue
         # In synchronized BTC+ETH weakness, require coin-specific bullish divergence.
         if broad_risk_off and not (row.get("trend_4h") == "bullish" and row.get("trend_1d") in {"bullish", "mixed"}):
@@ -101,7 +120,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
         if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
             continue
-        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > (12 if confirmed else 10):
+        if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > (12 if (confirmed or momentum) else 10):
             continue
         price = row.get("price_last_closed_1h")
         invalidation = row.get("structural_invalidation_reference")
@@ -407,7 +426,11 @@ def main() -> int:
         # Prefer a qualified trigger/retest location over a post-breakout entry
         # when both compete for the limited card slots; extended breaks are
         # already filtered by the scanner.
-        timing_priority = 1 if row.get("breakout_state") in {"approaching", "retest_watch"} else 0
+        timing_priority = (
+            2 if row.get("early_entry_ready")
+            else 1 if row.get("breakout_state") in {"approaching", "retest_watch"}
+            else 0
+        )
         reward_risk = float(row.get("_reward_risk_reference") or 0)
         relative_strength = float((row.get("relative_strength_vs_btc_pct_points") or {}).get("4h") or 0)
         volume_ratio = float(row.get("relative_volume_20h") or 0)
