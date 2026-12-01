@@ -573,13 +573,17 @@ def test_rising_lows_assessment_detects_orderly_higher_lows_and_rejects_flat_ser
 
 
 
-def test_only_live_scan_and_twice_weekly_performance_are_scheduled():
+def test_live_performance_and_missed_mover_audit_schedules_are_explicit():
     workflows = ROOT / ".github" / "workflows"
     live = (workflows / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     performance = (workflows / "spot-early-radar-performance.yml").read_text(encoding="utf-8")
+    missed = (workflows / "spot-missed-mover-audit.yml").read_text(encoding="utf-8")
     assert 'cron: "17 */3 * * *"' in live
     assert 'cron: "47 * * * *"' in live
     assert 'cron: "17 1 * * 1,4"' in performance
+    assert 'cron: "37 1 * * *"' in missed
+    assert "--auto-top-gainers 20" in missed
+    assert "telegram_notify.py" not in missed
     for name in (
         "spot-data-check.yml",
         "spot-early-radar-scan.yml",
@@ -773,3 +777,12 @@ def test_early_discovery_watch_surfaces_quiet_structural_movers_without_relaxing
     assert 'r.get("early_watch_candidate") or r.get("early_discovery_watch")' in scanner
     # Discovery is report-only: Telegram must not consume the new field.
     assert "early_discovery_watch" not in notifier
+
+
+def test_missed_mover_replay_preserves_exchange_source_and_checks_liquid_rebounds():
+    source = (ROOT / "scripts" / "missed_mover_diagnostic.py").read_text(encoding="utf-8")
+    assert 'result[(source, symbol)]' in source
+    assert 'S.SETTINGS.get("fallback_exchange")' in source
+    assert 'rebound >= min_rebound' in source
+    assert '"exchange_source": source' in source
+    assert 'entry_rows = N.build_alert_rows' in source
