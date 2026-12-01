@@ -65,13 +65,18 @@ def test_early_watch_stays_in_research_only_and_never_sends_telegram():
     assert NOTIFIER.build_alert_rows(report, {}) == {}
 
 
-def test_preparation_only_state_is_not_sent_before_trigger_zone():
+def test_strict_early_entry_ready_can_send_before_breakout_trigger():
     row = early_watch(
         "EARLY/USDT", early_entry_ready=True, alert_phase="EARLY_ENTRY_READY",
         breakout_state="not_ready", entry_ready_prebreakout=False,
     )
     selected = NOTIFIER.build_alert_rows({"candidates": [row], "all_results": []}, {})
-    assert selected == {}
+    assert selected["EARLY/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
+
+
+def test_routine_early_watch_still_does_not_send_without_strict_entry_ready():
+    row = early_watch("WATCH_ONLY/USDT", breakout_state="not_ready", early_entry_ready=False)
+    assert NOTIFIER.build_alert_rows({"candidates": [row], "all_results": []}, {}) == {}
 
 
 def test_qualified_trigger_or_retest_setup_gets_one_unified_entry_plan():
@@ -200,9 +205,24 @@ def test_early_watch_is_report_only_and_never_becomes_a_telegram_alert():
     assert NOTIFIER.build_alert_rows(report, {}) == {}
 
 
-def test_momentum_ignition_is_research_only_not_a_telegram_alert():
-    row = confirmed("CHASE/USDT", momentum_ignition=True, breakout_state="approaching",
-                    breakout_stage_confirmed=False, trend_4h="bullish", trend_1d="mixed")
+def test_qualified_momentum_ignition_can_send_only_with_controlled_continuation_metrics():
+    row = confirmed(
+        "IGNITION/USDT", momentum_ignition=True, breakout_state="confirmed_extended",
+        breakout_stage_confirmed=False, relative_volume_20h=3.5,
+        return_1h_pct=8.0, return_4h_pct=12.0,
+        relative_strength_vs_btc_pct_points={"4h": 5.0},
+    )
+    selected = NOTIFIER.build_alert_rows({"candidates": [row], "regimes": {}}, {})
+    assert selected["IGNITION/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
+
+
+def test_momentum_ignition_is_rejected_when_move_is_too_extended():
+    row = confirmed(
+        "CHASE/USDT", momentum_ignition=True, breakout_state="confirmed_extended",
+        breakout_stage_confirmed=False, relative_volume_20h=4.0,
+        return_1h_pct=18.0, return_4h_pct=20.0,
+        relative_strength_vs_btc_pct_points={"4h": 5.0},
+    )
     assert NOTIFIER.build_alert_rows({"candidates": [row], "regimes": {}}, {}) == {}
 
 
