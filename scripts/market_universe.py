@@ -15,6 +15,8 @@ NON_CRYPTO_WRAPPED_BASES = {
     "AMZNX", "AAPLX", "GOOGLX", "MSFTX", "NVDAX", "TSLAX",
     # Equity-linked Gate.io tickers observed in the live crypto scan universe.
     "JNJG", "WMTG", "AAPLG", "AMATG", "ORCLG", "MSFTG", "XGOOGL",
+    # Direct equity tickers observed/reported in radar notifications.
+    "AVGO", "MRVL", "AVGOK",
 }
 FIAT_BASES = {
     "USD", "EUR", "TRY", "GBP", "JPY", "CNY", "HKD", "KRW", "AUD", "CAD",
