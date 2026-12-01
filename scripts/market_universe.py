@@ -71,7 +71,7 @@ def is_leveraged_product(symbol: str, market: dict | None = None) -> bool:
     base = str(symbol or "").split("/")[0].split(":")[0].upper().strip()
     if not base:
         return False
-    if re.search(r"\\d+[LS]$", base):
+    if re.search(r"\d+[LS]$", base):
         return True
     for suffix in ("UP", "DOWN", "BULL", "BEAR"):
         if base.endswith(suffix) and base[:-len(suffix)] in LEVERAGED_UNDERLYINGS:
@@ -94,7 +94,7 @@ def is_leveraged_product(symbol: str, market: dict | None = None) -> bool:
                     return True
         for key in ("productType", "product_type", "instrumentType", "instrument_type", "name", "description"):
             label = str(source.get(key) or "").lower()
-            if "leveraged" in label or re.search(r"\\b\\d+(?:\\.\\d+)?x\\s+(?:long|short)\\b", label):
+            if "leveraged" in label or re.search(r"\b\d+(?:\.\d+)?x\s+(?:long|short)\b", label):
                 return True
     return False
 
