@@ -77,6 +77,7 @@ def test_additional_live_audit_stock_aliases_are_excluded():
         "ABBVG/USDT", "COING/USDT", "CRCLG/USDT", "CRWVG/USDT",
         "SNDKG/USDT", "SOXLG/USDT", "SPYG/USDT", "VOOG/USDT",
         "XCRCL/USDT", "XIREN/USDT", "XNBIS/USDT", "XNVDL/USDT",
+        "XAMC/USDT", "XFLY/USDT", "XMSTU/USDT",
         "XSOXL/USDT", "XEWY/USDT", "XKORU/USDT", "XSMH/USDT",
     ):
         assert is_non_crypto_wrapped_symbol(symbol)
