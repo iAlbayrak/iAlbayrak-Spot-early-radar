@@ -8,7 +8,7 @@ from market_universe import is_non_crypto_wrapped_symbol, select_rotating_scan_u
 def test_tokenized_equity_suffix_is_excluded_but_crypto_tickers_are_kept():
     for symbol in ("NVDAON/USDT", "CPNGON/USDT", "UNGON/USDT", "QQQON/USDT"):
         assert is_non_crypto_wrapped_symbol(symbol)
-    for symbol in ("NEON/USDT", "ELON/USDT", "SOON/USDT", "MON/USDT", "AUCTION/USDT"):
+    for symbol in ("NEON/USDT", "ELON/USDT", "SOON/USDT", "MON/USDT", "AUCTION/USDT", "IGNITION/USDT"):
         assert not is_non_crypto_wrapped_symbol(symbol)
 
 
