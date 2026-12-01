@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from market_universe import is_non_crypto_wrapped_symbol
+from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports" / "early_radar_report.json"
@@ -81,7 +81,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
     )
     for row in report.get("candidates", []):
         symbol = str(row.get("symbol", ""))
-        if not symbol or is_non_crypto_wrapped_symbol(symbol):
+        if not symbol or is_non_crypto_wrapped_symbol(symbol) or is_leveraged_product(symbol):
             continue
         breakout_state = row.get("breakout_state")
         confirmed = bool(breakout_state == "confirmed" and row.get("breakout_stage_confirmed"))
@@ -113,7 +113,18 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
         if not (confirmed or prebreakout or early_entry or momentum):
             continue
         # In synchronized BTC+ETH weakness, require coin-specific bullish divergence.
-        if broad_risk_off and not (row.get("trend_4h") == "bullish" and row.get("trend_1d") in {"bullish", "mixed"}):
+        try:
+            relative_strength_4h = float((row.get("relative_strength_vs_btc_pct_points") or {}).get("4h") or 0)
+        except (TypeError, ValueError):
+            relative_strength_4h = 0.0
+        # The scanner already requires non-bearish 4h/daily context and positive
+        # 4h relative strength for strict entries. Do not add a second, stricter
+        # bullish-only veto here: mixed-but-leading coins were being suppressed.
+        if broad_risk_off and not (
+            row.get("trend_4h") in {"bullish", "mixed"}
+            and row.get("trend_1d") in {"bullish", "mixed"}
+            and relative_strength_4h > 0
+        ):
             continue
         if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
             continue
