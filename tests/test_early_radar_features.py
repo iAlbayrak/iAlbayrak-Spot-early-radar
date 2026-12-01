@@ -835,3 +835,13 @@ def test_early_reversal_discovery_never_treats_unknown_or_high_risk_quality_as_p
             return_4h=0.0, quality_class=quality,
         )
         assert result["eligible"] is False
+
+
+def test_early_reversal_discovery_rejects_extended_price_moves():
+    result = MODULE.early_reversal_discovery_assessment(
+        compression=True, swing_structure=True, obv_watch=True,
+        volume_ratio=2.0, relative_4h=1.0, rsi=55.0,
+        return_4h=22.0, quality_class="liquidity_ok_for_research",
+        price_extended=True,
+    )
+    assert result["eligible"] is False
