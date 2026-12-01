@@ -192,6 +192,7 @@ def main(ex=None, argv=None):
     try:
         if ex is not None:
             exchanges[exchange_ids[0]] = ex
+            ex.load_markets()
         else:
             for source in exchange_ids:
                 try:
