@@ -12,7 +12,7 @@ CRYPTO_ON_SUFFIX_ALLOWLIST = {
 # use arbitrary substring rules that could discard unrelated crypto tickers.
 EQUITY_UNDERLYING_BASES = {
     "AAPL", "AAOI", "ABBV", "ABNB", "ACN", "ADBE", "ADI", "AEHR", "ALAB",
-    "AMD", "AMAT", "AMGN", "AMZN", "APP", "ARM", "ASML", "ASTS", "AVGO", "AXTI",
+    "AMD", "AMAT", "AMGN", "AMZN", "APLD", "APP", "ARM", "ASML", "ASTS", "AVGO", "AXTI",
     "BA", "BAC", "BABA", "BB", "BIDU", "BMNR", "BRKB", "BX", "C", "CAT", "CEG",
     "CF", "CGNX", "CIEN", "COHR", "COIN", "COST", "CRM", "CRCL", "CRDO", "CRWD",
     "CSCO", "CVNA", "CVX", "CRWV", "DELL", "DDOG", "DKNG",
@@ -22,13 +22,13 @@ EQUITY_UNDERLYING_BASES = {
     "IREN", "ISRG", "JNJ", "JPM", "KLAC",
     "JD", "KO", "KORU", "LI", "LITE", "LLY", "LMT", "LRCX", "LUNR", "MA",
     "MARA", "MCD", "META", "MP", "MPWR", "MRK", "MRNA", "MRVL", "MS", "MSFT", "MSTR",
-    "MU", "NBIS", "NET", "NFLX", "NIO", "NKE", "NOW", "NVO", "NVDL", "NVDA",
-    "OKLO", "OKTA", "ONDS", "ORCL", "OSCR", "OUST", "PANW", "PDD", "PEP", "PFE",
+    "MU", "NBIS", "NET", "NFLX", "NIO", "NKE", "NOW", "NVO", "NVDL", "MUU", "MVLL", "NVDA",
+    "OKLO", "OKTA", "ONDS", "ORCL", "OSCR", "OUST", "PANW", "PDD", "PEP", "PFE", "PG",
     "PLTR", "POET", "PYPL",
     "QCOM", "QQQ", "RDDT", "RIOT", "RIVN", "RKLB", "ROK", "RBLX", "SHOP",
-    "SIMO", "SMCI", "SMH", "SNDK", "SNOW", "SOFI", "SONY", "TSLA", "TSM", "TXN",
+    "SIMO", "SMCI", "SMH", "SNDK", "SNDK", "SNOW", "SOFI", "SONY", "TSLA", "TSM", "TXN",
     "TEAM", "TEM", "TER", "TLT", "TMF", "UBER", "UNH", "USAR", "V", "VRT", "WDC",
-    "WEN", "WMT", "WNC", "XBI", "XIAOMI", "XOM", "XPEV", "ZM", "URNM", "VICR", "ZHIPU",
+    "WEN", "WMT", "WNC", "USDG", "XBI", "XIAOMI", "XOM", "XPEV", "ZM", "URNM", "VICR", "ZHIPU",
     # Common index, leveraged, commodity and crypto-linked exchange-traded products.
     "ARKK", "BITO", "DIA", "GLD", "GBTC", "IBIT", "IVV", "IWM", "SQQQ",
     "SOXL", "SOXS", "SPY", "TQQQ", "USO", "VOO", "VXX", "UVXY",
