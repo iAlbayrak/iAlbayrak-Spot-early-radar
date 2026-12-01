@@ -110,3 +110,20 @@ def test_up_down_and_bull_bear_suffixes_need_known_underlying_or_metadata():
         assert is_leveraged_product(symbol)
     assert not is_leveraged_product("PICKUP/USDT")
     assert is_leveraged_product("ODD/USDT", {"info": {"productType": "leveraged token"}})
+
+
+def test_spot_margin_leverage_metadata_does_not_exclude_real_spot_assets():
+    # Spot markets may expose margin leverage limits. Those are not leveraged tokens.
+    for symbol in ("EUL/USDT", "EVAA/USDT", "VANA/USDT", "HFT/USDT", "VET/USDT"):
+        market = {
+            "spot": True,
+            "leverage": 10,
+            "info": {"leverage": "10", "leverage_ratio": "10", "productType": "spot"},
+        }
+        assert not is_leveraged_product(symbol, market)
+
+
+def test_explicit_leveraged_product_metadata_still_excludes_token():
+    assert is_leveraged_product("ABC/USDT", {"info": {"isLeveraged": True}})
+    assert is_leveraged_product("ABC/USDT", {"info": {"productType": "leveraged token"}})
+    assert is_leveraged_product("ABC/USDT", {"info": {"description": "3x Long token"}})
