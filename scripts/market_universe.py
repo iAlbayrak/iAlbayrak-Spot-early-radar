@@ -134,19 +134,17 @@ def _metadata_marks_security(market: dict) -> bool:
     return False
 
 
-def is_non_crypto_wrapped_symbol(symbol: str, market: dict | None = None) -> bool:
-    """Return True for known tokenized securities, commodities, fiat and wrappers.
-
-    A missing metadata field is not treated as proof of a security. Known
-    underlyings are matched as complete symbols and common venue aliases only.
-    """
+def non_crypto_exclusion_reason(symbol: str, market: dict | None = None) -> str | None:
+    """Explain why a spot symbol is excluded from the crypto universe."""
     base = str(symbol or "").split("/")[0].split(":")[0].upper().strip()
     if not base:
-        return True
-    if base in NON_CRYPTO_WRAPPED_BASES or base in FIAT_BASES:
-        return True
+        return "empty_symbol"
+    if base in NON_CRYPTO_WRAPPED_BASES:
+        return "explicit_non_crypto_wrapper"
+    if base in FIAT_BASES:
+        return "fiat_base"
     if "PAXG" in base or "XAUT" in base or base.startswith("GOLD("):
-        return True
+        return "gold_or_commodity_wrapper"
     # MEXC's ON suffix is only treated as a share wrapper when the
     # underlying ticker is a known equity/ETF. Do not discard arbitrary crypto
     # names such as IGNITION merely because their spelling ends in "ON".
@@ -155,12 +153,17 @@ def is_non_crypto_wrapped_symbol(symbol: str, market: dict | None = None) -> boo
         and base not in CRYPTO_ON_SUFFIX_ALLOWLIST
         and base[:-2] in EQUITY_UNDERLYING_BASES
     ):
-        return True
+        return "known_equity_on_suffix"
     if _is_known_equity_alias(base):
-        return True
+        return "known_equity_underlying_or_alias"
     if market and _metadata_marks_security(market):
-        return True
-    return False
+        return "market_metadata_security"
+    return None
+
+
+def is_non_crypto_wrapped_symbol(symbol: str, market: dict | None = None) -> bool:
+    """Return True for known tokenized securities, commodities, fiat and wrappers."""
+    return non_crypto_exclusion_reason(symbol, market) is not None
 
 
 def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slot: int, priority_symbols: int = 0):
