@@ -407,7 +407,7 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
 
 def early_reversal_discovery_assessment(*, compression, swing_structure, obv_watch,
                                         volume_ratio, relative_4h, rsi, return_4h,
-                                        quality_class):
+                                        quality_class, price_extended=False):
     """Surface early reversal evidence internally without relaxing entry/Telegram gates.
 
     Three independent families are required: base contraction, confirmed swing
@@ -432,7 +432,10 @@ def early_reversal_discovery_assessment(*, compression, swing_structure, obv_wat
     acceptable_quality = quality_class not in {
         "high_execution_risk", "needs_data_review", "unknown"
     }
-    eligible = bool(evidence_count >= 3 and valid_momentum and acceptable_quality)
+    eligible = bool(
+        evidence_count >= 3 and valid_momentum and acceptable_quality
+        and not price_extended
+    )
     return {
         "eligible": eligible,
         "evidence_count": evidence_count,
@@ -1133,6 +1136,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         rsi=rsi,
         return_4h=ret4,
         quality_class=qclass,
+        price_extended=is_price_extended(ret1, ret4, breakout_state),
     )
     early_watch["early_discovery_watch"] = bool(
         continuation_discovery or reversal_discovery["eligible"]
