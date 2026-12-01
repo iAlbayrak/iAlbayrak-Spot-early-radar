@@ -786,3 +786,10 @@ def test_missed_mover_replay_preserves_exchange_source_and_checks_liquid_rebound
     assert 'rebound < min_rebound' in source
     assert '"exchange_source": source' in source
     assert 'entry_rows = N.build_alert_rows' in source
+
+
+def test_missed_mover_audit_runs_initial_named_examples_after_scanner_changes():
+    workflow = (ROOT / ".github" / "workflows" / "spot-missed-mover-audit.yml").read_text(encoding="utf-8")
+    assert "branches: [main]" in workflow
+    assert "VANA/USDT,EVAA/USDT,EVA/USDT" in workflow
+    assert "scripts/telegram_notify.py" not in workflow

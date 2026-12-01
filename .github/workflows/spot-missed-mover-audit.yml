@@ -1,6 +1,15 @@
 name: Spot Early Radar Missed Mover Audit
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/early_radar_scan.py"
+      - "scripts/missed_mover_diagnostic.py"
+      - "scripts/market_universe.py"
+      - "scripts/quality_screen.py"
+      - "config/early_radar_rules.json"
+      - ".github/workflows/spot-missed-mover-audit.yml"
   # Daily read-only replay of the strongest liquid movers. This workflow never
   # calls the Telegram notifier and never changes live alert state.
   schedule:
@@ -44,7 +53,11 @@ jobs:
         env:
           REPLAY_SYMBOLS: ${{ inputs.symbols }}
         run: |
-          if [ -n "$REPLAY_SYMBOLS" ]; then
+          if [ "${{ github.event_name }}" = "push" ]; then
+            # First implementation replay explicitly includes the examples that
+            # motivated the work, plus the strongest current liquid movers.
+            python scripts/missed_mover_diagnostic.py --symbols "VANA/USDT,EVAA/USDT,EVA/USDT" --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
+          elif [ -n "$REPLAY_SYMBOLS" ]; then
             python scripts/missed_mover_diagnostic.py --symbols "$REPLAY_SYMBOLS" --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
           else
             python scripts/missed_mover_diagnostic.py --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
