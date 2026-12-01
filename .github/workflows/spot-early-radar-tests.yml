@@ -3,6 +3,16 @@ name: Spot Early Radar Tests
 on:
   push:
     branches: ["main"]
+    # Runtime state commits are produced by each live scan. Run the full suite
+    # only when scanner logic, tests, dependencies, or analysis configuration changes.
+    paths:
+      - "scripts/**"
+      - "tests/**"
+      - "config/early_radar_rules.json"
+      - "config/quality_rules.json"
+      - "config/settings.json"
+      - "requirements.txt"
+      - ".github/workflows/spot-early-radar-tests.yml"
   # Full regression suite is intentionally limited to once per day to conserve
   # GitHub Actions minutes. Use workflow_dispatch for an explicit manual check.
   schedule:
