@@ -207,13 +207,13 @@ def test_early_watch_is_report_only_and_never_becomes_a_telegram_alert():
 
 def test_qualified_momentum_ignition_can_send_only_with_controlled_continuation_metrics():
     row = confirmed(
-        "IGNITION/USDT", momentum_ignition=True, breakout_state="confirmed_extended",
+        "MOMO/USDT", momentum_ignition=True, breakout_state="confirmed_extended",
         breakout_stage_confirmed=False, relative_volume_20h=3.5,
         return_1h_pct=8.0, return_4h_pct=12.0,
         relative_strength_vs_btc_pct_points={"4h": 5.0},
     )
     selected = NOTIFIER.build_alert_rows({"candidates": [row], "regimes": {}}, {})
-    assert selected["IGNITION/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
+    assert selected["MOMO/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
 
 
 def test_momentum_ignition_is_rejected_when_move_is_too_extended():
