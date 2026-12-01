@@ -11,13 +11,24 @@ CRYPTO_ON_SUFFIX_ALLOWLIST = {
 # as BASE, XBASE, BASEG or BASEX. Match only known complete underlyings; never
 # use arbitrary substring rules that could discard unrelated crypto tickers.
 EQUITY_UNDERLYING_BASES = {
-    "AAPL", "ABBV", "ABNB", "ADBE", "AMD", "AMAT", "AMZN", "ARM", "AVGO",
-    "BA", "BAC", "BABA", "C", "CAT", "COIN", "COST", "CRM", "CVX", "DELL",
-    "DIS", "GE", "GOOG", "GOOGL", "GS", "HOOD", "IBM", "INTC", "JNJ", "JPM",
-    "JD", "KO", "LI", "LMT", "MA", "META", "MRVL", "MS", "MSFT", "MSTR",
-    "MU", "NFLX", "NIO", "NVDA", "ORCL", "PDD", "PEP", "PFE", "PLTR", "PYPL",
-    "QCOM", "QQQ", "RBLX", "SHOP", "SMCI", "SOFI", "TSLA", "TSM", "TXN",
-    "UBER", "UNH", "V", "WMT", "XOM", "XPEV",
+    "AAPL", "AAOI", "ABBV", "ABNB", "ACN", "ADBE", "ADI", "AEHR", "ALAB",
+    "AMD", "AMAT", "AMGN", "AMZN", "APP", "ARM", "ASML", "ASTS", "AVGO", "AXTI",
+    "BA", "BAC", "BABA", "BB", "BIDU", "BMNR", "BRKB", "BX", "C", "CAT", "CEG",
+    "CF", "CGNX", "CIEN", "COHR", "COIN", "COST", "CRM", "CRCL", "CRDO", "CRWD",
+    "CSCO", "CVNA", "CVX", "DELL", "DDOG", "DKNG",
+    "DIS", "DRAM", "ELS", "EWJ", "EWT", "EWY", "EWZ", "FLEX", "FLNC", "GE",
+    "GEV", "GILD", "GLW", "GME", "GPRO", "GOOG", "GOOGL", "GS", "GTLB", "HD",
+    "HIMS", "HPE", "HOOD", "HSBC", "HUT", "IBM", "IBKR", "INTC", "INTW", "IONQ",
+    "IREN", "ISRG", "JNJ", "JPM", "KLAC",
+    "JD", "KO", "KORU", "LI", "LITE", "LLY", "LMT", "LRCX", "LUNR", "MA",
+    "MARA", "MCD", "META", "MPWR", "MRK", "MRNA", "MRVL", "MS", "MSFT", "MSTR",
+    "MU", "NBIS", "NET", "NFLX", "NIO", "NKE", "NOW", "NVO", "NVDL", "NVDA",
+    "OKLO", "OKTA", "ONDS", "ORCL", "OSCR", "OUST", "PANW", "PDD", "PEP", "PFE",
+    "PLTR", "POET", "PYPL",
+    "QCOM", "QQQ", "RDDT", "RIOT", "RIVN", "RKLB", "ROK", "RBLX", "SHOP",
+    "SIMO", "SMCI", "SMH", "SNDK", "SNOW", "SOFI", "SONY", "TSLA", "TSM", "TXN",
+    "TEAM", "TER", "TLT", "TMF", "UBER", "UNH", "USAR", "V", "VRT", "WDC",
+    "WEN", "WMT", "XBI", "XIAOMI", "XOM", "XPEV", "ZM",
     # Common index, leveraged, commodity and crypto-linked exchange-traded products.
     "ARKK", "BITO", "DIA", "GLD", "GBTC", "IBIT", "IVV", "IWM", "SQQQ",
     "SOXL", "SOXS", "SPY", "TQQQ", "USO", "VOO", "VXX", "UVXY",
@@ -30,6 +41,9 @@ NON_CRYPTO_WRAPPED_BASES = {
     "AMZNX", "AAPLX", "GOOGLX", "MSFTX", "NVDAX", "TSLAX",
     "JNJG", "WMTG", "AAPLG", "AMATG", "ORCLG", "MSFTG", "XGOOGL",
     "AVGO", "MRVL", "AVGOK",
+    # Additional exact aliases observed in the 1 Dec 2026 live universe audit.
+    "ANTG", "XANT", "XBE", "XCBRS", "XSKUU", "XSHAZ", "XSKHY", "XSNXX",
+    "XSPCX", "XSPCH", "XSTRC", "XBWET", "XSECZ", "XSHLD", "XFWDI",
 }
 FIAT_BASES = {
     "USD", "EUR", "TRY", "GBP", "JPY", "CNY", "HKD", "KRW", "AUD", "CAD",
