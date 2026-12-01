@@ -1,9 +1,27 @@
 {
-  "updated_at_utc": "2026-12-01T12:23:39.231153+00:00",
-  "last_scan_at_utc": "2026-12-01T12:23:38.720578+00:00",
+  "updated_at_utc": "2026-12-01T16:07:11.337429+00:00",
+  "last_scan_at_utc": "2026-12-01T16:07:10.923642+00:00",
   "symbols": {
-    "XMRVL/USDT": {
+    "ANTON/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-01T16:07:11.337429+00:00",
+      "last_alert_utc": "2026-12-01T16:07:11.337429+00:00"
+    },
+    "LIT/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-01T16:07:11.337429+00:00",
+      "last_alert_utc": "2026-12-01T16:07:11.337429+00:00"
+    },
+    "ICP/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-01T16:07:11.337429+00:00",
+      "last_alert_utc": "2026-12-01T16:07:11.337429+00:00"
+    },
+    "XMRVL/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-01T12:23:39.231153+00:00",
       "last_alert_utc": "2026-12-01T12:23:39.231153+00:00"
@@ -15,7 +33,7 @@
       "last_alert_utc": null
     },
     "MRVLG/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-01T12:23:39.231153+00:00",
       "last_alert_utc": "2026-12-01T12:23:39.231153+00:00"
@@ -27,7 +45,7 @@
       "last_alert_utc": null
     },
     "AVGOG/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-01T12:23:39.231153+00:00",
       "last_alert_utc": "2026-12-01T12:23:39.231153+00:00"
@@ -187,13 +205,6 @@
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-11-02T20:10:26.283318+00:00",
       "last_alert_utc": "2026-10-21T15:40:10.850497+00:00"
-    },
-    "ICP/USDT": {
-      "score": 60,
-      "active": false,
-      "alert_kind": "CONFIRMED_ENTRY_SETUP",
-      "last_seen_utc": "2026-11-02T05:54:46.032746+00:00",
-      "last_alert_utc": "2026-11-02T05:54:46.032746+00:00"
     },
     "GRAM/USDT": {
       "score": 71,
@@ -871,11 +882,6 @@
       "score": 1,
       "active": false,
       "last_seen_utc": "2026-10-12T10:26:35.486305+00:00"
-    },
-    "LIT/USDT": {
-      "score": 0,
-      "active": false,
-      "last_seen_utc": "2026-10-12T06:33:16.463961+00:00"
     },
     "SOL/USDT": {
       "score": 0,
