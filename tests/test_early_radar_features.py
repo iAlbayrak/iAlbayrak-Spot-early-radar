@@ -783,6 +783,6 @@ def test_missed_mover_replay_preserves_exchange_source_and_checks_liquid_rebound
     source = (ROOT / "scripts" / "missed_mover_diagnostic.py").read_text(encoding="utf-8")
     assert 'result[(source, symbol)]' in source
     assert 'S.SETTINGS.get("fallback_exchange")' in source
-    assert 'rebound >= min_rebound' in source
+    assert 'rebound < min_rebound' in source
     assert '"exchange_source": source' in source
     assert 'entry_rows = N.build_alert_rows' in source
