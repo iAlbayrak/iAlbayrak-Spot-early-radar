@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from market_universe import is_non_crypto_wrapped_symbol, select_rotating_scan_universe
+from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol, select_rotating_scan_universe
 
 
 def test_tokenized_equity_suffix_is_excluded_but_crypto_tickers_are_kept():
@@ -81,3 +81,17 @@ def test_additional_live_audit_stock_aliases_are_excluded():
         "XSOXL/USDT", "XEWY/USDT", "XKORU/USDT", "XSMH/USDT",
     ):
         assert is_non_crypto_wrapped_symbol(symbol)
+
+
+def test_leveraged_spot_tokens_are_excluded_without_rejecting_normal_crypto():
+    for symbol in ("FARTCOIN5L/USDT", "TRUMP3L/USDT", "ZEC5L/USDT", "UNI5L/USDT", "PUMP3L/USDT", "BTC2S/USDT"):
+        assert is_leveraged_product(symbol)
+    for symbol in ("BTC/USDT", "ETH/USDT", "FIGHT/USDT", "PUMP/USDT", "UP/USDT", "DOGE/USDT"):
+        assert not is_leveraged_product(symbol)
+
+
+def test_up_down_and_bull_bear_suffixes_need_known_underlying_or_metadata():
+    for symbol in ("BTCUP/USDT", "ETHDOWN/USDT", "SOLBULL/USDT", "XRPBEAR/USDT"):
+        assert is_leveraged_product(symbol)
+    assert not is_leveraged_product("PICKUP/USDT")
+    assert is_leveraged_product("ODD/USDT", {"info": {"productType": "leveraged token"}})
