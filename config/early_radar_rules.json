@@ -81,7 +81,8 @@
     "The primary 3-hour scan schedule has hourly recovery checks; a persisted UTC slot gate still permits at most one scheduled full scan per 3-hour slot.",
     "Fibonacci, Parabolic SAR and heuristic Libra pattern outputs are excluded from live analysis; candle evidence and confirmed pivot structure remain supporting context only.",
     "Pre-breakout Telegram cards are restricted to the actual 1h trigger/retest zone; a setup farther from the trigger remains an internal radar observation until entry timing improves.",
-    "The mover audit uses already-fetched ticker metadata and does not increase the fixed 250-symbol OHLCV budget or exchange request count."
+    "The mover audit uses already-fetched ticker metadata and does not increase the fixed 250-symbol OHLCV budget or exchange request count.",
+    "The bounded ticker-priority slice is expanded to 60 but requires at least 100,000 USDT 24h quote volume for either a strong 24h move or a rebound; the total OHLCV budget remains 250."
   ],
   "research_watchlist_size": 20,
   "backtest_max_symbols": 15,
@@ -100,8 +101,11 @@
   "scan_core_symbols": 100,
   "scan_rotation_interval_hours": 3,
   "breakout_lookback_closed_bars": 4,
-  "priority_mover_symbols": 30,
+  "priority_mover_symbols": 60,
   "momentum_min_volume_ratio": 3,
   "momentum_min_return_4h_pct": 6,
-  "swing_pivot_min_prominence_pct": 0.6
+  "swing_pivot_min_prominence_pct": 0.6,
+  "priority_mover_min_quote_volume_usdt": 100000,
+  "priority_mover_min_change_24h_pct": 6,
+  "priority_mover_min_rebound_pct": 4
 }
