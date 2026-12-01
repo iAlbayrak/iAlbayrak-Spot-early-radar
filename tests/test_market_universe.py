@@ -60,3 +60,23 @@ def test_equity_metadata_is_checked_without_rejecting_ordinary_spot_metadata():
     assert not is_non_crypto_wrapped_symbol(
         "NEON/USDT", {"spot": True, "info": {"productType": "spot"}}
     )
+
+
+def test_equity_alias_filter_preserves_short_and_known_crypto_tickers():
+    for symbol in (
+        "C/USDT", "V/USDT", "LI/USDT", "MA/USDT", "ANT/USDT",
+        "ONG/USDT", "QNT/USDT", "QNTG/USDT", "MOG/USDT", "YGG/USDT",
+        "ZIG/USDT", "DOG/USDT", "ERG/USDT", "XLM/USDT", "XRP/USDT",
+        "XTZ/USDT", "XCN/USDT", "XAI/USDT", "XEM/USDT",
+    ):
+        assert not is_non_crypto_wrapped_symbol(symbol)
+
+
+def test_additional_live_audit_stock_aliases_are_excluded():
+    for symbol in (
+        "ABBVG/USDT", "COING/USDT", "CRCLG/USDT", "CRWVG/USDT",
+        "SNDKG/USDT", "SOXLG/USDT", "SPYG/USDT", "VOOG/USDT",
+        "XCRCL/USDT", "XIREN/USDT", "XNBIS/USDT", "XNVDL/USDT",
+        "XSOXL/USDT", "XEWY/USDT", "XKORU/USDT", "XSMH/USDT",
+    ):
+        assert is_non_crypto_wrapped_symbol(symbol)
