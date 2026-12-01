@@ -13,7 +13,7 @@ CRYPTO_ON_SUFFIX_ALLOWLIST = {
 EQUITY_UNDERLYING_BASES = {
     "AAPL", "AAOI", "ABBV", "ABNB", "ACN", "ADBE", "ADI", "AEHR", "ALAB",
     "AMD", "AMAT", "AMGN", "AMZN", "APLD", "APP", "ARM", "ASML", "ASTS", "AVGO", "AXTI",
-    "BA", "BAC", "BABA", "BB", "BIDU", "BMNR", "BRKB", "BX", "C", "CAT", "CEG",
+    "BA", "BAC", "BABA", "BB", "BIDU", "CPNG", "BMNR", "BRKB", "BX", "C", "CAT", "CEG",
     "CF", "CGNX", "CIEN", "COHR", "COIN", "COST", "CRM", "CRCL", "CRDO", "CRWD",
     "CSCO", "CVNA", "CVX", "CRWV", "DELL", "DDOG", "DKNG",
     "DIS", "DRAM", "ELS", "EWJ", "EWT", "EWY", "EWZ", "FLEX", "FLNC", "GE",
@@ -23,11 +23,11 @@ EQUITY_UNDERLYING_BASES = {
     "JD", "KO", "KORU", "LI", "LITE", "LLY", "LMT", "LRCX", "LUNR", "MA",
     "MARA", "MCD", "META", "MP", "MPWR", "MRK", "MRNA", "MRVL", "MS", "MSFT", "MSTR",
     "MU", "NBIS", "NET", "NFLX", "NIO", "NKE", "NOW", "NVO", "NVDL", "MUU", "MVLL", "NVDA",
-    "OKLO", "OKTA", "ONDS", "ORCL", "OSCR", "OUST", "PANW", "PDD", "PEP", "PFE", "PG",
+    "OKLO", "OKTA", "ONDS", "ORCL", "OSCR", "OUST", "PANW", "PBR", "PDD", "PEP", "PFE", "PG",
     "PLTR", "POET", "PYPL",
     "QCOM", "QQQ", "RDDT", "RIOT", "RIVN", "RKLB", "ROK", "RBLX", "SHOP",
     "SIMO", "SMCI", "SMH", "SNDK", "SNOW", "SOFI", "SONY", "TSLA", "TSLL", "TSM", "TXN",
-    "TEAM", "TEM", "TER", "TLT", "TMF", "UBER", "UNH", "USAR", "V", "VRT", "WDC",
+    "TEAM", "TEM", "TER", "TLT", "TMF", "UBER", "UNG", "UNH", "USAR", "V", "VRT", "WDC",
     "WEN", "WMT", "WNC", "USDG", "XBI", "XIAOMI", "XOM", "XPEV", "ZM", "URNM", "VICR", "ZHIPU",
     # Common index, leveraged, commodity and crypto-linked exchange-traded products.
     "ARKK", "BITO", "DIA", "GLD", "GBTC", "IBIT", "IVV", "IWM", "SQQQ",
@@ -105,7 +105,14 @@ def is_non_crypto_wrapped_symbol(symbol: str, market: dict | None = None) -> boo
         return True
     if "PAXG" in base or "XAUT" in base or base.startswith("GOLD("):
         return True
-    if base.endswith("ON") and base not in CRYPTO_ON_SUFFIX_ALLOWLIST:
+    # MEXC's ON suffix is only treated as a share wrapper when the
+    # underlying ticker is a known equity/ETF. Do not discard arbitrary crypto
+    # names such as IGNITION merely because their spelling ends in "ON".
+    if (
+        base.endswith("ON")
+        and base not in CRYPTO_ON_SUFFIX_ALLOWLIST
+        and base[:-2] in EQUITY_UNDERLYING_BASES
+    ):
         return True
     if _is_known_equity_alias(base):
         return True
