@@ -2,6 +2,12 @@
 from __future__ import annotations
 
 # Genuine crypto tickers that happen to use MEXC's common tokenized-share ON suffix.
+# Common exchange-listed leveraged-token suffixes (e.g. FARTCOIN5L, PUMP3L).
+# These are not ordinary spot assets and should not consume the spot scan budget.
+LEVERAGED_TOKEN_SUFFIXES = (
+    "2L", "2S", "3L", "3S", "5L", "5S", "10L", "10S", "20L", "20S",
+)
+
 CRYPTO_ON_SUFFIX_ALLOWLIST = {
     "NEON", "ELON", "SOON", "MON", "AEON", "ANON", "RON",
     "ION", "IRON", "AUCTION", "HOLDSTATION", "WOLFTON", "BATON",
@@ -54,6 +60,7 @@ FIAT_BASES = {
 _SECURITY_WORDS = (
     "equity", "stock", "etf", "commodity", "tokenized share",
     "tokenised share", "security", "forex", "fiat",
+    "leveraged token", "leveraged product", "bull token", "bear token",
 )
 
 
@@ -86,7 +93,8 @@ def _metadata_marks_security(market: dict) -> bool:
             label = str(value).lower().replace("_", " ")
             if any(word in label for word in _SECURITY_WORDS):
                 return True
-        for key in ("isEtf", "isETF", "is_equity", "isStock", "is_stock", "tokenized"):
+        for key in ("isEtf", "isETF", "is_equity", "isStock", "is_stock", "tokenized",
+                    "isLeveraged", "is_leveraged", "leveraged"):
             if source.get(key) is True:
                 return True
     return False
@@ -102,6 +110,9 @@ def is_non_crypto_wrapped_symbol(symbol: str, market: dict | None = None) -> boo
     if not base:
         return True
     if base in NON_CRYPTO_WRAPPED_BASES or base in FIAT_BASES:
+        return True
+    # Leveraged long/short exchange products are not spot coins.
+    if base.endswith(LEVERAGED_TOKEN_SUFFIXES):
         return True
     if "PAXG" in base or "XAUT" in base or base.startswith("GOLD("):
         return True
