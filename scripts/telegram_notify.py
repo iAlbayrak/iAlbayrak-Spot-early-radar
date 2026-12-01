@@ -64,7 +64,7 @@ def should_send_alert(*, is_new: bool, cooldown_active: bool,
     return bool(is_new and not cooldown_active)
 
 
-def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
+def build_alert_rows(report: dict, rules: dict | None = None, rejection_log: list | None = None) -> dict:
     """Return one unified, execution-screened spot entry plan per eligible symbol.
 
     Routine early-watch stays report-only. A strict early-entry setup may alert
@@ -72,6 +72,11 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
     continuation limits and the same stop/target/execution checks remain valid.
     """
     alert_rows = {}
+
+    def reject(symbol: str, reason: str) -> None:
+        if rejection_log is not None:
+            rejection_log.append({"symbol": symbol, "reason": reason})
+
     regimes = report.get("regimes", {})
     btc = regimes.get("BTC/USDT", {})
     eth = regimes.get("ETH/USDT", {})
@@ -81,7 +86,11 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
     )
     for row in report.get("candidates", []):
         symbol = str(row.get("symbol", ""))
-        if not symbol or is_non_crypto_wrapped_symbol(symbol) or is_leveraged_product(symbol):
+        if not symbol:
+            reject("UNKNOWN", "missing_symbol")
+            continue
+        if is_non_crypto_wrapped_symbol(symbol) or is_leveraged_product(symbol):
+            reject(symbol, "non_crypto_or_leveraged_filter")
             continue
         breakout_state = row.get("breakout_state")
         confirmed = bool(breakout_state == "confirmed" and row.get("breakout_stage_confirmed"))
@@ -111,6 +120,7 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
             and momentum_rs_4h > 0
         )
         if not (confirmed or prebreakout or early_entry or momentum):
+            reject(symbol, "no_actionable_entry_stage")
             continue
         # In synchronized BTC+ETH weakness, require coin-specific bullish divergence.
         try:
@@ -125,24 +135,31 @@ def build_alert_rows(report: dict, rules: dict | None = None) -> dict:
             and row.get("trend_1d") in {"bullish", "mixed"}
             and relative_strength_4h > 0
         ):
+            reject(symbol, "btc_eth_risk_off_without_coin_divergence")
             continue
         if row.get("quality_class") in {"high_execution_risk", "needs_data_review", "unknown"}:
+            reject(symbol, f"quality_class_{row.get('quality_class')}")
             continue
         spread_value, stop_risk = row.get("spread_pct"), row.get("structural_risk_pct")
         if not isinstance(spread_value, (int, float)) or spread_value > 0.5:
+            reject(symbol, "spread_missing_or_above_0_5_pct")
             continue
         if not isinstance(stop_risk, (int, float)) or stop_risk <= 0 or stop_risk > (12 if (confirmed or momentum) else 10):
+            reject(symbol, "structural_stop_risk_missing_or_above_limit")
             continue
         price = row.get("price_last_closed_1h")
         invalidation = row.get("structural_invalidation_reference")
         if not _positive_number(price) or not _positive_number(invalidation) or invalidation >= price:
+            reject(symbol, "invalid_or_missing_structural_invalidation")
             continue
         tp1 = (row.get("take_profit_plan") or {}).get("tp1_reference")
         if not _positive_number(tp1) or tp1 <= price:
+            reject(symbol, "missing_or_non_upside_tp1")
             continue
         reward_pct = (float(tp1) / float(price) - 1.0) * 100.0
         reward_risk = reward_pct / float(stop_risk)
         if reward_risk < 1.5:
+            reject(symbol, "reward_risk_below_1_5")
             continue
         kind = "SPOT_ENTRY_PLAN"
         alert_rows[symbol] = {**row, "_alert_kind": kind,
