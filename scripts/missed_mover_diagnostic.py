@@ -221,6 +221,8 @@ def main(ex=None, argv=None):
                 # Prefer the venue with the highest recorded 24h quote volume.
                 matches.sort(key=lambda key: float((universe.get(key) or (0, "unknown", 0))[2] or 0), reverse=True)
                 selected.append(matches[0])
+            else:
+                print(f"SYMBOL_NOT_FOUND_ON_CONFIGURED_SOURCES={raw_symbol}")
 
         if args.auto_top_gainers:
             min_volume = float(S.SETTINGS.get("priority_mover_min_quote_volume_usdt", 100000))
