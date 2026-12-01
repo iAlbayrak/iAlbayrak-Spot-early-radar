@@ -81,3 +81,26 @@ def test_additional_live_audit_stock_aliases_are_excluded():
         "XSOXL/USDT", "XEWY/USDT", "XKORU/USDT", "XSMH/USDT",
     ):
         assert is_non_crypto_wrapped_symbol(symbol)
+
+
+def test_leveraged_long_short_tokens_are_excluded_but_underlying_spot_coins_are_kept():
+    for symbol in (
+        "FARTCOIN5L/USDT", "PUMP3L/USDT", "TRUMP3L/USDT",
+        "TRUMP5L/USDT", "UNI5L/USDT", "ZEC3L/USDT", "ZEC5L/USDT",
+        "BTC3S/USDT", "ETH10L/USDT",
+    ):
+        assert is_non_crypto_wrapped_symbol(symbol)
+    for symbol in (
+        "FARTCOIN/USDT", "PUMP/USDT", "TRUMP/USDT",
+        "UNI/USDT", "ZEC/USDT", "FIGHT/USDT",
+    ):
+        assert not is_non_crypto_wrapped_symbol(symbol)
+
+
+def test_leveraged_product_metadata_is_excluded():
+    assert is_non_crypto_wrapped_symbol(
+        "ABC/USDT", {"info": {"isLeveraged": True}}
+    )
+    assert is_non_crypto_wrapped_symbol(
+        "XYZ/USDT", {"info": {"productType": "leveraged_token"}}
+    )
