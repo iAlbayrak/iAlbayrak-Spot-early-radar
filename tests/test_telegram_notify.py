@@ -60,6 +60,21 @@ def test_confirmed_alert_does_not_require_liquidity_ok_exact_class_or_top10_rank
     assert selected["BTC/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
 
 
+def test_alert_rejection_log_explains_quality_and_execution_vetoes():
+    unknown = confirmed("UNKNOWN_QUALITY/USDT", quality_class="unknown")
+    wide = confirmed("WIDE_SPREAD/USDT", spread_pct=0.8)
+    rejected = []
+    selected = NOTIFIER.build_alert_rows(
+        {"candidates": [unknown, wide], "regimes": {}},
+        rejection_log=rejected,
+    )
+    assert selected == {}
+    assert rejected == [
+        {"symbol": "UNKNOWN_QUALITY/USDT", "reason": "quality_class_unknown"},
+        {"symbol": "WIDE_SPREAD/USDT", "reason": "spread_missing_or_above_0_5_pct"},
+    ]
+
+
 def test_early_watch_stays_in_research_only_and_never_sends_telegram():
     report = {"candidates": [], "all_results": [early_watch()]}
     assert NOTIFIER.build_alert_rows(report, {}) == {}
