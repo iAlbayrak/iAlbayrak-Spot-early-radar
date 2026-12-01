@@ -405,6 +405,49 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
             "early_watch_note": "Diagnostic evidence summary only; raw points are not used to gate alerts."}
 
 
+def early_reversal_discovery_assessment(*, compression, swing_structure, obv_watch,
+                                        volume_ratio, relative_4h, rsi, return_4h,
+                                        quality_class, price_extended=False):
+    """Surface early reversal evidence internally without relaxing entry/Telegram gates.
+
+    Three independent families are required: base contraction, confirmed swing
+    structure, positive flow/volume expansion, and coin-specific 4h leadership.
+    Bearish 4h trend is allowed here because this is discovery-only, not an entry.
+    """
+    flow_confirmation = bool(
+        obv_watch or (ok(volume_ratio) and float(volume_ratio) >= 1.5)
+    )
+    relative_leadership = bool(ok(relative_4h) and float(relative_4h) >= 0.5)
+    families = {
+        "base_contraction": bool(compression),
+        "confirmed_swing_structure": bool(swing_structure),
+        "flow_or_volume_expansion": flow_confirmation,
+        "positive_4h_relative_strength": relative_leadership,
+    }
+    evidence_count = sum(families.values())
+    valid_momentum = bool(
+        ok(rsi) and 40.0 <= float(rsi) <= 68.0
+        and (not ok(return_4h) or float(return_4h) > -8.0)
+    )
+    acceptable_quality = quality_class not in {
+        "high_execution_risk", "needs_data_review", "unknown"
+    }
+    eligible = bool(
+        evidence_count >= 3 and valid_momentum and acceptable_quality
+        and not price_extended
+    )
+    return {
+        "eligible": eligible,
+        "evidence_count": evidence_count,
+        "evidence_families": [name for name, present in families.items() if present],
+        "note": (
+            "RESEARCH_ONLY_REVERSAL: bearish trend may be turning; wait for a separate "
+            "confirmed structure reclaim and full execution/risk checks."
+            if eligible else None
+        ),
+    }
+
+
 def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d, trend_4h, flags, breakout_state="not_ready", support_1h=None):
     """Build targets from observed resistance and a confirmed breakout measured move.
 
@@ -1075,7 +1118,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Separate quiet-mover discovery from setup/entry qualification. This research-only
     # lane catches developing structure before the two-family preparation gate;
     # it never changes eligible, entry_ready, Telegram, or execution conditions.
-    early_watch["early_discovery_watch"] = bool(
+    continuation_discovery = bool(
         early_watch["early_watch_score"] >= int(RULES.get("early_discovery_min_score", 12))
         and trend_4h_state in {"bullish", "mixed"}
         and trend_1d_state in {"bullish", "mixed", "unknown"}
@@ -1084,9 +1127,30 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and not is_price_extended(ret1, ret4, breakout_state)
         and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
     )
+    reversal_discovery = early_reversal_discovery_assessment(
+        compression=bool(compression or long_consolidation),
+        swing_structure=swing_structure_any_tf,
+        obv_watch=obv_accumulation_watch,
+        volume_ratio=vr,
+        relative_4h=rel.get("4h"),
+        rsi=rsi,
+        return_4h=ret4,
+        quality_class=qclass,
+        price_extended=is_price_extended(ret1, ret4, breakout_state),
+    )
+    early_watch["early_discovery_watch"] = bool(
+        continuation_discovery or reversal_discovery["eligible"]
+    )
+    early_watch["early_discovery_type"] = (
+        "REVERSAL_PREPARATION" if reversal_discovery["eligible"]
+        else "TREND_CONTINUATION" if continuation_discovery else None
+    )
+    early_watch["early_reversal_evidence_count"] = reversal_discovery["evidence_count"]
+    early_watch["early_reversal_evidence_families"] = reversal_discovery["evidence_families"]
     early_watch["early_discovery_note"] = (
+        reversal_discovery["note"] if reversal_discovery["eligible"] else
         "RESEARCH_ONLY: developing pre-move evidence; not an entry or Telegram signal."
-        if early_watch["early_discovery_watch"] else None
+        if continuation_discovery else None
     )
     extended_move = ("extended_move" in flags or is_price_extended(ret1, ret4, breakout_state))
     if momentum_ignition:
@@ -1165,6 +1229,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "early_watch_score":early_watch["early_watch_score"],
       "early_watch_candidate":early_watch["early_watch_candidate"],
       "early_discovery_watch":early_watch["early_discovery_watch"],
+      "early_discovery_type":early_watch.get("early_discovery_type"),
+      "early_reversal_evidence_count":early_watch.get("early_reversal_evidence_count", 0),
+      "early_reversal_evidence_families":early_watch.get("early_reversal_evidence_families", []),
       "early_discovery_note":early_watch["early_discovery_note"],
       "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
       "early_watch_note":early_watch["early_watch_note"],

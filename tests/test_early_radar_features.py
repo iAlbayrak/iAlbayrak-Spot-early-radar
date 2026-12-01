@@ -793,3 +793,55 @@ def test_missed_mover_audit_runs_initial_named_examples_after_scanner_changes():
     assert "branches: [main]" in workflow
     assert "VANA/USDT,EVAA/USDT,EVA/USDT" in workflow
     assert "scripts/telegram_notify.py" not in workflow
+
+
+
+def test_early_reversal_discovery_surfaces_evaa_like_pre_move_evidence():
+    result = MODULE.early_reversal_discovery_assessment(
+        compression=True, swing_structure=False, obv_watch=True,
+        volume_ratio=3.83, relative_4h=0.687, rsi=45.42,
+        return_4h=-1.0, quality_class="liquidity_ok_for_research",
+    )
+    assert result["eligible"] is True
+    assert result["evidence_count"] == 3
+    assert "flow_or_volume_expansion" in result["evidence_families"]
+
+
+def test_early_reversal_discovery_surfaces_vana_like_structure_reversal():
+    result = MODULE.early_reversal_discovery_assessment(
+        compression=True, swing_structure=True, obv_watch=False,
+        volume_ratio=0.75, relative_4h=1.888, rsi=44.71,
+        return_4h=-1.0, quality_class="watchlist",
+    )
+    assert result["eligible"] is True
+    assert result["evidence_count"] == 3
+
+
+def test_early_reversal_discovery_does_not_surface_weak_eul_like_setup():
+    result = MODULE.early_reversal_discovery_assessment(
+        compression=True, swing_structure=False, obv_watch=False,
+        volume_ratio=0.35, relative_4h=1.767, rsi=44.16,
+        return_4h=-1.0, quality_class="liquidity_ok_for_research",
+    )
+    assert result["eligible"] is False
+    assert result["evidence_count"] == 2
+
+
+def test_early_reversal_discovery_never_treats_unknown_or_high_risk_quality_as_positive():
+    for quality in ("unknown", "high_execution_risk", "needs_data_review"):
+        result = MODULE.early_reversal_discovery_assessment(
+            compression=True, swing_structure=True, obv_watch=True,
+            volume_ratio=2.0, relative_4h=1.0, rsi=50.0,
+            return_4h=0.0, quality_class=quality,
+        )
+        assert result["eligible"] is False
+
+
+def test_early_reversal_discovery_rejects_extended_price_moves():
+    result = MODULE.early_reversal_discovery_assessment(
+        compression=True, swing_structure=True, obv_watch=True,
+        volume_ratio=2.0, relative_4h=1.0, rsi=55.0,
+        return_4h=22.0, quality_class="liquidity_ok_for_research",
+        price_extended=True,
+    )
+    assert result["eligible"] is False
