@@ -18,7 +18,7 @@ from typing import Any
 import ccxt
 import pandas as pd
 
-from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol
+from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol, non_crypto_exclusion_reason
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "settings.json"
@@ -128,6 +128,7 @@ def main() -> int:
         })
 
     errors: list[dict[str, str]] = []
+    excluded_rows: list[dict[str, Any]] = []
     source_rows: dict[str, dict[str, dict[str, Any]]] = {}
     successful_sources: list[str] = []
     exchanges: dict[str, Any] = {}
@@ -140,14 +141,33 @@ def main() -> int:
             try:
                 ex = make_exchange(exchange_id)
                 markets = ex.load_markets()
-                eligible = {
-                    symbol: market for symbol, market in markets.items()
-                    if market.get("spot") and market.get("active", True)
-                    and symbol.endswith(f"/{config['quote_currency']}")
-                    and market.get("base") not in {"USDT","USDC","FDUSD","TUSD","DAI","USDE","USDD","BUSD","USD1"}
-                    and not is_leveraged_product(symbol, market)
-                    and not is_non_crypto_wrapped_symbol(symbol, market)
-                }
+                eligible = {}
+                for symbol, market in markets.items():
+                    if not market.get("spot") or not market.get("active", True):
+                        continue
+                    if not symbol.endswith(f"/{config['quote_currency']}"):
+                        continue
+                    if market.get("base") in {"USDT","USDC","FDUSD","TUSD","DAI","USDE","USDD","BUSD","USD1"}:
+                        continue
+                    exclusion_reason = non_crypto_exclusion_reason(symbol, market)
+                    leveraged = is_leveraged_product(symbol, market)
+                    if exclusion_reason or leveraged:
+                        info = market.get("info") or {}
+                        if not isinstance(info, dict):
+                            info = {}
+                        excluded_rows.append({
+                            "symbol": symbol,
+                            "exchange_source": exchange_id,
+                            "base": market.get("base"),
+                            "quote": market.get("quote"),
+                            "market_id": market.get("id"),
+                            "market_type": market.get("type"),
+                            "market_name": market.get("name") or info.get("name"),
+                            "market_description": market.get("description") or info.get("description"),
+                            "exclusion_reason": exclusion_reason or "leveraged_product",
+                        })
+                        continue
+                    eligible[symbol] = market
                 tickers = ex.fetch_tickers(list(eligible.keys()))
                 successful_sources.append(exchange_id)
                 source_rows[exchange_id] = {}
@@ -264,17 +284,22 @@ def main() -> int:
         "active_sources": successful_sources, "quote_currency": config["quote_currency"],
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "eligible_pair_count": len(market_rows), "market_rows": market_rows,
+        "excluded_pair_count": len(excluded_rows), "excluded_rows": excluded_rows,
         "history_rows": history_rows, "errors": errors,
     }
     (REPORT_DIR/"spot_quality_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     fieldnames=["symbol","exchange_source","quote_volume_24h_usdt","change_24h_pct","rebound_from_24h_low_pct","priority_score","priority_scan","spread_pct","volume_class","spread_class","quality_class"]
     with (REPORT_DIR/"spot_quality_universe.csv").open("w",newline="",encoding="utf-8") as handle:
         writer=csv.DictWriter(handle,fieldnames=fieldnames); writer.writeheader(); writer.writerows(market_rows)
+    exclusion_fields=["symbol","exchange_source","base","quote","market_id","market_type","market_name","market_description","exclusion_reason"]
+    with (REPORT_DIR/"spot_quality_exclusions.csv").open("w",newline="",encoding="utf-8") as handle:
+        writer=csv.DictWriter(handle,fieldnames=exclusion_fields,extrasaction="ignore"); writer.writeheader(); writer.writerows(excluded_rows)
     print(f"ACTIVE_EXCHANGE_SOURCES={','.join(successful_sources)}")
     print(f"MERGED_CRYPTO_UNIVERSE={len(market_rows)}")
+    print(f"EXCLUDED_NON_CRYPTO_OR_LEVERAGED_PAIRS={len(excluded_rows)}")
     print(f"ERROR_COUNT={len(errors)}")
     print("COVERAGE_NOTE=Both exchanges supply metadata; later OHLCV scan remains capped by max_symbols.")
-    print("REPORTS=reports/spot_quality_report.json,reports/spot_quality_universe.csv")
+    print("REPORTS=reports/spot_quality_report.json,reports/spot_quality_universe.csv,reports/spot_quality_exclusions.csv")
     return 1 if not market_rows else 0
 
 if __name__ == "__main__":

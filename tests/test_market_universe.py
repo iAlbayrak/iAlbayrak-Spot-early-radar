@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol, select_rotating_scan_universe
+from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol, non_crypto_exclusion_reason, select_rotating_scan_universe
 
 
 def test_tokenized_equity_suffix_is_excluded_but_crypto_tickers_are_kept():
@@ -21,6 +21,15 @@ def test_reported_eul_and_fight_assets_are_not_blocked_by_symbol_filters():
     for symbol in ("EUL/USDT", "FIGHT/USDT", "EVAA/USDT", "EVA/USDT"):
         assert not is_non_crypto_wrapped_symbol(symbol)
         assert not is_leveraged_product(symbol)
+
+
+def test_non_crypto_exclusion_reason_is_auditable_and_preserves_real_crypto_tickers():
+    assert non_crypto_exclusion_reason("EUR/USDT") == "fiat_base"
+    assert non_crypto_exclusion_reason("AAPLX/USDT") == "explicit_non_crypto_wrapper"
+    assert non_crypto_exclusion_reason("NVDAON/USDT") == "known_equity_on_suffix"
+    assert non_crypto_exclusion_reason("EUL/USDT") is None
+    assert non_crypto_exclusion_reason("FIGHT/USDT") is None
+    assert non_crypto_exclusion_reason("EVAA/USDT") is None
 
 
 def test_commodity_wrappers_are_excluded():

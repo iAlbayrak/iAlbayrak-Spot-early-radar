@@ -67,6 +67,7 @@ jobs:
           name: spot-early-radar-missed-mover-audit
           path: |
             reports/spot_quality_universe.csv
+            reports/spot_quality_exclusions.csv
             reports/missed_mover_replay_*.csv
           if-no-files-found: warn
           retention-days: 30
