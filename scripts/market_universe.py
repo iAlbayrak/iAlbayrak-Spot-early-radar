@@ -26,7 +26,7 @@ EQUITY_UNDERLYING_BASES = {
     "OKLO", "OKTA", "ONDS", "ORCL", "OSCR", "OUST", "PANW", "PDD", "PEP", "PFE", "PG",
     "PLTR", "POET", "PYPL",
     "QCOM", "QQQ", "RDDT", "RIOT", "RIVN", "RKLB", "ROK", "RBLX", "SHOP",
-    "SIMO", "SMCI", "SMH", "SNDK", "SNOW", "SOFI", "SONY", "TSLA", "TSM", "TXN",
+    "SIMO", "SMCI", "SMH", "SNDK", "SNOW", "SOFI", "SONY", "TSLA", "TSLL", "TSM", "TXN",
     "TEAM", "TEM", "TER", "TLT", "TMF", "UBER", "UNH", "USAR", "V", "VRT", "WDC",
     "WEN", "WMT", "WNC", "USDG", "XBI", "XIAOMI", "XOM", "XPEV", "ZM", "URNM", "VICR", "ZHIPU",
     # Common index, leveraged, commodity and crypto-linked exchange-traded products.
