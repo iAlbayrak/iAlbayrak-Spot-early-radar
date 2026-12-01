@@ -18,7 +18,7 @@ from typing import Any
 import ccxt
 import pandas as pd
 
-from market_universe import is_non_crypto_wrapped_symbol
+from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "settings.json"
@@ -145,7 +145,7 @@ def main() -> int:
                     if market.get("spot") and market.get("active", True)
                     and symbol.endswith(f"/{config['quote_currency']}")
                     and market.get("base") not in {"USDT","USDC","FDUSD","TUSD","DAI","USDE","USDD","BUSD","USD1"}
-                    and not str(market.get("base","")).upper().endswith(("UP","DOWN","3L","3S","5L","5S","BULL","BEAR"))
+                    and not is_leveraged_product(symbol, market)
                     and not is_non_crypto_wrapped_symbol(symbol, market)
                 }
                 tickers = ex.fetch_tickers(list(eligible.keys()))
