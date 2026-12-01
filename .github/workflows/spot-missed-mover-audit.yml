@@ -38,8 +38,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
@@ -54,9 +53,8 @@ jobs:
           REPLAY_SYMBOLS: ${{ inputs.symbols }}
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            # First implementation replay explicitly includes the examples that
-            # motivated the work, plus the strongest current liquid movers.
-            python scripts/missed_mover_diagnostic.py --symbols "VANA/USDT,EVAA/USDT,EVA/USDT,EUR/USDT,FIGHT/USDT" --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
+            # Include the explicitly reported movers and the strongest current liquid movers.
+            python scripts/missed_mover_diagnostic.py --symbols "VANA/USDT,EVAA/USDT,EVA/USDT,EUL/USDT,FIGHT/USDT" --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
           elif [ -n "$REPLAY_SYMBOLS" ]; then
             python scripts/missed_mover_diagnostic.py --symbols "$REPLAY_SYMBOLS" --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
           else

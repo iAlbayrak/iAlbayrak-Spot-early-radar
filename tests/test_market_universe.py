@@ -17,6 +17,12 @@ def test_fiat_and_non_on_tokenized_stock_wrappers_are_excluded():
         assert is_non_crypto_wrapped_symbol(symbol)
 
 
+def test_reported_eul_and_fight_assets_are_not_blocked_by_symbol_filters():
+    for symbol in ("EUL/USDT", "FIGHT/USDT", "EVAA/USDT", "EVA/USDT"):
+        assert not is_non_crypto_wrapped_symbol(symbol)
+        assert not is_leveraged_product(symbol)
+
+
 def test_commodity_wrappers_are_excluded():
     assert is_non_crypto_wrapped_symbol("PAXG/USDT")
     assert is_non_crypto_wrapped_symbol("GOLD(XAUT)/USDT")
