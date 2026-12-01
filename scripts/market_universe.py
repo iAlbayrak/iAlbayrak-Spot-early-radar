@@ -82,19 +82,18 @@ def is_leveraged_product(symbol: str, market: dict | None = None) -> bool:
     if not isinstance(info, dict):
         info = {}
     for source in (market, info):
-        for key in ("isLeveraged", "is_leveraged", "leveraged", "leverage", "leverageRatio", "leverage_ratio"):
+        # Spot pairs may expose generic leverage limits for margin trading.
+        # Those limits describe account borrowing, not a leveraged-token product.
+        # Only explicit product flags or product/instrument descriptions count.
+        for key in ("isLeveraged", "is_leveraged", "leveraged"):
             value = source.get(key)
             if value is True:
                 return True
-            try:
-                if value is not None and float(value) > 1.01:
-                    return True
-            except (TypeError, ValueError):
-                if "leverag" in str(value).lower():
-                    return True
+            if isinstance(value, str) and "leverag" in value.lower():
+                return True
         for key in ("productType", "product_type", "instrumentType", "instrument_type", "name", "description"):
             label = str(source.get(key) or "").lower()
-            if "leveraged" in label or re.search(r"\b\d+(?:\.\d+)?x\s+(?:long|short)\b", label):
+            if "leveraged" in label or re.search(r"\\b\\d+(?:\\.\\d+)?x\\s+(?:long|short)\\b", label):
                 return True
     return False
 
