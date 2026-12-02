@@ -1,21 +1,27 @@
 {
-  "updated_at_utc": "2026-12-01T16:07:11.337429+00:00",
-  "last_scan_at_utc": "2026-12-01T16:07:10.923642+00:00",
+  "updated_at_utc": "2026-12-02T11:26:15.624301+00:00",
+  "last_scan_at_utc": "2026-12-02T11:26:15.095628+00:00",
   "symbols": {
-    "ANTON/USDT": {
+    "STONK/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-02T11:26:15.624301+00:00",
+      "last_alert_utc": "2026-12-02T11:26:15.624301+00:00"
+    },
+    "ANTON/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-01T16:07:11.337429+00:00",
       "last_alert_utc": "2026-12-01T16:07:11.337429+00:00"
     },
     "LIT/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-01T16:07:11.337429+00:00",
       "last_alert_utc": "2026-12-01T16:07:11.337429+00:00"
     },
     "ICP/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-01T16:07:11.337429+00:00",
       "last_alert_utc": "2026-12-01T16:07:11.337429+00:00"
