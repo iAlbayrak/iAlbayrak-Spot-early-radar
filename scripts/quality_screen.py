@@ -19,7 +19,7 @@ import ccxt
 import pandas as pd
 
 from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol, non_crypto_exclusion_reason
-from discovery_replay import rolling_change_pct
+from discovery_replay import rolling_change_pct, rolling_peak_from_trough_pct
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "settings.json"
@@ -93,6 +93,7 @@ def is_discovery_mover(
     quality_class: str,
     config: dict[str, Any],
     change_7d_pct: float | None = None,
+    peak_from_trough_7d_pct: float | None = None,
 ) -> bool:
     """Flag notable, sufficiently traded movers for research-only OHLCV coverage.
 
@@ -122,10 +123,15 @@ def is_discovery_mover(
         weekly = float(change_7d_pct)
     except (TypeError, ValueError):
         weekly = -999.0
+    try:
+        weekly_excursion = float(peak_from_trough_7d_pct)
+    except (TypeError, ValueError):
+        weekly_excursion = -999.0
     return (
         change >= float(config.get("discovery_mover_min_change_24h_pct", 6.0))
         or rebound >= float(config.get("discovery_mover_min_rebound_pct", 4.0))
         or weekly >= float(config.get("discovery_mover_min_change_7d_pct", 20.0))
+        or weekly_excursion >= float(config.get("discovery_mover_min_peak_from_trough_7d_pct", 30.0))
     )
 
 
@@ -266,26 +272,32 @@ def main() -> int:
                         (float(rebound_24h_pct) * 0.75) if rebound_24h_pct is not None else -999.0,
                     )
                     history_key = f"{exchange_id}:{symbol}"
-                    change_7d_pct = rolling_change_pct(
-                        last, symbol_price_history.get(history_key, []), now_ms
-                    )
+                    history_samples = symbol_price_history.get(history_key, [])
+                    change_7d_pct = rolling_change_pct(last, history_samples, now_ms)
+                    peak_from_trough_7d_pct = rolling_peak_from_trough_pct(history_samples, now_ms)
                     priority_scan = is_priority_mover(
                         change_24h, rebound_24h_pct, qv, quality_class, config
                     )
                     discovery_scan = is_discovery_mover(
                         change_24h, rebound_24h_pct, qv, quality_class, config,
                         change_7d_pct=change_7d_pct,
+                        peak_from_trough_7d_pct=peak_from_trough_7d_pct,
                     )
+                    weekly_metrics = [
+                        float(value) for value in (change_7d_pct, peak_from_trough_7d_pct)
+                        if value is not None and math.isfinite(float(value))
+                    ]
                     weekly_score = (
-                        max(0.0, float(change_7d_pct))
+                        max(0.0, max(weekly_metrics))
                         * float(config.get("discovery_mover_7d_score_weight", 0.25))
-                        if change_7d_pct is not None else 0.0
+                        if weekly_metrics else 0.0
                     )
                     discovery_score = min(100.0, max(priority_score, weekly_score))
                     source_rows[exchange_id][symbol] = {
                         "symbol": symbol, "exchange_source": exchange_id,
                         "quote_volume_24h_usdt": qv, "change_24h_pct": change_24h,
                         "change_7d_pct": change_7d_pct,
+                        "peak_from_trough_7d_pct": peak_from_trough_7d_pct,
                         "rebound_from_24h_low_pct": round(rebound_24h_pct, 3) if rebound_24h_pct is not None else None,
                         "priority_score": round(priority_score, 3) if priority_scan else None,
                         "priority_scan": priority_scan,
@@ -357,7 +369,7 @@ def main() -> int:
         "history_rows": history_rows, "errors": errors,
     }
     (REPORT_DIR/"spot_quality_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
-    fieldnames=["symbol","exchange_source","quote_volume_24h_usdt","change_24h_pct","change_7d_pct","rebound_from_24h_low_pct","priority_score","priority_scan","discovery_score","discovery_scan","spread_pct","volume_class","spread_class","quality_class"]
+    fieldnames=["symbol","exchange_source","quote_volume_24h_usdt","change_24h_pct","change_7d_pct","peak_from_trough_7d_pct","rebound_from_24h_low_pct","priority_score","priority_scan","discovery_score","discovery_scan","spread_pct","volume_class","spread_class","quality_class"]
     with (REPORT_DIR/"spot_quality_universe.csv").open("w",newline="",encoding="utf-8") as handle:
         writer=csv.DictWriter(handle,fieldnames=fieldnames); writer.writeheader(); writer.writerows(market_rows)
     exclusion_fields=["symbol","exchange_source","base","quote","market_id","market_type","market_name","market_description","exclusion_reason"]
