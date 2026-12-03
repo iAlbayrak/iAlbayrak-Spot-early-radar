@@ -35,7 +35,8 @@ def rolling_change_pct(current_price, history, now_ms: int, lookback_days: float
     return round((current / reference - 1.0) * 100.0, 4)
 
 
-def rolling_peak_from_trough_pct(history, now_ms: int, lookback_days: float = 7.0):
+def rolling_peak_from_trough_pct(history, now_ms: int, lookback_days: float = 7.0,
+                                current_high=None, current_low=None):
     """Measure the maximum high/low excursion in the rolling window for pump-and-fade discovery."""
     cutoff = int(now_ms) - int(float(lookback_days) * TF_MS["1d"])
     highs, lows = [], []
@@ -49,6 +50,13 @@ def rolling_peak_from_trough_pct(history, now_ms: int, lookback_days: float = 7.
                 lows.append(low)
         except (AttributeError, TypeError, ValueError):
             continue
+    try:
+        live_high, live_low = float(current_high), float(current_low)
+        if math.isfinite(live_high) and math.isfinite(live_low) and live_high >= live_low > 0:
+            highs.append(live_high)
+            lows.append(live_low)
+    except (TypeError, ValueError):
+        pass
     if len(highs) < 2 or not lows:
         return None
     return round((max(highs) / min(lows) - 1.0) * 100.0, 4)
@@ -138,6 +146,7 @@ def build_scan_universe_audit(
             "quote_volume_24h_usdt": row.get("quote_volume_24h_usdt"),
             "change_24h_pct": row.get("change_24h_pct"),
             "change_7d_pct": row.get("change_7d_pct"),
+            "peak_from_trough_7d_pct": row.get("peak_from_trough_7d_pct"),
             "rebound_from_24h_low_pct": row.get("rebound_from_24h_low_pct"),
             "priority_scan": row.get("priority_scan"),
             "priority_score": row.get("priority_score"),
