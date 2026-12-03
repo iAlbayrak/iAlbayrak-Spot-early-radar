@@ -85,6 +85,43 @@ def is_priority_mover(
     )
 
 
+def is_discovery_mover(
+    change_24h_pct: float | None,
+    rebound_from_low_pct: float | None,
+    quote_volume_24h_usdt: float | None,
+    quality_class: str,
+    config: dict[str, Any],
+) -> bool:
+    """Flag notable, sufficiently traded movers for research-only OHLCV coverage.
+
+    Unlike is_priority_mover, this intentionally admits high_execution_risk
+    assets so the radar can explain large moves it otherwise never analyzes.
+    Unknown market data remains excluded; this flag never changes execution
+    quality or Telegram eligibility.
+    """
+    try:
+        quote_volume = float(quote_volume_24h_usdt)
+        if not math.isfinite(quote_volume):
+            return False
+    except (TypeError, ValueError):
+        return False
+    min_volume = float(config.get("discovery_mover_min_quote_volume_usdt", 100000))
+    if quote_volume < min_volume or quality_class == "needs_data_review":
+        return False
+    try:
+        change = float(change_24h_pct)
+    except (TypeError, ValueError):
+        change = -999.0
+    try:
+        rebound = float(rebound_from_low_pct)
+    except (TypeError, ValueError):
+        rebound = -999.0
+    return (
+        change >= float(config.get("discovery_mover_min_change_24h_pct", 6.0))
+        or rebound >= float(config.get("discovery_mover_min_rebound_pct", 4.0))
+    )
+
+
 def select_stratified_sample(rows: list[dict[str, Any]], size: int) -> list[dict[str, Any]]:
     """Pick top-ranked assets plus deterministic samples across the full rank range."""
     if not rows or size <= 0:
@@ -216,12 +253,17 @@ def main() -> int:
                     priority_scan = is_priority_mover(
                         change_24h, rebound_24h_pct, qv, quality_class, config
                     )
+                    discovery_scan = is_discovery_mover(
+                        change_24h, rebound_24h_pct, qv, quality_class, config
+                    )
                     source_rows[exchange_id][symbol] = {
                         "symbol": symbol, "exchange_source": exchange_id,
                         "quote_volume_24h_usdt": qv, "change_24h_pct": change_24h,
                         "rebound_from_24h_low_pct": round(rebound_24h_pct, 3) if rebound_24h_pct is not None else None,
                         "priority_score": round(priority_score, 3) if priority_scan else None,
-                        "priority_scan": priority_scan, "spread_pct": spread,
+                        "priority_scan": priority_scan,
+                        "discovery_score": round(priority_score, 3) if discovery_scan else None,
+                        "discovery_scan": discovery_scan, "spread_pct": spread,
                         "volume_class": vol_class, "spread_class": spread_class,
                         "quality_class": quality_class,
                     }
