@@ -10,7 +10,10 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from early_radar_shared import early_setup_points as shared_early_setup_points, obv_flow_metrics
 from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol, select_rotating_scan_universe
-from discovery_replay import build_ohlcv_snapshot_rows, build_scan_universe_audit
+from discovery_replay import (
+    build_ohlcv_snapshot_rows, build_scan_universe_audit,
+    update_symbol_price_history,
+)
 
 
 def is_equity_linked_symbol(symbol):
