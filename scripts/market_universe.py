@@ -165,12 +165,16 @@ def is_non_crypto_wrapped_symbol(symbol: str, market: dict | None = None) -> boo
     return non_crypto_exclusion_reason(symbol, market) is not None
 
 
-def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slot: int, priority_symbols: int = 0):
-    """Keep a source-balanced liquid core, reserve a bounded mover set, and rotate discovery.
+def select_rotating_scan_universe(
+    rows, max_symbols: int, core_symbols: int, slot: int,
+    priority_symbols: int = 0, discovery_symbols: int = 0,
+):
+    """Select execution-quality movers, research-only movers, core and rotation.
 
-    The OHLCV budget stays capped at max_symbols. When multiple exchanges are
-    healthy, the always-scanned core is shared across sources instead of letting
-    one exchange's ticker ranking crowd out the other exchange completely.
+    The research-only mover lane deliberately ignores execution quality, but
+    still requires its upstream discovery_scan flag (which includes a minimum
+    quote-volume floor). It only allocates OHLCV analysis; downstream quality,
+    structure, stop, reward/risk and Telegram gates remain unchanged.
     """
     ordered = list(rows)
     if max_symbols <= 0 or not ordered:
@@ -189,10 +193,30 @@ def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slo
         reverse=True,
     )[:priority_limit]
     priority_ids = {id(row) for row in priority}
-    remaining_ordered = [row for row in ordered if id(row) not in priority_ids]
 
-    core_count = min(max(1, core_symbols), max(0, max_symbols - len(priority)), len(remaining_ordered))
-    rotating_count = max_symbols - len(priority) - core_count
+    discovery_limit = min(max(0, int(discovery_symbols)), max(0, max_symbols - len(priority)))
+    discovery_rows = [
+        row for row in ordered
+        if id(row) not in priority_ids
+        and str(row.get("discovery_scan", "")).lower() in {"1", "true", "yes"}
+    ]
+    discovery = sorted(
+        discovery_rows,
+        key=lambda row: (
+            float(row.get("discovery_score") or row.get("change_24h_pct") or 0),
+            float(row.get("quote_volume_24h_usdt") or 0),
+        ),
+        reverse=True,
+    )[:discovery_limit]
+    selected_ids = priority_ids | {id(row) for row in discovery}
+    remaining_ordered = [row for row in ordered if id(row) not in selected_ids]
+
+    core_count = min(
+        max(1, core_symbols),
+        max(0, max_symbols - len(priority) - len(discovery)),
+        len(remaining_ordered),
+    )
+    rotating_count = max_symbols - len(priority) - len(discovery) - core_count
     by_source = {}
     source_order = []
     for row in remaining_ordered:
@@ -221,7 +245,7 @@ def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slo
                 seen.add(id(row))
 
     if rotating_count <= 0:
-        return (priority + core)[:max_symbols]
+        return (priority + discovery + core)[:max_symbols]
     core_ids = {id(row) for row in core}
     pool = [row for row in remaining_ordered if id(row) not in core_ids]
     if not pool:
@@ -231,4 +255,4 @@ def select_rotating_scan_universe(rows, max_symbols: int, core_symbols: int, slo
     rotating = pool[start:start + rotating_count]
     if len(rotating) < rotating_count and len(pool) > rotating_count:
         rotating.extend(pool[:rotating_count - len(rotating)])
-    return (priority + core + rotating)[:max_symbols]
+    return (priority + discovery + core + rotating)[:max_symbols]
