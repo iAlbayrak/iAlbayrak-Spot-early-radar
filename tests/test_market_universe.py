@@ -183,3 +183,20 @@ def test_discovery_mover_uses_rolling_seven_day_return_when_24h_is_negative():
     assert is_discovery_mover(-18.3, 2.0, 183000, "caution", cfg, change_7d_pct=85)
     assert not is_discovery_mover(-18.3, 2.0, 183000, "caution", cfg, change_7d_pct=19.9)
     assert not is_discovery_mover(-18.3, 2.0, 50000, "caution", cfg, change_7d_pct=85)
+
+
+
+def test_discovery_mover_detects_weekly_pump_even_after_price_fades():
+    from quality_screen import is_discovery_mover
+
+    cfg = {
+        "discovery_mover_min_quote_volume_usdt": 100000,
+        "discovery_mover_min_change_24h_pct": 6,
+        "discovery_mover_min_rebound_pct": 4,
+        "discovery_mover_min_change_7d_pct": 20,
+        "discovery_mover_min_peak_from_trough_7d_pct": 30,
+    }
+    assert is_discovery_mover(
+        -35.0, 1.0, 250000, "caution", cfg,
+        change_7d_pct=-20, peak_from_trough_7d_pct=180,
+    )
