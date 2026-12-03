@@ -183,6 +183,8 @@ def main() -> int:
     except Exception:
         schedule_state = {}
     symbol_price_history = schedule_state.get("symbol_price_history", {})
+    if not isinstance(symbol_price_history, dict):
+        symbol_price_history = {}
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
 
     errors: list[dict[str, str]] = []
