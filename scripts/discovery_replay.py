@@ -35,6 +35,25 @@ def rolling_change_pct(current_price, history, now_ms: int, lookback_days: float
     return round((current / reference - 1.0) * 100.0, 4)
 
 
+def rolling_peak_from_trough_pct(history, now_ms: int, lookback_days: float = 7.0):
+    """Measure the maximum high/low excursion in the rolling window for pump-and-fade discovery."""
+    cutoff = int(now_ms) - int(float(lookback_days) * TF_MS["1d"])
+    highs, lows = [], []
+    for item in history or []:
+        try:
+            ts = int(item.get("timestamp_ms"))
+            high = float(item.get("high"))
+            low = float(item.get("low"))
+            if ts >= cutoff and ts <= int(now_ms) and math.isfinite(high) and math.isfinite(low) and high >= low > 0:
+                highs.append(high)
+                lows.append(low)
+        except (AttributeError, TypeError, ValueError):
+            continue
+    if len(highs) < 2 or not lows:
+        return None
+    return round((max(highs) / min(lows) - 1.0) * 100.0, 4)
+
+
 def update_symbol_price_history(existing, results, now_ms: int, max_age_days: float = 10.0):
     """Append latest closed daily prices for scanned symbols; retain a bounded rolling window."""
     history = {}
@@ -47,7 +66,12 @@ def update_symbol_price_history(existing, results, now_ms: int, max_age_days: fl
                     ts = int(sample.get("timestamp_ms"))
                     close = float(sample.get("close"))
                     if ts >= cutoff and math.isfinite(close) and close > 0:
-                        kept.append({"timestamp_ms": ts, "close": close})
+                        row = {"timestamp_ms": ts, "close": close}
+                        high = float(sample.get("high", close))
+                        low = float(sample.get("low", close))
+                        if math.isfinite(high) and math.isfinite(low) and high >= low > 0:
+                            row.update({"high": high, "low": low})
+                        kept.append(row)
                 except (AttributeError, TypeError, ValueError):
                     continue
             if kept:
@@ -58,6 +82,8 @@ def update_symbol_price_history(existing, results, now_ms: int, max_age_days: fl
             exchange = str(result.get("exchange_source") or "").strip()
             ts = int(result.get("last_closed_1d_at_ms"))
             close = float(result.get("price_last_closed_1d"))
+            high = float(result.get("high_last_closed_1d", close))
+            low = float(result.get("low_last_closed_1d", close))
             if not symbol or not exchange or ts < cutoff or not math.isfinite(close) or close <= 0:
                 continue
         except (AttributeError, TypeError, ValueError):
@@ -65,6 +91,8 @@ def update_symbol_price_history(existing, results, now_ms: int, max_age_days: fl
         key = f"{exchange}:{symbol}"
         samples = history.setdefault(key, [])
         replacement = {"timestamp_ms": ts, "close": close}
+        if math.isfinite(high) and math.isfinite(low) and high >= low > 0:
+            replacement.update({"high": high, "low": low})
         existing_index = next((i for i, row in enumerate(samples) if row["timestamp_ms"] == ts), None)
         if existing_index is None:
             samples.append(replacement)
