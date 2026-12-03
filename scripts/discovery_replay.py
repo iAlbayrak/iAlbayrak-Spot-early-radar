@@ -8,6 +8,72 @@ import pandas as pd
 TF_MS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 
 
+def rolling_change_pct(current_price, history, now_ms: int, lookback_days: float = 7.0,
+                       min_lookback_days: float = 5.0, max_lookback_days: float = 8.0):
+    """Calculate a point-in-time multi-day return from previously archived daily closes."""
+    try:
+        current = float(current_price)
+        if not math.isfinite(current) or current <= 0:
+            return None
+    except (TypeError, ValueError):
+        return None
+    target_ms = int(now_ms) - int(float(lookback_days) * TF_MS["1d"])
+    oldest_ms = int(now_ms) - int(float(max_lookback_days) * TF_MS["1d"])
+    newest_ms = int(now_ms) - int(float(min_lookback_days) * TF_MS["1d"])
+    candidates = []
+    for item in history or []:
+        try:
+            ts = int(item.get("timestamp_ms"))
+            close = float(item.get("close"))
+            if oldest_ms <= ts <= newest_ms and math.isfinite(close) and close > 0:
+                candidates.append((abs(ts - target_ms), ts, close))
+        except (AttributeError, TypeError, ValueError):
+            continue
+    if not candidates:
+        return None
+    _, _, reference = min(candidates, key=lambda row: (row[0], row[1]))
+    return round((current / reference - 1.0) * 100.0, 4)
+
+
+def update_symbol_price_history(existing, results, now_ms: int, max_age_days: float = 10.0):
+    """Append latest closed daily prices for scanned symbols; retain a bounded rolling window."""
+    history = {}
+    cutoff = int(now_ms) - int(float(max_age_days) * TF_MS["1d"])
+    if isinstance(existing, Mapping):
+        for key, samples in existing.items():
+            kept = []
+            for sample in samples if isinstance(samples, list) else []:
+                try:
+                    ts = int(sample.get("timestamp_ms"))
+                    close = float(sample.get("close"))
+                    if ts >= cutoff and math.isfinite(close) and close > 0:
+                        kept.append({"timestamp_ms": ts, "close": close})
+                except (AttributeError, TypeError, ValueError):
+                    continue
+            if kept:
+                history[str(key)] = sorted(kept, key=lambda row: row["timestamp_ms"])[-10:]
+    for result in results or []:
+        try:
+            symbol = str(result.get("symbol") or "").strip()
+            exchange = str(result.get("exchange_source") or "").strip()
+            ts = int(result.get("last_closed_1d_at_ms"))
+            close = float(result.get("price_last_closed_1d"))
+            if not symbol or not exchange or ts < cutoff or not math.isfinite(close) or close <= 0:
+                continue
+        except (AttributeError, TypeError, ValueError):
+            continue
+        key = f"{exchange}:{symbol}"
+        samples = history.setdefault(key, [])
+        replacement = {"timestamp_ms": ts, "close": close}
+        existing_index = next((i for i, row in enumerate(samples) if row["timestamp_ms"] == ts), None)
+        if existing_index is None:
+            samples.append(replacement)
+        else:
+            samples[existing_index] = replacement
+        history[key] = sorted(samples, key=lambda row: row["timestamp_ms"])[-10:]
+    return history
+
+
 def build_scan_universe_audit(
     rows, selected, slot: int, priority_limit: int = 0, discovery_limit: int = 0,
 ):
@@ -43,6 +109,7 @@ def build_scan_universe_audit(
             "universe_rank_by_quote_volume": rank,
             "quote_volume_24h_usdt": row.get("quote_volume_24h_usdt"),
             "change_24h_pct": row.get("change_24h_pct"),
+            "change_7d_pct": row.get("change_7d_pct"),
             "rebound_from_24h_low_pct": row.get("rebound_from_24h_low_pct"),
             "priority_scan": row.get("priority_scan"),
             "priority_score": row.get("priority_score"),
