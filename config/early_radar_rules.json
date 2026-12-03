@@ -114,5 +114,6 @@
   "discovery_mover_min_change_24h_pct": 6,
   "discovery_mover_min_rebound_pct": 4,
   "discovery_mover_min_change_7d_pct": 20,
-  "discovery_mover_7d_score_weight": 0.25
+  "discovery_mover_7d_score_weight": 0.25,
+  "discovery_mover_min_peak_from_trough_7d_pct": 30
 }
