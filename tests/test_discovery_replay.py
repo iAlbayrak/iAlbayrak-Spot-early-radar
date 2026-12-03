@@ -357,3 +357,17 @@ def test_update_symbol_price_history_is_exchange_scoped_bounded_and_idempotent()
     assert updated["gateio:X/USDT"][-1]["close"] == 1.2
     assert updated["okx:X/USDT"][-1]["close"] == 2.0
     assert updated["okx:Y/USDT"][-1]["close"] == 5.0
+
+
+
+def test_rolling_peak_from_trough_catches_pump_then_fade():
+    from discovery_replay import rolling_peak_from_trough_pct
+
+    day = 86_400_000
+    now = 10 * day
+    history = [
+        {"timestamp_ms": 4 * day, "high": 110.0, "low": 100.0, "close": 105.0},
+        {"timestamp_ms": 6 * day, "high": 250.0, "low": 80.0, "close": 100.0},
+        {"timestamp_ms": 9 * day, "high": 120.0, "low": 90.0, "close": 95.0},
+    ]
+    assert rolling_peak_from_trough_pct(history, now) == 212.5
