@@ -49,8 +49,12 @@ def rolling_peak_from_trough_pct(history, now_ms: int, lookback_days: float = 7.
             if ts >= cutoff and ts <= int(now_ms) and math.isfinite(high) and math.isfinite(low) and high >= low > 0:
                 highs.append(high)
                 lows.append(low)
+                historical_timestamps.append(ts)
         except (AttributeError, TypeError, ValueError):
             continue
+    if (len(historical_timestamps) < 2
+            or min(historical_timestamps) > int(now_ms) - int(float(min_coverage_days) * TF_MS["1d"])):
+        return None
     try:
         live_high, live_low = float(current_high), float(current_low)
         if math.isfinite(live_high) and math.isfinite(live_low) and live_high >= live_low > 0:
