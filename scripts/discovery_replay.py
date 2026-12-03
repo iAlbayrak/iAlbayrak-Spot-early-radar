@@ -36,35 +36,40 @@ def rolling_change_pct(current_price, history, now_ms: int, lookback_days: float
 
 
 def rolling_peak_from_trough_pct(history, now_ms: int, lookback_days: float = 7.0,
-                                min_coverage_days: float = 5.0,
-                                current_high=None, current_low=None):
-    """Measure the maximum high/low excursion in the rolling window for pump-and-fade discovery."""
+                                min_coverage_days: float = 5.0, current_high=None):
+    """Measure a conservative sequential low-to-later-high excursion for pump-and-fade discovery.
+
+    Daily OHLCV does not reveal whether the same candle's low preceded its high,
+    so each daily high is compared only with lows from earlier closed days.
+    """
     cutoff = int(now_ms) - int(float(lookback_days) * TF_MS["1d"])
-    highs, lows, historical_timestamps = [], [], []
+    records = []
     for item in history or []:
         try:
             ts = int(item.get("timestamp_ms"))
             high = float(item.get("high"))
             low = float(item.get("low"))
             if ts >= cutoff and ts <= int(now_ms) and math.isfinite(high) and math.isfinite(low) and high >= low > 0:
-                highs.append(high)
-                lows.append(low)
-                historical_timestamps.append(ts)
+                records.append((ts, high, low))
         except (AttributeError, TypeError, ValueError):
             continue
-    if (len(historical_timestamps) < 2
-            or min(historical_timestamps) > int(now_ms) - int(float(min_coverage_days) * TF_MS["1d"])):
+    records.sort(key=lambda row: row[0])
+    if (len(records) < 2
+            or records[0][0] > int(now_ms) - int(float(min_coverage_days) * TF_MS["1d"])):
         return None
+    running_low = None
+    best_excursion = 0.0
+    for _, high, low in records:
+        if running_low is not None:
+            best_excursion = max(best_excursion, (high / running_low - 1.0) * 100.0)
+        running_low = low if running_low is None else min(running_low, low)
     try:
-        live_high, live_low = float(current_high), float(current_low)
-        if math.isfinite(live_high) and math.isfinite(live_low) and live_high >= live_low > 0:
-            highs.append(live_high)
-            lows.append(live_low)
+        live_high = float(current_high)
+        if running_low is not None and math.isfinite(live_high) and live_high > 0:
+            best_excursion = max(best_excursion, (live_high / running_low - 1.0) * 100.0)
     except (TypeError, ValueError):
         pass
-    if len(highs) < 2 or not lows:
-        return None
-    return round((max(highs) / min(lows) - 1.0) * 100.0, 4)
+    return round(best_excursion, 4) if best_excursion > 0 else None
 
 
 def update_symbol_price_history(existing, results, now_ms: int, max_age_days: float = 10.0):
