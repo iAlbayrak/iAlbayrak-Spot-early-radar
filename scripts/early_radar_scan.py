@@ -1351,10 +1351,12 @@ def main():
             eligible_rows,max_symbols=int(RULES["max_symbols"]),
             core_symbols=int(RULES.get("scan_core_symbols",150)),slot=scan_rotation_slot,
             priority_symbols=int(RULES.get("priority_mover_symbols", 30)),
+            discovery_symbols=int(RULES.get("discovery_mover_symbols", 0)),
         )
         universe_audit_rows = build_scan_universe_audit(
             eligible_rows, selected, scan_rotation_slot,
             priority_limit=int(RULES.get("priority_mover_symbols", 30)),
+            discovery_limit=int(RULES.get("discovery_mover_symbols", 0)),
         )
         selected_keys = {(row.get("exchange_source") or active_exchange_id, row.get("symbol")) for row in selected}
         # Audit notable movers from already-fetched ticker metadata; no extra OHLCV calls.
