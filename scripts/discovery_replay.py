@@ -85,14 +85,14 @@ def update_symbol_price_history(existing, results, now_ms: int, max_age_days: fl
                     continue
             if kept:
                 history[str(key)] = sorted(kept, key=lambda row: row["timestamp_ms"])[-10:]
-    for result in results or []:
+    for sample in results or []:
         try:
-            symbol = str(result.get("symbol") or "").strip()
-            exchange = str(result.get("exchange_source") or "").strip()
-            ts = int(result.get("last_closed_1d_at_ms"))
-            close = float(result.get("price_last_closed_1d"))
-            high = float(result.get("high_last_closed_1d", close))
-            low = float(result.get("low_last_closed_1d", close))
+            symbol = str(sample.get("symbol") or "").strip()
+            exchange = str(sample.get("exchange_source") or "").strip()
+            ts = int(sample.get("timestamp_ms", sample.get("last_closed_1d_at_ms")))
+            close = float(sample.get("close", sample.get("price_last_closed_1d")))
+            high = float(sample.get("high", sample.get("high_last_closed_1d", close)))
+            low = float(sample.get("low", sample.get("low_last_closed_1d", close)))
             if not symbol or not exchange or ts < cutoff or not math.isfinite(close) or close <= 0:
                 continue
         except (AttributeError, TypeError, ValueError):
