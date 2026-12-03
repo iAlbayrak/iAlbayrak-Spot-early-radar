@@ -36,10 +36,11 @@ def rolling_change_pct(current_price, history, now_ms: int, lookback_days: float
 
 
 def rolling_peak_from_trough_pct(history, now_ms: int, lookback_days: float = 7.0,
+                                min_coverage_days: float = 5.0,
                                 current_high=None, current_low=None):
     """Measure the maximum high/low excursion in the rolling window for pump-and-fade discovery."""
     cutoff = int(now_ms) - int(float(lookback_days) * TF_MS["1d"])
-    highs, lows = [], []
+    highs, lows, historical_timestamps = [], [], []
     for item in history or []:
         try:
             ts = int(item.get("timestamp_ms"))
