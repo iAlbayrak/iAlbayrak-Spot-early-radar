@@ -168,3 +168,18 @@ def test_discovery_mover_requires_quote_volume_floor_but_not_execution_quality()
     assert not is_priority_mover(158, 179, 236000, "high_execution_risk", cfg)
     assert not is_discovery_mover(218, 251, 483, "high_execution_risk", cfg)
     assert not is_discovery_mover(40, 50, 236000, "needs_data_review", cfg)
+
+
+
+def test_discovery_mover_uses_rolling_seven_day_return_when_24h_is_negative():
+    from quality_screen import is_discovery_mover
+
+    cfg = {
+        "discovery_mover_min_quote_volume_usdt": 100000,
+        "discovery_mover_min_change_24h_pct": 6,
+        "discovery_mover_min_rebound_pct": 4,
+        "discovery_mover_min_change_7d_pct": 20,
+    }
+    assert is_discovery_mover(-18.3, 2.0, 183000, "caution", cfg, change_7d_pct=85)
+    assert not is_discovery_mover(-18.3, 2.0, 183000, "caution", cfg, change_7d_pct=19.9)
+    assert not is_discovery_mover(-18.3, 2.0, 50000, "caution", cfg, change_7d_pct=85)
