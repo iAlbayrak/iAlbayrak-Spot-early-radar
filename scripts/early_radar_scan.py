@@ -1174,7 +1174,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         alert_phase = "MONITOR"
     analysis_comment_tr=build_support_resistance_comment(price,support,resistance,regime(fs["1h"])["state"],regime(fs["4h"])["state"],room,flags)
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
-    return {"symbol":symbol,"price_last_closed_1h":price,"price_last_closed_1d":float(day.iloc[-1].close) if len(day) else None,"last_closed_1d_at_ms":int(day.iloc[-1].ts)+86_400_000 if len(day) else None,"score":score,
+    return {"symbol":symbol,"price_last_closed_1h":price,"price_last_closed_1d":float(day.iloc[-1].close) if len(day) else None,"high_last_closed_1d":float(day.iloc[-1].high) if len(day) else None,"low_last_closed_1d":float(day.iloc[-1].low) if len(day) else None,"last_closed_1d_at_ms":int(day.iloc[-1].ts)+86_400_000 if len(day) else None,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,"structure_health":structure_health,
       "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"preparation_evidence_count":preparation_evidence_count,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
@@ -1368,20 +1368,22 @@ def main():
             symbol = market_row.get("symbol")
             change = float(market_row.get("change_24h_pct") or 0)
             change_7d = float(market_row.get("change_7d_pct") or 0)
+            peak_7d = float(market_row.get("peak_from_trough_7d_pct") or 0)
             rebound = float(market_row.get("rebound_from_24h_low_pct") or 0)
-            if change < 10.0 and rebound < 8.0 and change_7d < 20.0:
+            if change < 10.0 and rebound < 8.0 and change_7d < 20.0 and peak_7d < 30.0:
                 continue
             selected_now = (source, symbol) in selected_keys
             mover_audit_rows.append({
                 "symbol": symbol, "exchange_source": source,
                 "change_24h_pct": change, "change_7d_pct": change_7d,
+                "peak_from_trough_7d_pct": peak_7d,
                 "rebound_from_24h_low_pct": rebound,
                 "quote_volume_24h_usdt": market_row.get("quote_volume_24h_usdt"),
                 "priority_scan": market_row.get("priority_scan"), "priority_score": market_row.get("priority_score"),
                 "scan_status": "SELECTED_FOR_OHLCV" if selected_now else "NOT_SCANNED_WITHIN_250_SYMBOL_BUDGET",
                 "scan_reason": "selected_priority_or_core_or_rotation" if selected_now else "priority_capacity_or_rotation_limit",
             })
-        mover_audit_rows.sort(key=lambda row: (row.get("change_7d_pct", 0), row["change_24h_pct"], row["rebound_from_24h_low_pct"], float(row.get("quote_volume_24h_usdt") or 0)), reverse=True)
+        mover_audit_rows.sort(key=lambda row: (row.get("peak_from_trough_7d_pct", 0), row.get("change_7d_pct", 0), row["change_24h_pct"], row["rebound_from_24h_low_pct"], float(row.get("quote_volume_24h_usdt") or 0)), reverse=True)
         mover_audit_rows = mover_audit_rows[:200]
         source_counts={}
         for row in selected: source_counts[row.get("exchange_source") or active_exchange_id]=source_counts.get(row.get("exchange_source") or active_exchange_id,0)+1
@@ -1479,7 +1481,7 @@ def main():
         ]
         writer=csv.DictWriter(handle,fieldnames=audit_fields,extrasaction="ignore")
         writer.writeheader(); writer.writerows(universe_audit_rows)
-    mover_fields = ["symbol","exchange_source","change_24h_pct","change_7d_pct","rebound_from_24h_low_pct","quote_volume_24h_usdt","priority_scan","priority_score","scan_status","scan_reason","alert_phase","breakout_state","trend_4h","trend_1d","spread_pct","structural_risk_pct","resistance_room_pct","risk_flags"]
+    mover_fields = ["symbol","exchange_source","change_24h_pct","change_7d_pct","peak_from_trough_7d_pct","rebound_from_24h_low_pct","quote_volume_24h_usdt","priority_scan","priority_score","scan_status","scan_reason","alert_phase","breakout_state","trend_4h","trend_1d","spread_pct","structural_risk_pct","resistance_room_pct","risk_flags"]
     with (REPORTS/"early_radar_mover_audit.csv").open("w",newline="",encoding="utf-8") as handle:
         writer=csv.DictWriter(handle,fieldnames=mover_fields,extrasaction="ignore"); writer.writeheader(); writer.writerows(mover_audit_rows)
     print(f"MOVER_AUDIT_ROWS={len(mover_audit_rows)}")
