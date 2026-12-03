@@ -8,7 +8,9 @@ import pandas as pd
 TF_MS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 
 
-def build_scan_universe_audit(rows, selected, slot: int, priority_limit: int = 0):
+def build_scan_universe_audit(
+    rows, selected, slot: int, priority_limit: int = 0, discovery_limit: int = 0,
+):
     """Return one auditable row per eligible ticker without changing selection."""
     selected_ids = {id(row) for row in selected}
     ordered = list(rows)
@@ -18,11 +20,23 @@ def build_scan_universe_audit(rows, selected, slot: int, priority_limit: int = 0
         float(r.get("quote_volume_24h_usdt") or 0),
     ), reverse=True)
     priority_ids = {id(r) for r in priority[:max(0, int(priority_limit))]}
+    discovery = [
+        r for r in ordered
+        if id(r) not in priority_ids
+        and str(r.get("discovery_scan", "")).lower() in {"1", "true", "yes"}
+    ]
+    discovery.sort(key=lambda r: (
+        float(r.get("discovery_score") or r.get("change_24h_pct") or 0),
+        float(r.get("quote_volume_24h_usdt") or 0),
+    ), reverse=True)
+    discovery_ids = {id(r) for r in discovery[:max(0, int(discovery_limit))]}
     selected_priority_ids = priority_ids & selected_ids
+    selected_discovery_ids = discovery_ids & selected_ids
     audit = []
     for rank, row in enumerate(ordered, 1):
         chosen = id(row) in selected_ids
         is_priority = id(row) in selected_priority_ids
+        is_discovery = id(row) in selected_discovery_ids
         audit.append({
             "symbol": row.get("symbol"),
             "exchange_source": row.get("exchange_source"),
@@ -32,10 +46,13 @@ def build_scan_universe_audit(rows, selected, slot: int, priority_limit: int = 0
             "rebound_from_24h_low_pct": row.get("rebound_from_24h_low_pct"),
             "priority_scan": row.get("priority_scan"),
             "priority_score": row.get("priority_score"),
+            "discovery_scan": row.get("discovery_scan"),
+            "discovery_score": row.get("discovery_score"),
             "scan_rotation_slot": int(slot),
             "selected_for_ohlcv": chosen,
             "selection_bucket": (
                 "priority" if is_priority else
+                "discovery_mover" if is_discovery else
                 "core_or_rotation" if chosen else
                 "outside_250_budget"
             ),
