@@ -264,3 +264,20 @@ def test_snapshot_archive_replay_inputs_keep_exchanges_separate():
     assert {item["exchange_source"] for item in decisions} == {"binance", "okx"}
     prices = {item["exchange_source"]: item["decision_price"] for item in decisions}
     assert prices == {"binance": 100.0, "okx": 200.0}
+
+
+
+def test_universe_audit_labels_research_discovery_lane_separately():
+    rows = [
+        {"symbol": "SAFE/USDT", "priority_scan": True, "priority_score": 9},
+        {"symbol": "MOVER/USDT", "priority_scan": False, "discovery_scan": True,
+         "discovery_score": 40, "quality_class": "high_execution_risk"},
+        {"symbol": "OTHER/USDT", "priority_scan": False, "discovery_scan": False},
+    ]
+    selected = [rows[0], rows[1]]
+    audit = build_scan_universe_audit(
+        rows, selected, slot=2, priority_limit=1, discovery_limit=1,
+    )
+    assert next(r for r in audit if r["symbol"] == "SAFE/USDT")["selection_bucket"] == "priority"
+    assert next(r for r in audit if r["symbol"] == "MOVER/USDT")["selection_bucket"] == "discovery_mover"
+    assert next(r for r in audit if r["symbol"] == "OTHER/USDT")["selection_bucket"] == "outside_250_budget"
