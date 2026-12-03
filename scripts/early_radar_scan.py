@@ -1390,10 +1390,14 @@ def main():
         print(f"CRYPTO_ELIGIBLE_UNIVERSE={len(eligible_rows)}")
         print(f"SCAN_SOURCE_COUNTS={json.dumps(source_counts,sort_keys=True)}")
         print(f"SCAN_ROTATION_SLOT={scan_rotation_slot}")
-        print(f"PRIORITY_MOVERS_SELECTED={sum(str(row.get('priority_scan', '')).lower() in {'1','true','yes'} for row in selected)}")
+        priority_selected_count = sum(str(row.get("priority_scan", "")).lower() in {"1", "true", "yes"} for row in selected)
+        discovery_selected_count = sum(str(row.get("discovery_scan", "")).lower() in {"1", "true", "yes"} for row in selected)
+        print(f"PRIORITY_MOVERS_SELECTED={priority_selected_count}")
         print(f"PRIORITY_MOVERS_RESERVED_CAP={min(int(RULES.get('priority_mover_symbols', 30)), len(selected))}")
+        print(f"DISCOVERY_MOVERS_SELECTED={discovery_selected_count}")
+        print(f"DISCOVERY_MOVERS_RESERVED_CAP={min(int(RULES.get('discovery_mover_symbols', 0)), max(0, len(selected)-priority_selected_count))}")
         print(f"SCAN_CORE_SYMBOLS={min(int(RULES.get('scan_core_symbols',150)),len(selected))}")
-        print(f"SCAN_ROTATING_SYMBOLS={max(0,len(selected)-int(RULES.get('scan_core_symbols',150)))}")
+        print(f"SCAN_ROTATING_SYMBOLS={max(0,len(selected)-priority_selected_count-discovery_selected_count-int(RULES.get('scan_core_symbols',150)))}")
 
         for i,row in enumerate(selected,1):
             sym=row["symbol"]; source=row.get("exchange_source") or active_exchange_id
@@ -1412,6 +1416,7 @@ def main():
                 result["ticker_change_24h_pct"]=row.get("change_24h_pct")
                 result["ticker_rebound_from_24h_low_pct"]=row.get("rebound_from_24h_low_pct")
                 result["ticker_change_7d_pct"]=row.get("change_7d_pct")
+                result["ticker_peak_from_trough_7d_pct"]=row.get("peak_from_trough_7d_pct")
                 results.append(result)
             except Exception as e:
                 errors.append({"symbol":sym,"exchange_source":source,"timeframe":"all","error":f"{type(e).__name__}: {e}"})
