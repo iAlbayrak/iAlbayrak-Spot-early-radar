@@ -112,5 +112,7 @@
   "discovery_mover_symbols": 20,
   "discovery_mover_min_quote_volume_usdt": 100000,
   "discovery_mover_min_change_24h_pct": 6,
-  "discovery_mover_min_rebound_pct": 4
+  "discovery_mover_min_rebound_pct": 4,
+  "discovery_mover_min_change_7d_pct": 20,
+  "discovery_mover_7d_score_weight": 0.25
 }
