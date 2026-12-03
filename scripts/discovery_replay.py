@@ -300,7 +300,6 @@ def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
                 # reviews can distinguish a missing clue from a restrictive gate.
                 "early_watch_score": result.get("early_watch_score"),
                 "early_watch_reasons": result.get("early_watch_reasons"),
-                "preparation_evidence_count": result.get("preparation_evidence_count"),
                 "preparation_stage_ready": bool(result.get("preparation_stage_ready")),
                 "preparation_evidence_count": result.get("preparation_evidence_count"),
                 "structure_health_state": (result.get("structure_health") or {}).get("state"),
