@@ -281,3 +281,41 @@ def test_universe_audit_labels_research_discovery_lane_separately():
     assert next(r for r in audit if r["symbol"] == "SAFE/USDT")["selection_bucket"] == "priority"
     assert next(r for r in audit if r["symbol"] == "MOVER/USDT")["selection_bucket"] == "discovery_mover"
     assert next(r for r in audit if r["symbol"] == "OTHER/USDT")["selection_bucket"] == "outside_250_budget"
+
+
+
+def test_rr_aware_resistance_room_variant_is_research_only_and_keeps_risk_guards():
+    from discovery_replay import research_discovery_variants
+
+    ritual_like = {
+        "early_watch_score": 25,
+        "trend_4h": "mixed",
+        "trend_1d": "unknown",
+        "rsi_1h": 50.39,
+        "return_1h_pct": -0.46,
+        "return_4h_pct": -2.46,
+        "quality_class": "caution",
+        "breakout_state": "not_ready",
+        "preparation_evidence_count": 3,
+        "structure_health": {"state": "healthy", "hard_break": False},
+        "structural_risk_pct": 2.49,
+        "nearest_overhead_resistance_room_pct": 10.47,
+        "spread_pct": 0.10,
+        "take_profit_plan": {"tp1_r_multiple_gross": 4.2},
+    }
+    flags = research_discovery_variants(ritual_like)
+    assert flags["research_gate_rr_aware_room_expanded"] is True
+
+    # The wider room is not admitted if any independent risk guard fails.
+    assert not research_discovery_variants(dict(
+        ritual_like, structural_risk_pct=10.5
+    ))["research_gate_rr_aware_room_expanded"]
+    assert not research_discovery_variants(dict(
+        ritual_like, structure_health={"state": "broken", "hard_break": True}
+    ))["research_gate_rr_aware_room_expanded"]
+    assert not research_discovery_variants(dict(
+        ritual_like, take_profit_plan={"tp1_r_multiple_gross": 1.2}
+    ))["research_gate_rr_aware_room_expanded"]
+    assert not research_discovery_variants(dict(
+        ritual_like, spread_pct=0.8
+    ))["research_gate_rr_aware_room_expanded"]
