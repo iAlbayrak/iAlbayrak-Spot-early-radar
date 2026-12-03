@@ -311,9 +311,10 @@ def test_confirmed_breakout_uses_structure_not_score_or_twenty_percent_target():
     rules = __import__("json").loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
     assert rules["max_symbols"] == 250
     assert rules["scan_core_symbols"] == 100
-    assert rules["priority_mover_symbols"] == 40
+    assert rules["priority_mover_symbols"] == 60
     assert rules["discovery_mover_symbols"] == 20
-    assert rules["scan_core_symbols"] + rules["priority_mover_symbols"] + rules["discovery_mover_symbols"] <= rules["max_symbols"]
+    assert rules["scan_core_symbols"] + rules["priority_mover_symbols"] + rules["discovery_mover_symbols"] == 180
+    assert rules["max_symbols"] - rules["scan_core_symbols"] - rules["priority_mover_symbols"] - rules["discovery_mover_symbols"] == 70
     assert rules["priority_mover_min_quote_volume_usdt"] == 100000
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     assert "confirmed_structure = bool(" in source
