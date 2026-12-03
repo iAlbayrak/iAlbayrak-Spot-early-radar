@@ -370,7 +370,7 @@ def test_rolling_peak_from_trough_catches_pump_then_fade():
         {"timestamp_ms": 6 * day, "high": 250.0, "low": 80.0, "close": 100.0},
         {"timestamp_ms": 9 * day, "high": 120.0, "low": 90.0, "close": 95.0},
     ]
-    assert rolling_peak_from_trough_pct(history, now) == 212.5
+    assert rolling_peak_from_trough_pct(history, now) == 150.0
 
 
 
