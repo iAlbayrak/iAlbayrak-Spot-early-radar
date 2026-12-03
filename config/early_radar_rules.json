@@ -102,7 +102,7 @@
   "scan_core_symbols": 100,
   "scan_rotation_interval_hours": 3,
   "breakout_lookback_closed_bars": 4,
-  "priority_mover_symbols": 40,
+  "priority_mover_symbols": 60,
   "momentum_min_volume_ratio": 3,
   "momentum_min_return_4h_pct": 6,
   "swing_pivot_min_prominence_pct": 0.6,
