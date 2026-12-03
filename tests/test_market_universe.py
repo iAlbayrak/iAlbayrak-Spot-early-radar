@@ -127,3 +127,44 @@ def test_explicit_leveraged_product_metadata_still_excludes_token():
     assert is_leveraged_product("ABC/USDT", {"info": {"isLeveraged": True}})
     assert is_leveraged_product("ABC/USDT", {"info": {"productType": "leveraged token"}})
     assert is_leveraged_product("ABC/USDT", {"info": {"description": "3x Long token"}})
+
+
+def test_discovery_mover_lane_includes_high_spread_movers_without_changing_priority_lane():
+    rows = [
+        {"symbol": "LIQUID/USDT", "priority_scan": True, "priority_score": 8,
+         "discovery_scan": True, "discovery_score": 8, "quote_volume_24h_usdt": 500000},
+        {"symbol": "FAST/USDT", "priority_scan": False, "discovery_scan": True,
+         "discovery_score": 158, "change_24h_pct": 158, "quote_volume_24h_usdt": 236000,
+         "quality_class": "high_execution_risk", "spread_pct": 3.9},
+        {"symbol": "ROTATE/USDT", "priority_scan": False, "discovery_scan": False,
+         "quote_volume_24h_usdt": 900000},
+    ] + [{"symbol": f"CORE{i}/USDT", "priority_scan": False, "discovery_scan": False,
+          "quote_volume_24h_usdt": 800000-i} for i in range(7)]
+    selected = select_rotating_scan_universe(
+        rows, max_symbols=10, core_symbols=4, slot=0,
+        priority_symbols=2, discovery_symbols=2,
+    )
+    assert len(selected) == 10
+    assert selected[0]["symbol"] == "LIQUID/USDT"
+    assert any(row["symbol"] == "FAST/USDT" for row in selected)
+    # Research inclusion must not relabel the asset as execution-safe.
+    fast = next(row for row in selected if row["symbol"] == "FAST/USDT")
+    assert fast["quality_class"] == "high_execution_risk"
+    assert fast["spread_pct"] > 1.0
+
+
+def test_discovery_mover_requires_quote_volume_floor_but_not_execution_quality():
+    from quality_screen import is_discovery_mover, is_priority_mover
+
+    cfg = {
+        "priority_mover_min_quote_volume_usdt": 100000,
+        "priority_mover_min_change_24h_pct": 6,
+        "priority_mover_min_rebound_pct": 4,
+        "discovery_mover_min_quote_volume_usdt": 100000,
+        "discovery_mover_min_change_24h_pct": 6,
+        "discovery_mover_min_rebound_pct": 4,
+    }
+    assert is_discovery_mover(158, 179, 236000, "high_execution_risk", cfg)
+    assert not is_priority_mover(158, 179, 236000, "high_execution_risk", cfg)
+    assert not is_discovery_mover(218, 251, 483, "high_execution_risk", cfg)
+    assert not is_discovery_mover(40, 50, 236000, "needs_data_review", cfg)
