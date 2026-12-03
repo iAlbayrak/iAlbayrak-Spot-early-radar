@@ -278,7 +278,7 @@ def main() -> int:
                     change_7d_pct = rolling_change_pct(last, history_samples, now_ms)
                     peak_from_trough_7d_pct = rolling_peak_from_trough_pct(
                         history_samples, now_ms,
-                        current_high=ticker.get("high"), current_low=ticker.get("low"),
+                        current_high=ticker.get("high"),
                     )
                     priority_scan = is_priority_mover(
                         change_24h, rebound_24h_pct, qv, quality_class, config
