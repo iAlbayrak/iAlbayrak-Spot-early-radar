@@ -330,7 +330,7 @@ def main() -> int:
         "history_rows": history_rows, "errors": errors,
     }
     (REPORT_DIR/"spot_quality_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
-    fieldnames=["symbol","exchange_source","quote_volume_24h_usdt","change_24h_pct","rebound_from_24h_low_pct","priority_score","priority_scan","spread_pct","volume_class","spread_class","quality_class"]
+    fieldnames=["symbol","exchange_source","quote_volume_24h_usdt","change_24h_pct","rebound_from_24h_low_pct","priority_score","priority_scan","discovery_score","discovery_scan","spread_pct","volume_class","spread_class","quality_class"]
     with (REPORT_DIR/"spot_quality_universe.csv").open("w",newline="",encoding="utf-8") as handle:
         writer=csv.DictWriter(handle,fieldnames=fieldnames); writer.writeheader(); writer.writerows(market_rows)
     exclusion_fields=["symbol","exchange_source","base","quote","market_id","market_type","market_name","market_description","exclusion_reason"]
