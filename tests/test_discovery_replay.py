@@ -371,3 +371,16 @@ def test_rolling_peak_from_trough_catches_pump_then_fade():
         {"timestamp_ms": 9 * day, "high": 120.0, "low": 90.0, "close": 95.0},
     ]
     assert rolling_peak_from_trough_pct(history, now) == 212.5
+
+
+
+def test_rolling_peak_from_trough_requires_minimum_weekly_history_coverage():
+    from discovery_replay import rolling_peak_from_trough_pct
+
+    day = 86_400_000
+    now = 10 * day
+    short_history = [
+        {"timestamp_ms": 8 * day, "high": 250.0, "low": 80.0, "close": 100.0},
+        {"timestamp_ms": 9 * day, "high": 120.0, "low": 90.0, "close": 95.0},
+    ]
+    assert rolling_peak_from_trough_pct(short_history, now) is None
