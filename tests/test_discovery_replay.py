@@ -384,3 +384,19 @@ def test_rolling_peak_from_trough_requires_minimum_weekly_history_coverage():
         {"timestamp_ms": 9 * day, "high": 120.0, "low": 90.0, "close": 95.0},
     ]
     assert rolling_peak_from_trough_pct(short_history, now) is None
+
+
+
+def test_update_symbol_price_history_seeds_multiple_closed_daily_candles():
+    from discovery_replay import update_symbol_price_history
+
+    day = 86_400_000
+    samples = [
+        {"symbol": "R/USDT", "exchange_source": "gateio",
+         "timestamp_ms": i * day, "close": 100 + i, "high": 110 + i, "low": 90 + i}
+        for i in range(1, 9)
+    ]
+    history = update_symbol_price_history({}, samples, now_ms=9 * day)
+    assert len(history["gateio:R/USDT"]) == 8
+    assert history["gateio:R/USDT"][0]["timestamp_ms"] == day
+    assert history["gateio:R/USDT"][-1]["high"] == 118
