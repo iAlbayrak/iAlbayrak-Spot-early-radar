@@ -166,10 +166,43 @@ def research_discovery_variants(result: Mapping) -> dict:
         and math.isfinite(rsi) and 35.0 <= rsi <= 72.0
         and (not math.isfinite(ret_4h) or ret_4h > -12.0)
     )
+
+    # Research-only alternative to the fixed 8% preparation resistance ceiling.
+    # A 8-12% target is considered only when it still offers >=1.5R, the
+    # structural stop is valid and <=10%, structure is not broken, spread is
+    # <=0.5%, and at least two independent preparation families are present.
+    structure = result.get("structure_health") or {}
+    structure_state = structure.get("state") if isinstance(structure, Mapping) else None
+    hard_break = bool(structure.get("hard_break")) if isinstance(structure, Mapping) else False
+    def finite_number(value):
+        try:
+            number = float(value)
+            return number if math.isfinite(number) else None
+        except (TypeError, ValueError):
+            return None
+    stop_risk = finite_number(result.get("structural_risk_pct"))
+    resistance_room = finite_number(result.get("nearest_overhead_resistance_room_pct"))
+    spread = finite_number(result.get("spread_pct"))
+    preparation_count = finite_number(result.get("preparation_evidence_count"))
+    tp_plan = result.get("take_profit_plan") or {}
+    tp1_r = finite_number(tp_plan.get("tp1_r_multiple_gross")) if isinstance(tp_plan, Mapping) else None
+    rr_aware_room = bool(
+        common
+        and trend_1d in {"bullish", "mixed", "unknown"}
+        and math.isfinite(rsi) and 40.0 <= rsi <= 68.0
+        and (not math.isfinite(ret_4h) or ret_4h > -8.0)
+        and preparation_count is not None and preparation_count >= 2
+        and structure_state in {"healthy", "caution"} and not hard_break
+        and stop_risk is not None and 0 < stop_risk <= 10.0
+        and spread is not None and spread <= 0.5
+        and resistance_room is not None and 8.0 < resistance_room <= 12.0
+        and tp1_r is not None and tp1_r >= 1.5
+    )
     return {
         "research_gate_current_reconstructed": current_gate,
         "research_gate_daily_relaxed": daily_relaxed,
         "research_gate_wider_momentum": wider_momentum,
+        "research_gate_rr_aware_room_expanded": rr_aware_room,
         "research_gate_daily_only_blocked": bool(daily_relaxed and not current_gate),
         "research_gate_wider_only_added": bool(wider_momentum and not daily_relaxed),
     }
@@ -185,6 +218,7 @@ def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct
         "research_gate_current_reconstructed",
         "research_gate_daily_relaxed",
         "research_gate_wider_momentum",
+        "research_gate_rr_aware_room_expanded",
     )
     summary = []
     for variant in variants:
@@ -268,6 +302,13 @@ def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
                 "early_watch_reasons": result.get("early_watch_reasons"),
                 "preparation_evidence_count": result.get("preparation_evidence_count"),
                 "preparation_stage_ready": bool(result.get("preparation_stage_ready")),
+                "preparation_evidence_count": result.get("preparation_evidence_count"),
+                "structure_health_state": (result.get("structure_health") or {}).get("state"),
+                "structure_health_hard_break": bool((result.get("structure_health") or {}).get("hard_break")),
+                "structural_risk_pct": result.get("structural_risk_pct"),
+                "nearest_overhead_resistance_room_pct": result.get("nearest_overhead_resistance_room_pct"),
+                "spread_pct": result.get("spread_pct"),
+                "tp1_r_multiple_gross": (result.get("take_profit_plan") or {}).get("tp1_r_multiple_gross"),
                 "rising_lows": bool(result.get("rising_lows")),
                 "rising_highs": bool(result.get("rising_highs")),
                 "range_compression_watch": bool(result.get("range_compression_watch")),
