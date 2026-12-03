@@ -294,7 +294,7 @@ def main() -> int:
                     ]
                     weekly_score = (
                         max(0.0, max(weekly_metrics))
-                        * float(config.get("discovery_mover_7d_score_weight", 0.25))
+                        * float(config.get("discovery_mover_7d_score_weight", 0.5))
                         if weekly_metrics else 0.0
                     )
                     discovery_score = min(100.0, max(priority_score, weekly_score))
