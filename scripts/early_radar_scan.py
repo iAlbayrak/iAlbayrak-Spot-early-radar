@@ -1274,7 +1274,7 @@ def main():
     active_exchange_id = primary_exchange_id
     exchanges={}; markets_by_source={}; tickers_by_source={}
     errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]; selected=[]; mover_audit_rows=[]; universe_audit_rows=[]
-    snapshot_rows=[]
+    snapshot_rows=[]; daily_history_updates=[]
     try:
         snapshot_slot_utc=int(os.environ.get("SCHEDULE_SLOT_UTC", "").strip())
     except ValueError:
@@ -1418,6 +1418,17 @@ def main():
                 result["ticker_change_7d_pct"]=row.get("change_7d_pct")
                 result["ticker_peak_from_trough_7d_pct"]=row.get("peak_from_trough_7d_pct")
                 results.append(result)
+                # Seed the rolling seven-day lookback from already-fetched, closed
+                # daily candles. This adds no exchange calls and avoids a week-long
+                # cold start for symbols scanned after rollout.
+                for candle in fs["1d"].tail(10).itertuples(index=False):
+                    daily_history_updates.append({
+                        "symbol": sym, "exchange_source": source,
+                        "timestamp_ms": int(candle.ts) + 86_400_000,
+                        "close": float(candle.close),
+                        "high": float(candle.high),
+                        "low": float(candle.low),
+                    })
             except Exception as e:
                 errors.append({"symbol":sym,"exchange_source":source,"timeframe":"all","error":f"{type(e).__name__}: {e}"})
             if i%10==0 or i==len(selected): print(f"SCAN_PROGRESS={i}/{len(selected)}")
@@ -1549,7 +1560,7 @@ def main():
         except Exception:
             previous_state = {}
         rolling_history = update_symbol_price_history(
-            previous_state.get("symbol_price_history", {}), results,
+            previous_state.get("symbol_price_history", {}), daily_history_updates,
             now_ms=int(datetime.now(timezone.utc).timestamp() * 1000),
         )
         state_payload = dict(previous_state)
