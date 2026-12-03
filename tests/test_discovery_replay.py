@@ -319,3 +319,41 @@ def test_rr_aware_resistance_room_variant_is_research_only_and_keeps_risk_guards
     assert not research_discovery_variants(dict(
         ritual_like, spread_pct=0.8
     ))["research_gate_rr_aware_room_expanded"]
+
+
+
+def test_rolling_change_pct_uses_only_recent_historical_daily_closes():
+    from discovery_replay import rolling_change_pct
+
+    day = 86_400_000
+    now = 10 * day
+    history = [
+        {"timestamp_ms": 3 * day, "close": 100.0},
+        {"timestamp_ms": 1 * day, "close": 80.0},
+        {"timestamp_ms": 11 * day, "close": 999.0},  # future sample is ignored
+    ]
+    assert rolling_change_pct(150.0, history, now) == 50.0
+    assert rolling_change_pct(150.0, [{"timestamp_ms": day, "close": 100.0}], now) is None
+
+
+def test_update_symbol_price_history_is_exchange_scoped_bounded_and_idempotent():
+    from discovery_replay import update_symbol_price_history
+
+    day = 86_400_000
+    existing = {
+        "gateio:X/USDT": [
+            {"timestamp_ms": day, "close": 1.0},
+            {"timestamp_ms": 2 * day, "close": 1.1},
+        ],
+        "okx:X/USDT": [{"timestamp_ms": 2 * day, "close": 2.0}],
+    }
+    results = [
+        {"symbol": "X/USDT", "exchange_source": "gateio",
+         "last_closed_1d_at_ms": 2 * day, "price_last_closed_1d": 1.2},
+        {"symbol": "Y/USDT", "exchange_source": "okx",
+         "last_closed_1d_at_ms": 3 * day, "price_last_closed_1d": 5.0},
+    ]
+    updated = update_symbol_price_history(existing, results, now_ms=3 * day)
+    assert updated["gateio:X/USDT"][-1]["close"] == 1.2
+    assert updated["okx:X/USDT"][-1]["close"] == 2.0
+    assert updated["okx:Y/USDT"][-1]["close"] == 5.0
