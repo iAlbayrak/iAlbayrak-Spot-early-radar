@@ -1,9 +1,9 @@
 {
-  "updated_at_utc": "2026-12-06T11:55:57.765929+00:00",
-  "last_scan_at_utc": "2026-12-06T11:55:57.315253+00:00",
+  "updated_at_utc": "2026-12-06T14:03:29.567436+00:00",
+  "last_scan_at_utc": "2026-12-06T14:03:28.919084+00:00",
   "symbols": {
     "BTR/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-06T11:55:57.765929+00:00",
       "last_alert_utc": "2026-12-06T11:55:57.765929+00:00"
