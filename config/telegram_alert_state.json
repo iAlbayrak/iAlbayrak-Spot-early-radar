@@ -1,7 +1,13 @@
 {
-  "updated_at_utc": "2026-12-07T02:37:13.964498+00:00",
-  "last_scan_at_utc": "2026-12-07T02:37:12.236808+00:00",
+  "updated_at_utc": "2026-12-07T03:53:14.262068+00:00",
+  "last_scan_at_utc": "2026-12-07T03:53:13.788109+00:00",
   "symbols": {
+    "ZIG/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-07T03:53:14.262068+00:00",
+      "last_alert_utc": "2026-12-07T03:53:14.262068+00:00"
+    },
     "BTR/USDT": {
       "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
