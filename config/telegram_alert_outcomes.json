@@ -21416,6 +21416,139 @@
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
       "outcomes": {}
+    },
+    {
+      "alert_id": "USDP/USDT|2026-12-08T04:26:14.182913+00:00",
+      "symbol": "USDP/USDT",
+      "alerted_at_utc": "2026-12-08T04:26:14.182913+00:00",
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "exchange_source": "gateio",
+      "entry_reference_price": 0.9994,
+      "phase": "EARLY_ENTRY_READY",
+      "breakout_state": "not_ready",
+      "tradability_label": "CAUTION",
+      "take_profit_plan": {
+        "tp1_reference": 1.0290006,
+        "tp1_upside_pct": 2.96,
+        "tp1_r_multiple_gross": 2.34,
+        "tp1_status": "BREAKOUT_CONFIRMATION_REQUIRED",
+        "tp1_source": "RESISTANCE_1H",
+        "tp1_evidence": "TP1 derives from 1h + 4h; targets are placed before resistance. 0 intermediate resistance level(s) are shown separately.",
+        "tp2_reference": 1.0918006,
+        "tp2_upside_pct": 9.25,
+        "tp2_r_multiple_gross": 7.31,
+        "tp2_status": "STRUCTURE_TARGET_2",
+        "tp2_source": "RESISTANCE_1D",
+        "tp3_reference": null,
+        "tp3_upside_pct": null,
+        "tp3_r_multiple_gross": null,
+        "tp3_status": "NO_STRUCTURAL_EXTENSION",
+        "tp3_source": null,
+        "tp100_reference": null,
+        "tp100_status": "NOT_ISSUED_NO_VALIDATED_100_PERCENT_TARGET",
+        "target_20_potential_eligible": false,
+        "overhead_resistance_levels": [
+          {
+            "timeframe": "1h + 4h",
+            "price": 1.03,
+            "target_price": 1.0290006,
+            "distance_pct": 3.06,
+            "target_upside_pct": 2.96,
+            "source": "RESISTANCE_1H"
+          },
+          {
+            "timeframe": "1d",
+            "price": 1.0928,
+            "target_price": 1.0918006,
+            "distance_pct": 9.35,
+            "target_upside_pct": 9.25,
+            "source": "RESISTANCE_1D"
+          }
+        ],
+        "intermediate_resistance_levels": [],
+        "management_guidance": {
+          "tp1": "TP1 is the nearest supported structural resistance target; it may be below or above +20%. No percentage target is fabricated when no valid resistance exists.",
+          "after_tp1": "TP2/TP3 are later structural levels, not fixed percentage extensions; retain them only while breakout/support structure holds.",
+          "invalidation": "If price closes below structural invalidation/support, the original setup is invalidated; do not keep targets unchanged."
+        },
+        "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
+      },
+      "outcomes": {}
+    },
+    {
+      "alert_id": "SENT/USDT|2026-12-08T04:26:14.182913+00:00",
+      "symbol": "SENT/USDT",
+      "alerted_at_utc": "2026-12-08T04:26:14.182913+00:00",
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "exchange_source": "okx",
+      "entry_reference_price": 0.02275,
+      "phase": "CONFIRMED_BREAKOUT",
+      "breakout_state": "confirmed",
+      "tradability_label": "CAUTION",
+      "take_profit_plan": {
+        "tp1_reference": 0.025801071429,
+        "tp1_upside_pct": 13.41,
+        "tp1_r_multiple_gross": 3.41,
+        "tp1_status": "STRUCTURE_TARGET_WITH_INTERMEDIATE_RESISTANCE",
+        "tp1_source": "MEASURED_MOVE_1H_BREAKOUT",
+        "tp1_evidence": "TP1 derives from 1h measured move; targets are placed before resistance. 1 intermediate resistance level(s) are shown separately.",
+        "tp2_reference": 0.026811071429,
+        "tp2_upside_pct": 17.85,
+        "tp2_r_multiple_gross": 4.54,
+        "tp2_status": "STRUCTURE_TARGET_2",
+        "tp2_source": "RESISTANCE_4H",
+        "tp3_reference": null,
+        "tp3_upside_pct": null,
+        "tp3_r_multiple_gross": null,
+        "tp3_status": "NO_STRUCTURAL_EXTENSION",
+        "tp3_source": null,
+        "tp100_reference": null,
+        "tp100_status": "NOT_ISSUED_NO_VALIDATED_100_PERCENT_TARGET",
+        "target_20_potential_eligible": true,
+        "overhead_resistance_levels": [
+          {
+            "timeframe": "1h measured move",
+            "price": 0.02591,
+            "target_price": 0.025801071429,
+            "distance_pct": 13.89,
+            "target_upside_pct": 13.41,
+            "source": "MEASURED_MOVE_1H_BREAKOUT"
+          },
+          {
+            "timeframe": "4h",
+            "price": 0.02692,
+            "target_price": 0.026811071429,
+            "distance_pct": 18.33,
+            "target_upside_pct": 17.85,
+            "source": "RESISTANCE_4H"
+          },
+          {
+            "timeframe": "1d",
+            "price": 0.02781,
+            "target_price": 0.027701071429,
+            "distance_pct": 22.24,
+            "target_upside_pct": 21.76,
+            "source": "RESISTANCE_1D"
+          }
+        ],
+        "intermediate_resistance_levels": [
+          {
+            "timeframe": "1h measured move",
+            "price": 0.02591,
+            "target_price": 0.025801071429,
+            "distance_pct": 13.89,
+            "target_upside_pct": 13.41,
+            "source": "MEASURED_MOVE_1H_BREAKOUT"
+          }
+        ],
+        "management_guidance": {
+          "tp1": "TP1 is the nearest supported structural resistance target; it may be below or above +20%. No percentage target is fabricated when no valid resistance exists.",
+          "after_tp1": "TP2/TP3 are later structural levels, not fixed percentage extensions; retain them only while breakout/support structure holds.",
+          "invalidation": "If price closes below structural invalidation/support, the original setup is invalidated; do not keep targets unchanged."
+        },
+        "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
+      },
+      "outcomes": {}
     }
   ],
   "updated_at_utc": "2026-12-07T09:55:07.306904+00:00"

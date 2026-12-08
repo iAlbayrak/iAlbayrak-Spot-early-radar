@@ -1,21 +1,33 @@
 {
-  "updated_at_utc": "2026-12-07T16:27:39.221347+00:00",
-  "last_scan_at_utc": "2026-12-07T16:27:38.777941+00:00",
+  "updated_at_utc": "2026-12-08T04:26:14.182913+00:00",
+  "last_scan_at_utc": "2026-12-08T04:26:13.708992+00:00",
   "symbols": {
-    "H/USDT": {
+    "USDP/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-08T04:26:14.182913+00:00",
+      "last_alert_utc": "2026-12-08T04:26:14.182913+00:00"
+    },
+    "SENT/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-08T04:26:14.182913+00:00",
+      "last_alert_utc": "2026-12-08T04:26:14.182913+00:00"
+    },
+    "H/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-07T16:27:39.221347+00:00",
       "last_alert_utc": "2026-12-07T16:27:39.221347+00:00"
     },
     "GRASS/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-07T16:27:39.221347+00:00",
       "last_alert_utc": "2026-12-07T16:27:39.221347+00:00"
     },
     "PONS/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-07T16:27:39.221347+00:00",
       "last_alert_utc": "2026-12-07T16:27:39.221347+00:00"
