@@ -1,15 +1,21 @@
 {
-  "updated_at_utc": "2026-12-08T18:25:51.859701+00:00",
-  "last_scan_at_utc": "2026-12-08T18:25:51.368002+00:00",
+  "updated_at_utc": "2026-12-09T02:58:54.898965+00:00",
+  "last_scan_at_utc": "2026-12-09T02:58:53.711528+00:00",
   "symbols": {
-    "AB/USDT": {
+    "NAORIS/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-09T02:58:54.898965+00:00",
+      "last_alert_utc": "2026-12-09T02:58:54.898965+00:00"
+    },
+    "AB/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-08T18:25:51.859701+00:00",
       "last_alert_utc": "2026-12-08T18:25:51.859701+00:00"
     },
     "ABTON/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-08T18:25:51.859701+00:00",
       "last_alert_utc": "2026-12-08T18:25:51.859701+00:00"
