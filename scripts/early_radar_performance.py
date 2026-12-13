@@ -81,7 +81,8 @@ def summarize_alerts(alerts):
         event_returns = [r["first_level_net_return_pct"] for r in rows
                          if r["first_level_net_return_pct"] is not None]
         result["first_level_event_observed_n"] = sum(
-            r["first_level_event"] in {"tp1_first", "stop_first", "ambiguous_same_candle", "no_level_hit"}
+            r["first_level_event"] in {"tp1_first", "stop_first", "ambiguous_same_candle", "no_level_hit",
+                                       "tp1_hit_stop_unknown", "stop_level_missing_no_target_hit"}
             for r in rows
         )
         result["first_level_resolved_n"] = len(event_rows)
@@ -95,6 +96,8 @@ def summarize_alerts(alerts):
         )
         result["ambiguous_same_candle_n"] = sum(r["first_level_event"] == "ambiguous_same_candle" for r in rows)
         result["no_level_hit_n"] = sum(r["first_level_event"] == "no_level_hit" for r in rows)
+        result["tp1_hit_stop_unknown_n"] = sum(r["first_level_event"] == "tp1_hit_stop_unknown" for r in rows)
+        result["stop_level_missing_n"] = sum(r["first_level_event"] == "stop_level_missing_no_target_hit" for r in rows)
         result["mean_first_level_net_return_pct"] = (
             round(sum(event_returns) / len(event_returns), 4) if event_returns else None
         )
