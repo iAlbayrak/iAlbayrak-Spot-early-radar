@@ -96,8 +96,14 @@ def main():
             continue
         outcomes = alert.setdefault("outcomes", {})
         elapsed_hours = (now_ms - stamp_ms) / CANDLE_MS
-        due = [(label, bars) for label, bars in HORIZONS.items()
-               if elapsed_hours >= bars and label not in outcomes]
+        due = [
+            (label, bars) for label, bars in HORIZONS.items()
+            if elapsed_hours >= bars and (
+                label not in outcomes
+                or not isinstance(outcomes.get(label), dict)
+                or "first_level_event" not in outcomes[label]
+            )
+        ]
         if not due:
             continue
         exchange_id = _exchange_id(alert)
