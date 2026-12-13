@@ -200,7 +200,7 @@ def diagnose(ex, source, symbol, args, btc, eth, universe, now_ms):
     # Research-only gate variants are evaluated on the same point-in-time rows.
     # A full horizon requires full hourly coverage; partial recent windows are excluded.
     for variant in ("research_gate_current_reconstructed", "research_gate_daily_relaxed",
-                    "research_gate_wider_momentum"):
+                    "research_gate_wider_momentum", "research_gate_resistance_room_8_12"):
         subset = df[df[variant].fillna(False)]
         for horizon in (24, 72, 168):
             label = f"{horizon}h"
