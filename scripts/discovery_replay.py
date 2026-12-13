@@ -271,7 +271,7 @@ def research_discovery_variants(result: Mapping) -> dict:
         )
     resistance_room_8_12 = bool(
         score_ok and trend_4h in {"bullish", "mixed"} and quality_ok and not_extended
-        and math.isfinite(ret_4h) and ret_4h > -8.0
+        and (not math.isfinite(ret_4h) or ret_4h > -8.0)
         and math.isfinite(room) and 8.0 < room <= 12.0
         and evidence_count >= 2
         and math.isfinite(stop_risk) and 0 < stop_risk <= 10.0
