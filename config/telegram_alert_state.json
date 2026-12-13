@@ -1,9 +1,15 @@
 {
-  "updated_at_utc": "2026-12-13T00:40:21.231904+00:00",
-  "last_scan_at_utc": "2026-12-13T00:40:19.780475+00:00",
+  "updated_at_utc": "2026-12-13T06:00:52.692297+00:00",
+  "last_scan_at_utc": "2026-12-13T06:00:52.227681+00:00",
   "symbols": {
-    "BASED/USDT": {
+    "AERO/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-13T06:00:52.692297+00:00",
+      "last_alert_utc": "2026-12-13T06:00:52.692297+00:00"
+    },
+    "BASED/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-13T00:40:21.231904+00:00",
       "last_alert_utc": "2026-12-13T00:40:21.231904+00:00"
@@ -889,13 +895,6 @@
       "last_alert_utc": "2026-10-14T02:34:08.816430+00:00"
     },
     "FIL/USDT": {
-      "score": 34,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-13T20:49:34.523193+00:00",
-      "last_alert_utc": "2026-10-13T20:36:26.462156+00:00"
-    },
-    "AERO/USDT": {
       "score": 34,
       "active": false,
       "alert_kind": "EARLY_WATCH",
