@@ -50,6 +50,9 @@ def summarize_alerts(alerts):
                 "mfe_pct": float(outcome["mfe_pct"]) if _num(outcome.get("mfe_pct")) else None,
                 "mae_pct": float(outcome["mae_pct"]) if _num(outcome.get("mae_pct")) else None,
                 "tp_hits": outcome.get("structural_tp_hits") or {},
+                "first_level_event": outcome.get("first_level_event"),
+                "first_level_net_return_pct": float(outcome["first_level_net_return_pct"])
+                    if _num(outcome.get("first_level_net_return_pct")) else None,
             }
             by_phase[phase][horizon].append(row)
 
@@ -74,6 +77,27 @@ def summarize_alerts(alerts):
                         for r in rows if target in r["tp_hits"]]
             result[f"{target}_observed_n"] = len(observed)
             result[f"{target}_hit_rate_pct"] = round(100 * sum(observed) / len(observed), 2) if observed else None
+        event_rows = [r for r in rows if r["first_level_event"] in {"tp1_first", "stop_first"}]
+        event_returns = [r["first_level_net_return_pct"] for r in rows
+                         if r["first_level_net_return_pct"] is not None]
+        result["first_level_event_observed_n"] = sum(
+            r["first_level_event"] in {"tp1_first", "stop_first", "ambiguous_same_candle", "no_level_hit"}
+            for r in rows
+        )
+        result["first_level_resolved_n"] = len(event_rows)
+        result["tp1_first_rate_pct_of_resolved"] = (
+            round(100 * sum(r["first_level_event"] == "tp1_first" for r in event_rows) / len(event_rows), 2)
+            if event_rows else None
+        )
+        result["stop_first_rate_pct_of_resolved"] = (
+            round(100 * sum(r["first_level_event"] == "stop_first" for r in event_rows) / len(event_rows), 2)
+            if event_rows else None
+        )
+        result["ambiguous_same_candle_n"] = sum(r["first_level_event"] == "ambiguous_same_candle" for r in rows)
+        result["no_level_hit_n"] = sum(r["first_level_event"] == "no_level_hit" for r in rows)
+        result["mean_first_level_net_return_pct"] = (
+            round(sum(event_returns) / len(event_returns), 4) if event_returns else None
+        )
         return result
 
     for horizon in HORIZONS:
@@ -108,7 +132,9 @@ def main():
             "meaningful_5pct": "end-of-horizon close return >= +5%",
             "meaningful_10pct": "end-of-horizon close return >= +10%",
             "meaningful_20pct": "end-of-horizon close return >= +20%",
-            "tp_hit": "recorded target price touched by candle high within the horizon",
+            "tp_hit": "recorded target price touched by candle high within the horizon; not event-ordered",
+            "first_level_event": "hourly order of first TP1/structural-stop touch; same-candle touches are ambiguous",
+            "first_level_net_return": "TP1 or stop reference return less assumed 0.4% round-trip fees and slippage; only resolved first events are included",
         },
         "alerts_logged": len(alerts),
         "source_matched_alerts": sum(1 for a in alerts if str(a.get("exchange_source") or "").strip().lower() in {"okx", "gateio"} and str(a.get("outcome_source_status") or "").strip().lower() == "measured_on:" + str(a.get("exchange_source") or "").strip().lower()),
