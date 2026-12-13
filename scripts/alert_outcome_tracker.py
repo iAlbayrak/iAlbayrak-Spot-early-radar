@@ -41,6 +41,10 @@ def first_target_or_stop_event(candles, entry_price, stop_price=None, tp1_price=
         cost = float(round_trip_cost_pct)
         if not (entry > 0 and cost >= 0):
             return {"event": "invalid_levels", "bar_index": None, "net_return_pct": None}
+        if stop is not None and not (0 < stop < entry):
+            return {"event": "invalid_levels", "bar_index": None, "net_return_pct": None}
+        if target is not None and target <= entry:
+            return {"event": "invalid_levels", "bar_index": None, "net_return_pct": None}
     except (TypeError, ValueError):
         return {"event": "invalid_levels", "bar_index": None, "net_return_pct": None}
     for index, candle in enumerate(candles or []):
@@ -48,8 +52,10 @@ def first_target_or_stop_event(candles, entry_price, stop_price=None, tp1_price=
             high, low = float(candle[2]), float(candle[3])
         except (TypeError, ValueError, IndexError):
             continue
-        stop_hit = stop is not None and stop > 0 and low <= stop
-        target_hit = target is not None and target > entry and high >= target
+        stop_hit = stop is not None and low <= stop
+        target_hit = target is not None and high >= target
+        if stop is None and target_hit:
+            return {"event": "tp1_hit_stop_unknown", "bar_index": index, "net_return_pct": None}
         if stop_hit and target_hit:
             return {"event": "ambiguous_same_candle", "bar_index": index, "net_return_pct": None}
         if stop_hit:
