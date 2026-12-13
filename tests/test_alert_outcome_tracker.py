@@ -85,3 +85,25 @@ def test_tracker_fetches_once_per_symbol_and_uses_only_full_post_alert_candles(t
         assert alert["outcomes"]["1d"]["exchange_source"] == "mexc"
         assert alert["outcomes"]["1d"]["mfe_pct"] == 10.0
         assert alert["outcomes"]["1d"]["structural_tp_hits"]["tp1"]["hit_by_high_within_horizon"] is True
+
+def test_first_level_event_respects_hourly_order_and_marks_same_candle_ambiguous():
+    assert TRACKER.first_target_or_stop_event(
+        [[0, 100, 109, 99, 105, 1], [1, 105, 111, 104, 110, 1]],
+        100, 95, 110, 0.4
+    ) == {"event": "tp1_first", "bar_index": 1, "net_return_pct": 9.6}
+    assert TRACKER.first_target_or_stop_event(
+        [[0, 100, 105, 94, 96, 1]], 100, 95, 110, 0.4
+    )["event"] == "stop_first"
+    ambiguous = TRACKER.first_target_or_stop_event(
+        [[0, 100, 112, 94, 105, 1]], 100, 95, 110, 0.4
+    )
+    assert ambiguous["event"] == "ambiguous_same_candle"
+    assert ambiguous["net_return_pct"] is None
+
+
+def test_first_level_event_reports_no_hit_without_inventing_win():
+    result = TRACKER.first_target_or_stop_event(
+        [[0, 100, 105, 98, 102, 1]], 100, 95, 110, 0.4
+    )
+    assert result["event"] == "no_level_hit"
+    assert result["net_return_pct"] is None
