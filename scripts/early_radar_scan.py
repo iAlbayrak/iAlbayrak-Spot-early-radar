@@ -1424,7 +1424,7 @@ def main():
         print(f"SCAN_ROTATION_SLOT={scan_rotation_slot}")
         print(f"PRIORITY_MOVERS_SELECTED={sum(row.get('selection_bucket') == 'priority' for row in universe_audit_rows)}")
         print(f"PRIORITY_MOVERS_RESERVED_CAP={min(int(RULES.get('priority_mover_symbols', 60)), len(selected))}")
-        print(f"DISCOVERY_MOVERS_SELECTED={sum(str(row.get('discovery_scan', '')).lower() in {'1','true','yes'} for row in selected)}")
+        print(f"DISCOVERY_MOVERS_SELECTED={sum(row.get('selection_bucket') == 'discovery_mover' for row in universe_audit_rows)}")
         print(f"DISCOVERY_MOVERS_RESERVED_CAP={min(int(RULES.get('discovery_mover_symbols', 20)), len(selected))}")
         print(f"SCAN_CORE_SYMBOLS={min(int(RULES.get('scan_core_symbols',100)),len(selected))}")
         print(f"SCAN_ROTATING_SYMBOLS={max(0,len(selected)-int(RULES.get('scan_core_symbols',100))-int(RULES.get('priority_mover_symbols',60))-int(RULES.get('discovery_mover_symbols',20)))}")
