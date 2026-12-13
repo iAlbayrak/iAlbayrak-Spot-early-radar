@@ -793,6 +793,7 @@ def test_missed_mover_audit_runs_initial_named_examples_after_scanner_changes():
     assert "branches: [main, research/discovery-lane-rebuild-2026-12]" in workflow
     assert "ref: ${{ github.ref }}" in workflow
     assert "VANA/USDT,EVAA/USDT,EVA/USDT" in workflow
+    assert "RITUAL/USDT,BTW/USDT,PROS/USDT,AKE/USDT,SI/USDT" in workflow
     assert "scripts/telegram_notify.py" not in workflow
 
 
