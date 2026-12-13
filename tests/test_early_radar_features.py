@@ -846,3 +846,9 @@ def test_early_reversal_discovery_rejects_extended_price_moves():
         price_extended=True,
     )
     assert result["eligible"] is False
+
+def test_missed_mover_research_replay_keeps_high_execution_risk_movers():
+    source = (ROOT / "scripts" / "missed_mover_diagnostic.py").read_text(encoding="utf-8")
+    assert 'if quality == "needs_data_review":' in source
+    assert 'if quality in {"high_execution_risk", "needs_data_review"}:' not in source
+    assert "This is a research replay, not an executable universe." in source
