@@ -292,3 +292,40 @@ def test_weekly_history_isolated_by_exchange_and_replaces_duplicate_candles():
     result = update_symbol_price_history({}, [sample, dict(sample, close=11, high=13)], 10 * day)
     assert result["okx:X/USDT"] == [{"timestamp_ms": day, "close": 11.0, "high": 13.0, "low": 9.0}]
     assert "gateio:X/USDT" not in result
+
+def test_resistance_room_variant_is_research_only_and_keeps_risk_reward_guards():
+    from discovery_replay import research_discovery_variants
+
+    eligible = {
+        "early_watch_score": 25, "trend_4h": "mixed", "trend_1d": "bearish",
+        "rsi_1h": 55, "return_1h_pct": 1, "return_4h_pct": 2,
+        "quality_class": "caution", "breakout_state": "not_ready",
+        "nearest_overhead_resistance_room_pct": 10,
+        "structural_risk_pct": 5, "spread_pct": 0.3,
+        "price_last_closed_1h": 100,
+        "take_profit_plan": {"tp1_reference": 110},
+        "preparation_evidence_count": 2,
+        "structure_health": {"state": "healthy"},
+    }
+    flags = research_discovery_variants(eligible)
+    assert flags["research_gate_resistance_room_8_12"] is True
+    assert flags["research_gate_current_reconstructed"] is False
+
+    assert not research_discovery_variants(
+        dict(eligible, nearest_overhead_resistance_room_pct=12.1)
+    )["research_gate_resistance_room_8_12"]
+    assert not research_discovery_variants(
+        dict(eligible, structural_risk_pct=10.1)
+    )["research_gate_resistance_room_8_12"]
+    assert not research_discovery_variants(
+        dict(eligible, spread_pct=0.51)
+    )["research_gate_resistance_room_8_12"]
+    assert not research_discovery_variants(
+        dict(eligible, structure_health={"state": "broken"})
+    )["research_gate_resistance_room_8_12"]
+    assert not research_discovery_variants(
+        dict(eligible, preparation_evidence_count=1)
+    )["research_gate_resistance_room_8_12"]
+    assert not research_discovery_variants(
+        dict(eligible, take_profit_plan={"tp1_reference": 107})
+    )["research_gate_resistance_room_8_12"]
