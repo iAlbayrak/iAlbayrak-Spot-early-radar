@@ -145,8 +145,9 @@ def test_discovery_lane_is_separate_and_keeps_the_full_250_symbol_budget():
     )
     assert len(selected) == 250
     assert all(bool(row["priority_scan"]) for row in selected[:60])
-    assert sum(bool(row["discovery_scan"]) for row in selected) == 20
-    assert len([row for row in selected if not row["priority_scan"] and not row["discovery_scan"]]) == 170
+    # Selection order is priority(60), core(100), discovery(20), rotation(70).
+    # Core/rotation may independently contain other rows marked as movers.
+    assert all(bool(row["discovery_scan"]) for row in selected[160:180])
 
 
 def test_non_crypto_share_aliases_from_live_audit_are_excluded():
