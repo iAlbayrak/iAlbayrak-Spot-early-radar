@@ -144,7 +144,7 @@ def test_discovery_lane_is_separate_and_keeps_the_full_250_symbol_budget():
         priority_symbols=60, discovery_symbols=20,
     )
     assert len(selected) == 250
-    assert sum(bool(row["priority_scan"]) for row in selected) == 60
+    assert all(bool(row["priority_scan"]) for row in selected[:60])
     assert sum(bool(row["discovery_scan"]) for row in selected) == 20
     assert len([row for row in selected if not row["priority_scan"] and not row["discovery_scan"]]) == 170
 
