@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import early_radar_scan as S
 from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol
 import telegram_notify as N
+from discovery_replay import research_discovery_variants, forward_outcome
 
 TF_MS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 
@@ -132,6 +133,11 @@ def diagnose(ex, source, symbol, args, btc, eth, universe, now_ms):
             telegram_rejections.append({"symbol": symbol, "reason": "scanner_not_watch_candidate"})
         structure_health = r.get("structure_health") or {}
         relative_strength = r.get("relative_strength_vs_btc_pct_points") or {}
+        research_variants = research_discovery_variants(r)
+        future_outcomes = {
+            f"{horizon}h": forward_outcome(h, t_ms, price, horizon)
+            for horizon in (24, 72, 168)
+        }
         records.append({
             "exchange_source": source,
             "symbol": symbol,
@@ -164,6 +170,9 @@ def diagnose(ex, source, symbol, args, btc, eth, universe, now_ms):
             "momentum_ignition": r.get("momentum_ignition"),
             "telegram_candidate": bool(entry_rows),
             "alert_phase": r.get("alert_phase"),
+            **research_variants,
+            **{f"{label}_{key}": value for label, outcome in future_outcomes.items()
+               for key, value in outcome.items()},
         })
     if not records:
         print("No replay rows (history too short)")
@@ -188,6 +197,26 @@ def diagnose(ex, source, symbol, args, btc, eth, universe, now_ms):
         else:
             row = hits.iloc[0]
             print(f"{label}: {row.hours_from_trough:+.0f}h from trough, move already +{row.pct_from_trough:.1f}%")
+    # Research-only gate variants are evaluated on the same point-in-time rows.
+    # A full horizon requires full hourly coverage; partial recent windows are excluded.
+    for variant in ("research_gate_current_reconstructed", "research_gate_daily_relaxed",
+                    "research_gate_wider_momentum"):
+        subset = df[df[variant].fillna(False)]
+        for horizon in (24, 72, 168):
+            label = f"{horizon}h"
+            covered = subset[subset[f"{label}_observations"].fillna(0) >= horizon]
+            if covered.empty:
+                print(f"RESEARCH_VARIANT={variant} HORIZON={horizon}h DECISIONS={len(subset)} COVERED=0")
+                continue
+            print(
+                f"RESEARCH_VARIANT={variant} HORIZON={horizon}h DECISIONS={len(subset)} "
+                f"COVERED={len(covered)} POSITIVE_CLOSE={100*(covered[f'{label}_close_return_pct']>0).mean():.1f}% "
+                f"MEAN_CLOSE={covered[f'{label}_close_return_pct'].mean():.2f}% "
+                f"MEAN_MFE={covered[f'{label}_mfe_pct'].mean():.2f}% "
+                f"MEAN_MAE={covered[f'{label}_mae_pct'].mean():.2f}% "
+                f"MFE_GE_10={100*(covered[f'{label}_mfe_pct']>=10).mean():.1f}%"
+            )
+    print("RESEARCH_VARIANT_NOTE=overlapping replay observations are not independent trades; discovery variants are not entry signals")
     flags = Counter(flag.strip() for item in df.risk_flags.fillna("") for flag in str(item).split(";") if flag.strip())
     if flags:
         print("Frequent flags:", ", ".join(f"{k}={v}" for k, v in flags.most_common(8)))
