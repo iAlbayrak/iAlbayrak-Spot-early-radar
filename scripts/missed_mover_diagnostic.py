@@ -299,7 +299,10 @@ def main(ex=None, argv=None):
                     if change < min_change and rebound < min_rebound:
                         continue
                     quality = universe.get((source, symbol), (0, "unknown", qv))[1]
-                    if quality in {"high_execution_risk", "needs_data_review"}:
+                    # This is a research replay, not an executable universe.
+                    # Include high-spread/thin movers so we can measure discovery recall;
+                    # the scanner/Telegram gates still reject them for live entries.
+                    if quality == "needs_data_review":
                         continue
                     score = max(change, rebound * 0.75)
                     auto_rows.append((score, qv, source, symbol))
