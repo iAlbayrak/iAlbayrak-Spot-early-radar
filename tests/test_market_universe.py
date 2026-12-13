@@ -127,3 +127,28 @@ def test_explicit_leveraged_product_metadata_still_excludes_token():
     assert is_leveraged_product("ABC/USDT", {"info": {"isLeveraged": True}})
     assert is_leveraged_product("ABC/USDT", {"info": {"productType": "leveraged token"}})
     assert is_leveraged_product("ABC/USDT", {"info": {"description": "3x Long token"}})
+
+def test_discovery_lane_is_separate_and_keeps_the_full_250_symbol_budget():
+    rows = []
+    for i in range(500):
+        rows.append({
+            "symbol": f"C{i}/USDT", "exchange_source": "okx",
+            "quote_volume_24h_usdt": 1_000_000 - i,
+            "priority_scan": i < 80,
+            "priority_score": 100 - i if i < 80 else 0,
+            "discovery_scan": 80 <= i < 140,
+            "discovery_score": 200 - i if 80 <= i < 140 else 0,
+        })
+    selected = select_rotating_scan_universe(
+        rows, max_symbols=250, core_symbols=100, slot=0,
+        priority_symbols=60, discovery_symbols=20,
+    )
+    assert len(selected) == 250
+    assert sum(bool(row["priority_scan"]) for row in selected) == 60
+    assert sum(bool(row["discovery_scan"]) for row in selected) == 20
+    assert len([row for row in selected if not row["priority_scan"] and not row["discovery_scan"]]) == 170
+
+
+def test_non_crypto_share_aliases_from_live_audit_are_excluded():
+    for symbol in ("SAMSUNGG/USDT", "SLVON/USDT"):
+        assert is_non_crypto_wrapped_symbol(symbol)
