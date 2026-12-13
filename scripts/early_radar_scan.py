@@ -1422,7 +1422,7 @@ def main():
         print(f"CRYPTO_ELIGIBLE_UNIVERSE={len(eligible_rows)}")
         print(f"SCAN_SOURCE_COUNTS={json.dumps(source_counts,sort_keys=True)}")
         print(f"SCAN_ROTATION_SLOT={scan_rotation_slot}")
-        print(f"PRIORITY_MOVERS_SELECTED={sum(str(row.get('priority_scan', '')).lower() in {'1','true','yes'} for row in selected)}")
+        print(f"PRIORITY_MOVERS_SELECTED={sum(row.get('selection_bucket') == 'priority' for row in universe_audit_rows)}")
         print(f"PRIORITY_MOVERS_RESERVED_CAP={min(int(RULES.get('priority_mover_symbols', 60)), len(selected))}")
         print(f"DISCOVERY_MOVERS_SELECTED={sum(str(row.get('discovery_scan', '')).lower() in {'1','true','yes'} for row in selected)}")
         print(f"DISCOVERY_MOVERS_RESERVED_CAP={min(int(RULES.get('discovery_mover_symbols', 20)), len(selected))}")
