@@ -1425,12 +1425,21 @@ def main():
         print(f"CRYPTO_ELIGIBLE_UNIVERSE={len(eligible_rows)}")
         print(f"SCAN_SOURCE_COUNTS={json.dumps(source_counts,sort_keys=True)}")
         print(f"SCAN_ROTATION_SLOT={scan_rotation_slot}")
-        print(f"PRIORITY_MOVERS_SELECTED={sum(row.get('selection_bucket') == 'priority' for row in universe_audit_rows)}")
+        priority_selected_count = sum(row.get("selection_bucket") == "priority" for row in universe_audit_rows)
+        discovery_selected_count = sum(row.get("selection_bucket") == "discovery_mover" for row in universe_audit_rows)
+        core_selected_count = min(
+            int(RULES.get("scan_core_symbols", 100)),
+            max(0, len(selected) - priority_selected_count - discovery_selected_count),
+        )
+        rotating_selected_count = max(
+            0, len(selected) - priority_selected_count - discovery_selected_count - core_selected_count
+        )
+        print(f"PRIORITY_MOVERS_SELECTED={priority_selected_count}")
         print(f"PRIORITY_MOVERS_RESERVED_CAP={min(int(RULES.get('priority_mover_symbols', 60)), len(selected))}")
-        print(f"DISCOVERY_MOVERS_SELECTED={sum(row.get('selection_bucket') == 'discovery_mover' for row in universe_audit_rows)}")
+        print(f"DISCOVERY_MOVERS_SELECTED={discovery_selected_count}")
         print(f"DISCOVERY_MOVERS_RESERVED_CAP={min(int(RULES.get('discovery_mover_symbols', 20)), len(selected))}")
-        print(f"SCAN_CORE_SYMBOLS={min(int(RULES.get('scan_core_symbols',100)),len(selected))}")
-        print(f"SCAN_ROTATING_SYMBOLS={max(0,len(selected)-int(RULES.get('scan_core_symbols',100))-int(RULES.get('priority_mover_symbols',60))-int(RULES.get('discovery_mover_symbols',20)))}")
+        print(f"SCAN_CORE_SYMBOLS={core_selected_count}")
+        print(f"SCAN_ROTATING_SYMBOLS={rotating_selected_count}")
 
         for i,row in enumerate(selected,1):
             sym=row["symbol"]; source=row.get("exchange_source") or active_exchange_id
