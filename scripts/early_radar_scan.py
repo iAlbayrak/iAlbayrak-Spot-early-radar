@@ -430,9 +430,11 @@ def early_reversal_discovery_assessment(*, compression, swing_structure, obv_wat
         ok(rsi) and 40.0 <= float(rsi) <= 68.0
         and (not ok(return_4h) or float(return_4h) > -8.0)
     )
-    acceptable_quality = quality_class not in {
-        "high_execution_risk", "needs_data_review", "unknown"
-    }
+    # This is an observation-only discovery lane, not an execution gate.
+    # Keep data-integrity failures out, but retain high-execution-risk movers
+    # when three independent reversal families agree. Their risk label is
+    # carried into the report; Telegram eligibility remains separately gated.
+    acceptable_quality = quality_class not in {"needs_data_review", "unknown"}
     eligible = bool(
         evidence_count >= 3 and valid_momentum and acceptable_quality
         and not price_extended
@@ -1152,9 +1154,17 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     early_watch["early_reversal_evidence_count"] = reversal_discovery["evidence_count"]
     early_watch["early_reversal_evidence_families"] = reversal_discovery["evidence_families"]
     early_watch["early_discovery_note"] = (
-        reversal_discovery["note"] if reversal_discovery["eligible"] else
+        (
+            reversal_discovery["note"]
+            + (" HIGH_EXECUTION_RISK: observation only; never an entry/Telegram signal."
+               if qclass == "high_execution_risk" else "")
+        ) if reversal_discovery["eligible"] else
         "RESEARCH_ONLY: developing pre-move evidence; not an entry or Telegram signal."
         if continuation_discovery else None
+    )
+    early_watch["early_discovery_quality_class"] = qclass if early_watch["early_discovery_watch"] else None
+    early_watch["early_discovery_execution_warning"] = bool(
+        early_watch["early_discovery_watch"] and qclass == "high_execution_risk"
     )
     extended_move = ("extended_move" in flags or is_price_extended(ret1, ret4, breakout_state))
     if momentum_ignition:
