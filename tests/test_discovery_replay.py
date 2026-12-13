@@ -264,3 +264,31 @@ def test_snapshot_archive_replay_inputs_keep_exchanges_separate():
     assert {item["exchange_source"] for item in decisions} == {"binance", "okx"}
     prices = {item["exchange_source"]: item["decision_price"] for item in decisions}
     assert prices == {"binance": 100.0, "okx": 200.0}
+
+def test_weekly_history_requires_coverage_and_uses_sequential_low_to_later_high():
+    from discovery_replay import rolling_peak_from_trough_pct, rolling_change_pct, update_symbol_price_history
+
+    day = 86_400_000
+    now = 10 * day
+    samples = [
+        {"symbol": "X/USDT", "exchange_source": "okx", "timestamp_ms": (now - i * day),
+         "close": 100 + i, "high": 110 + i, "low": 90 + i}
+        for i in range(7, -1, -1)
+    ]
+    history = update_symbol_price_history({}, samples, now)
+    rows = history["okx:X/USDT"]
+    assert len(rows) == 8
+    assert rolling_peak_from_trough_pct(rows, now) is not None
+    assert rolling_change_pct(120, rows, now) is not None
+    assert rolling_peak_from_trough_pct(rows[-4:], now) is None
+
+
+def test_weekly_history_isolated_by_exchange_and_replaces_duplicate_candles():
+    from discovery_replay import update_symbol_price_history
+
+    day = 86_400_000
+    sample = {"symbol": "X/USDT", "exchange_source": "okx", "timestamp_ms": day,
+              "close": 10, "high": 12, "low": 9}
+    result = update_symbol_price_history({}, [sample, dict(sample, close=11, high=13)], 10 * day)
+    assert result["okx:X/USDT"] == [{"timestamp_ms": day, "close": 11.0, "high": 13.0, "low": 9.0}]
+    assert "gateio:X/USDT" not in result
