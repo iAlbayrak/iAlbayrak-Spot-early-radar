@@ -853,3 +853,30 @@ def test_missed_mover_research_replay_keeps_high_execution_risk_movers():
     assert 'if quality == "needs_data_review":' in source
     assert 'if quality in {"high_execution_risk", "needs_data_review"}:' not in source
     assert "This is a research replay, not an executable universe." in source
+
+
+def test_high_execution_risk_reversal_is_retained_only_in_research_discovery():
+    common = dict(
+        compression=True,
+        swing_structure=True,
+        obv_watch=True,
+        volume_ratio=1.8,
+        relative_4h=1.2,
+        rsi=54.0,
+        return_4h=1.5,
+        price_extended=False,
+    )
+    high_risk = MODULE.early_reversal_discovery_assessment(
+        **common, quality_class="high_execution_risk"
+    )
+    assert high_risk["eligible"] is True
+    assert high_risk["evidence_count"] == 4
+    assert "RESEARCH_ONLY_REVERSAL" in high_risk["note"]
+
+    # Unknown/data-review universes remain excluded even from this lane.
+    assert MODULE.early_reversal_discovery_assessment(
+        **common, quality_class="needs_data_review"
+    )["eligible"] is False
+    assert MODULE.early_reversal_discovery_assessment(
+        **common, quality_class="unknown"
+    )["eligible"] is False
