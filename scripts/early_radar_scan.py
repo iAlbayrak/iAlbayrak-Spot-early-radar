@@ -1409,7 +1409,13 @@ def main():
                 "scan_reason": ("selected_priority_or_discovery_or_core_or_rotation" if selected_now else
                                 "discovery_or_priority_capacity_or_rotation_limit"),
             })
-        mover_audit_rows.sort(key=lambda row: (row["change_24h_pct"], row["rebound_from_24h_low_pct"], float(row.get("quote_volume_24h_usdt") or 0)), reverse=True)
+        mover_audit_rows.sort(key=lambda row: (
+            max(float(row.get("change_24h_pct") or 0),
+                float(row.get("change_7d_pct") or 0),
+                float(row.get("peak_from_trough_7d_pct") or 0)),
+            float(row.get("rebound_from_24h_low_pct") or 0),
+            float(row.get("quote_volume_24h_usdt") or 0),
+        ), reverse=True)
         mover_audit_rows = mover_audit_rows[:200]
         source_counts={}
         for row in selected: source_counts[row.get("exchange_source") or active_exchange_id]=source_counts.get(row.get("exchange_source") or active_exchange_id,0)+1
