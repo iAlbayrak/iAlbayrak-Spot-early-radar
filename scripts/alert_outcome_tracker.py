@@ -47,11 +47,16 @@ def first_target_or_stop_event(candles, entry_price, stop_price=None, tp1_price=
             return {"event": "invalid_levels", "bar_index": None, "net_return_pct": None}
     except (TypeError, ValueError):
         return {"event": "invalid_levels", "bar_index": None, "net_return_pct": None}
-    for index, candle in enumerate(candles or []):
+    valid_candles = []
+    for candle in candles or []:
         try:
-            high, low = float(candle[2]), float(candle[3])
+            timestamp, high, low = int(candle[0]), float(candle[2]), float(candle[3])
+            if high >= low > 0:
+                valid_candles.append((timestamp, high, low))
         except (TypeError, ValueError, IndexError):
             continue
+    valid_candles.sort(key=lambda item: item[0])
+    for index, (_, high, low) in enumerate(valid_candles):
         stop_hit = stop is not None and low <= stop
         target_hit = target is not None and high >= target
         if stop is None and target_hit:
