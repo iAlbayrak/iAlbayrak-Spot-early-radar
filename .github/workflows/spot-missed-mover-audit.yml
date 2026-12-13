@@ -2,7 +2,7 @@ name: Spot Early Radar Missed Mover Audit
 
 on:
   push:
-    branches: [main]
+    branches: [main, research/discovery-lane-rebuild-2026-12]
     paths:
       - "scripts/early_radar_scan.py"
       - "scripts/missed_mover_diagnostic.py"
@@ -37,7 +37,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
