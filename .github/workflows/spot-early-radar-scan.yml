@@ -34,7 +34,9 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Refresh liquidity universe and sample history
+      - name: Refresh crypto-only liquidity universe
+        env:
+          SPOT_QUALITY_SKIP_HISTORY: "1"
         run: python scripts/quality_screen.py
       - name: Run offline feature and backtest tests
         run: |
