@@ -25,7 +25,7 @@ def test_tracker_skips_alerts_before_first_horizon_and_when_all_horizons_are_don
         {
             "symbol": "ETH/USDT", "entry_reference_price": 100,
             "alerted_at_utc": (now - timedelta(days=40)).isoformat(),
-            "outcomes": {key: {} for key in TRACKER.HORIZONS},
+            "outcomes": {key: {"first_level_event": "no_level_hit"} for key in TRACKER.HORIZONS},
         },
     ]}), encoding="utf-8")
     monkeypatch.setattr(TRACKER, "PATH", path)
@@ -126,3 +126,35 @@ def test_first_level_event_sorts_hourly_candles_by_timestamp():
     )
     assert result["event"] == "stop_first"
     assert result["bar_index"] == 0
+
+def test_tracker_backfills_event_order_for_already_measured_horizons(tmp_path, monkeypatch):
+    path = tmp_path / "outcomes.json"
+    stamp = datetime.now(timezone.utc) - timedelta(hours=25)
+    first_full = ((int(stamp.timestamp() * 1000) + TRACKER.CANDLE_MS - 1)
+                  // TRACKER.CANDLE_MS) * TRACKER.CANDLE_MS
+    candles = [
+        [first_full + i * TRACKER.CANDLE_MS, 100, 110 if i == 0 else 105,
+         99 if i == 0 else 98, 105, 1000]
+        for i in range(24)
+    ]
+    path.write_text(json.dumps({"alerts": [{
+        "symbol": "BTC/USDT", "exchange_source": "mexc", "entry_reference_price": 100,
+        "structural_invalidation_reference": 95,
+        "alerted_at_utc": stamp.isoformat(),
+        "take_profit_plan": {"tp1_reference": 108},
+        "outcomes": {"1d": {"end_close_return_pct": 5.0}},
+    }]}), encoding="utf-8")
+    monkeypatch.setattr(TRACKER, "PATH", path)
+
+    class FakeExchange:
+        def fetch_ohlcv(self, symbol, timeframe, since, limit):
+            return candles
+        def close(self):
+            pass
+
+    monkeypatch.setattr(TRACKER.ccxt, "mexc", lambda _config: FakeExchange())
+    assert TRACKER.main() == 0
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    outcome = saved["alerts"][0]["outcomes"]["1d"]
+    assert outcome["first_level_event"] == "tp1_first"
+    assert outcome["first_level_net_return_pct"] == 7.6
