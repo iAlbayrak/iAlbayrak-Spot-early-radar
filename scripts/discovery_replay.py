@@ -251,10 +251,39 @@ def research_discovery_variants(result: Mapping) -> dict:
         and math.isfinite(rsi) and 35.0 <= rsi <= 72.0
         and (not math.isfinite(ret_4h) or ret_4h > -12.0)
     )
+    room = result.get("nearest_overhead_resistance_room_pct")
+    stop_risk = result.get("structural_risk_pct")
+    spread = result.get("spread_pct")
+    entry_price = result.get("price_last_closed_1h")
+    tp1 = (result.get("take_profit_plan") or {}).get("tp1_reference")
+    evidence_count = result.get("preparation_evidence_count")
+    structure = result.get("structure_health") or {}
+    structure_state = structure.get("state") if isinstance(structure, Mapping) else None
+    try:
+        room, stop_risk, spread = float(room), float(stop_risk), float(spread)
+        entry_price, tp1 = float(entry_price), float(tp1)
+        evidence_count = int(evidence_count)
+        room_rr = ((tp1 / entry_price - 1.0) * 100.0 / stop_risk
+                   if entry_price > 0 and tp1 > entry_price and stop_risk > 0 else float("nan"))
+    except (TypeError, ValueError, ZeroDivisionError):
+        room, stop_risk, spread, room_rr, evidence_count = (
+            float("nan"), float("nan"), float("nan"), float("nan"), 0
+        )
+    resistance_room_8_12 = bool(
+        score_ok and trend_4h in {"bullish", "mixed"} and quality_ok and not_extended
+        and math.isfinite(ret_4h) and ret_4h > -8.0
+        and math.isfinite(room) and 8.0 < room <= 12.0
+        and evidence_count >= 2
+        and math.isfinite(stop_risk) and 0 < stop_risk <= 10.0
+        and math.isfinite(spread) and spread <= 0.5
+        and structure_state in {"healthy", "caution"}
+        and math.isfinite(room_rr) and room_rr >= 1.5
+    )
     return {
         "research_gate_current_reconstructed": current_gate,
         "research_gate_daily_relaxed": daily_relaxed,
         "research_gate_wider_momentum": wider_momentum,
+        "research_gate_resistance_room_8_12": resistance_room_8_12,
         "research_gate_daily_only_blocked": bool(daily_relaxed and not current_gate),
         "research_gate_wider_only_added": bool(wider_momentum and not daily_relaxed),
     }
@@ -270,6 +299,7 @@ def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct
         "research_gate_current_reconstructed",
         "research_gate_daily_relaxed",
         "research_gate_wider_momentum",
+        "research_gate_resistance_room_8_12",
     )
     summary = []
     for variant in variants:
