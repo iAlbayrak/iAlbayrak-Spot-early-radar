@@ -1377,7 +1377,7 @@ def main():
         scan_rotation_slot = int(rotation_state.get("scan_rotation_counter", 0))
         selected=select_rotating_scan_universe(
             eligible_rows,max_symbols=int(RULES["max_symbols"]),
-            core_symbols=int(RULES.get("scan_core_symbols",150)),slot=scan_rotation_slot,
+            core_symbols=int(RULES.get("scan_core_symbols",100)),slot=scan_rotation_slot,
             priority_symbols=int(RULES.get("priority_mover_symbols", 60)),
             discovery_symbols=int(RULES.get("discovery_mover_symbols", 20)),
         )
@@ -1393,16 +1393,21 @@ def main():
             symbol = market_row.get("symbol")
             change = float(market_row.get("change_24h_pct") or 0)
             rebound = float(market_row.get("rebound_from_24h_low_pct") or 0)
-            if change < 10.0 and rebound < 8.0:
+            change_7d = market_row.get("change_7d_pct")
+            peak_7d = market_row.get("peak_from_trough_7d_pct")
+            if change < 10.0 and rebound < 8.0 and (change_7d is None or float(change_7d) < 20.0) and (peak_7d is None or float(peak_7d) < 30.0):
                 continue
             selected_now = (source, symbol) in selected_keys
             mover_audit_rows.append({
                 "symbol": symbol, "exchange_source": source,
-                "change_24h_pct": change, "rebound_from_24h_low_pct": rebound,
+                "change_24h_pct": change, "change_7d_pct": change_7d,
+                "peak_from_trough_7d_pct": peak_7d, "rebound_from_24h_low_pct": rebound,
                 "quote_volume_24h_usdt": market_row.get("quote_volume_24h_usdt"),
                 "priority_scan": market_row.get("priority_scan"), "priority_score": market_row.get("priority_score"),
+                "discovery_scan": market_row.get("discovery_scan"), "discovery_score": market_row.get("discovery_score"),
                 "scan_status": "SELECTED_FOR_OHLCV" if selected_now else "NOT_SCANNED_WITHIN_250_SYMBOL_BUDGET",
-                "scan_reason": "selected_priority_or_core_or_rotation" if selected_now else "priority_capacity_or_rotation_limit",
+                "scan_reason": ("selected_priority_or_discovery_or_core_or_rotation" if selected_now else
+                                "discovery_or_priority_capacity_or_rotation_limit"),
             })
         mover_audit_rows.sort(key=lambda row: (row["change_24h_pct"], row["rebound_from_24h_low_pct"], float(row.get("quote_volume_24h_usdt") or 0)), reverse=True)
         mover_audit_rows = mover_audit_rows[:200]
