@@ -54,7 +54,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             # Include the explicitly reported movers and the strongest current liquid movers.
-            python scripts/missed_mover_diagnostic.py --symbols "VANA/USDT,EVAA/USDT,EVA/USDT,EUL/USDT,FIGHT/USDT" --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
+            python scripts/missed_mover_diagnostic.py --symbols "VANA/USDT,EVAA/USDT,EVA/USDT,EUL/USDT,FIGHT/USDT,RITUAL/USDT,BTW/USDT,PROS/USDT,AKE/USDT,SI/USDT" --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
           elif [ -n "$REPLAY_SYMBOLS" ]; then
             python scripts/missed_mover_diagnostic.py --symbols "$REPLAY_SYMBOLS" --auto-top-gainers 20 --lookback-days 30 --pre-hours 120 --step-hours 3
           else
