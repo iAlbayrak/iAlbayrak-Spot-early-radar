@@ -64,6 +64,8 @@ def first_target_or_stop_event(candles, entry_price, stop_price=None, tp1_price=
         if target_hit:
             return {"event": "tp1_first", "bar_index": index,
                     "net_return_pct": round((target / entry - 1.0) * 100.0 - cost, 4)}
+    if stop is None:
+        return {"event": "stop_level_missing_no_target_hit", "bar_index": None, "net_return_pct": None}
     return {"event": "no_level_hit", "bar_index": None, "net_return_pct": None}
 
 
