@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: spot-early-radar-technical-scan
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   scan:
