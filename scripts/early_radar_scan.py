@@ -10,7 +10,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from early_radar_shared import early_setup_points as shared_early_setup_points, obv_flow_metrics
 from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol, select_rotating_scan_universe
-from discovery_replay import build_ohlcv_snapshot_rows, build_scan_universe_audit
+from discovery_replay import (build_ohlcv_snapshot_rows, build_scan_universe_audit,
+                               rolling_change_pct, rolling_peak_from_trough_pct, update_symbol_price_history)
 
 
 def is_equity_linked_symbol(symbol):
@@ -1272,6 +1273,7 @@ def main():
     exchanges={}; markets_by_source={}; tickers_by_source={}
     errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]; selected=[]; mover_audit_rows=[]; universe_audit_rows=[]
     snapshot_rows=[]
+    price_history_samples=[]
     try:
         snapshot_slot_utc=int(os.environ.get("SCHEDULE_SLOT_UTC", "").strip())
     except ValueError:
@@ -1329,6 +1331,12 @@ def main():
                     regimes[sym][tf]={"state":"unknown","error":str(e)}
                     errors.append({"symbol":sym,"timeframe":tf,"error":str(e)})
 
+        rotation_state_path = ROOT / "config" / "radar_schedule_state.json"
+        try:
+            rotation_state = json.loads(rotation_state_path.read_text(encoding="utf-8"))
+        except Exception:
+            rotation_state = {}
+        archived_history = rotation_state.get("symbol_price_history", {})
         eligible_rows=[]
         for row in rows:
             source=row.get("exchange_source") or active_exchange_id
@@ -1339,22 +1347,44 @@ def main():
                 continue
             if is_non_crypto_wrapped_symbol(symbol, markets_by_source[source].get(symbol)) or is_leveraged_product(symbol, markets_by_source[source].get(symbol)):
                 continue
+            ticker = tickers_by_source[source].get(symbol, {})
+            history_key = f"{source}:{symbol}"
+            symbol_history = archived_history.get(history_key, []) if isinstance(archived_history, dict) else []
+            now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+            last_price = ticker.get("last")
+            change_7d = rolling_change_pct(last_price, symbol_history, now_ms)
+            peak_7d = rolling_peak_from_trough_pct(symbol_history, now_ms)
+            quote_volume = float(row.get("quote_volume_24h_usdt") or 0)
+            change_24h = float(row.get("change_24h_pct") or 0)
+            rebound_24h = float(row.get("rebound_from_24h_low_pct") or 0)
+            discovery_min_volume = float(RULES.get("discovery_mover_min_quote_volume_usdt", 100000))
+            discovery_scan = bool(quote_volume >= discovery_min_volume and (
+                change_24h >= float(RULES.get("discovery_mover_min_change_24h_pct", 6))
+                or rebound_24h >= float(RULES.get("discovery_mover_min_rebound_pct", 4))
+                or (change_7d is not None and change_7d >= float(RULES.get("discovery_mover_min_change_7d_pct", 20)))
+                or (peak_7d is not None and peak_7d >= float(RULES.get("discovery_mover_min_peak_from_trough_7d_pct", 30)))
+            ))
+            row["change_7d_pct"] = change_7d
+            row["peak_from_trough_7d_pct"] = peak_7d
+            row["discovery_scan"] = discovery_scan
+            row["discovery_score"] = round(max(
+                change_24h, rebound_24h * 0.75,
+                (change_7d or 0) * float(RULES.get("discovery_mover_7d_score_weight", 0.5)),
+                (peak_7d or 0) * 0.5,
+            ), 3) if discovery_scan else None
             eligible_rows.append(row)
 
-        rotation_state_path = ROOT / "config" / "radar_schedule_state.json"
-        try:
-            rotation_state = json.loads(rotation_state_path.read_text(encoding="utf-8"))
-        except Exception:
-            rotation_state = {}
         scan_rotation_slot = int(rotation_state.get("scan_rotation_counter", 0))
         selected=select_rotating_scan_universe(
             eligible_rows,max_symbols=int(RULES["max_symbols"]),
             core_symbols=int(RULES.get("scan_core_symbols",150)),slot=scan_rotation_slot,
-            priority_symbols=int(RULES.get("priority_mover_symbols", 30)),
+            priority_symbols=int(RULES.get("priority_mover_symbols", 60)),
+            discovery_symbols=int(RULES.get("discovery_mover_symbols", 20)),
         )
         universe_audit_rows = build_scan_universe_audit(
             eligible_rows, selected, scan_rotation_slot,
-            priority_limit=int(RULES.get("priority_mover_symbols", 30)),
+            priority_limit=int(RULES.get("priority_mover_symbols", 60)),
+            discovery_limit=int(RULES.get("discovery_mover_symbols", 20)),
         )
         selected_keys = {(row.get("exchange_source") or active_exchange_id, row.get("symbol")) for row in selected}
         # Audit notable movers from already-fetched ticker metadata; no extra OHLCV calls.
@@ -1382,15 +1412,22 @@ def main():
         print(f"SCAN_SOURCE_COUNTS={json.dumps(source_counts,sort_keys=True)}")
         print(f"SCAN_ROTATION_SLOT={scan_rotation_slot}")
         print(f"PRIORITY_MOVERS_SELECTED={sum(str(row.get('priority_scan', '')).lower() in {'1','true','yes'} for row in selected)}")
-        print(f"PRIORITY_MOVERS_RESERVED_CAP={min(int(RULES.get('priority_mover_symbols', 30)), len(selected))}")
-        print(f"SCAN_CORE_SYMBOLS={min(int(RULES.get('scan_core_symbols',150)),len(selected))}")
-        print(f"SCAN_ROTATING_SYMBOLS={max(0,len(selected)-int(RULES.get('scan_core_symbols',150)))}")
+        print(f"PRIORITY_MOVERS_RESERVED_CAP={min(int(RULES.get('priority_mover_symbols', 60)), len(selected))}")
+        print(f"DISCOVERY_MOVERS_SELECTED={sum(str(row.get('discovery_scan', '')).lower() in {'1','true','yes'} for row in selected)}")
+        print(f"DISCOVERY_MOVERS_RESERVED_CAP={min(int(RULES.get('discovery_mover_symbols', 20)), len(selected))}")
+        print(f"SCAN_CORE_SYMBOLS={min(int(RULES.get('scan_core_symbols',100)),len(selected))}")
+        print(f"SCAN_ROTATING_SYMBOLS={max(0,len(selected)-int(RULES.get('scan_core_symbols',100))-int(RULES.get('priority_mover_symbols',60))-int(RULES.get('discovery_mover_symbols',20)))}")
 
         for i,row in enumerate(selected,1):
             sym=row["symbol"]; source=row.get("exchange_source") or active_exchange_id
             ex=exchanges[source]
             try:
                 fs={tf:candles(ex,sym,tf,RULES["ohlcv_limit"]) for tf in TFS}
+                for candle in fs["1d"].itertuples(index=False):
+                    price_history_samples.append({
+                        "symbol": sym, "exchange_source": source, "timestamp_ms": int(candle.ts),
+                        "close": float(candle.close), "high": float(candle.high), "low": float(candle.low),
+                    })
                 if snapshot_due:
                     snapshot_rows.extend(build_ohlcv_snapshot_rows(sym, source, fs, snapshot_slot_utc))
                 minimums=RULES["minimum_closed_candles"]
@@ -1471,7 +1508,7 @@ def main():
         ]
         writer=csv.DictWriter(handle,fieldnames=audit_fields,extrasaction="ignore")
         writer.writeheader(); writer.writerows(universe_audit_rows)
-    mover_fields = ["symbol","exchange_source","change_24h_pct","rebound_from_24h_low_pct","quote_volume_24h_usdt","priority_scan","priority_score","scan_status","scan_reason","alert_phase","breakout_state","trend_4h","trend_1d","spread_pct","structural_risk_pct","resistance_room_pct","risk_flags"]
+    mover_fields = ["symbol","exchange_source","change_24h_pct","change_7d_pct","peak_from_trough_7d_pct","rebound_from_24h_low_pct","quote_volume_24h_usdt","priority_scan","priority_score","discovery_scan","discovery_score","scan_status","scan_reason","alert_phase","breakout_state","trend_4h","trend_1d","spread_pct","structural_risk_pct","resistance_room_pct","risk_flags"]
     with (REPORTS/"early_radar_mover_audit.csv").open("w",newline="",encoding="utf-8") as handle:
         writer=csv.DictWriter(handle,fieldnames=mover_fields,extrasaction="ignore"); writer.writeheader(); writer.writerows(mover_audit_rows)
     print(f"MOVER_AUDIT_ROWS={len(mover_audit_rows)}")
@@ -1538,6 +1575,10 @@ def main():
                 "symbols_completed_or_history_skipped": completed_count,
                 "completion_ratio": round(completion_ratio, 4),
                 "exchange": active_exchange_id, "active_exchange_sources": list(exchanges.keys()),
+                "symbol_price_history": update_symbol_price_history(
+                    archived_history, price_history_samples,
+                    int(datetime.now(timezone.utc).timestamp() * 1000),
+                ),
             }, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
