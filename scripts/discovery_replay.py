@@ -7,8 +7,100 @@ import pandas as pd
 
 TF_MS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 
+def rolling_change_pct(current_price, history, now_ms: int, lookback_days: float = 7.0,
+                       min_lookback_days: float = 5.0, max_lookback_days: float = 8.0):
+    """Point-in-time return versus a closed daily close 5-8 days old."""
+    try:
+        current = float(current_price)
+        if not math.isfinite(current) or current <= 0:
+            return None
+        now_ms = int(now_ms)
+    except (TypeError, ValueError):
+        return None
+    target = now_ms - int(float(lookback_days) * TF_MS["1d"])
+    oldest = now_ms - int(float(max_lookback_days) * TF_MS["1d"])
+    newest = now_ms - int(float(min_lookback_days) * TF_MS["1d"])
+    candidates = []
+    for item in history or []:
+        try:
+            ts, close = int(item["timestamp_ms"]), float(item["close"])
+            if oldest <= ts <= newest and math.isfinite(close) and close > 0:
+                candidates.append((abs(ts - target), ts, close))
+        except (KeyError, TypeError, ValueError):
+            continue
+    if not candidates:
+        return None
+    reference = min(candidates, key=lambda row: (row[0], row[1]))[2]
+    return round((current / reference - 1.0) * 100.0, 4)
 
-def build_scan_universe_audit(rows, selected, slot: int, priority_limit: int = 0):
+
+def rolling_peak_from_trough_pct(history, now_ms: int, lookback_days: float = 7.0,
+                                 min_coverage_days: float = 5.0):
+    """Conservative sequential low-to-later-high excursion; avoids same-candle ordering bias."""
+    try:
+        now_ms = int(now_ms)
+        cutoff = now_ms - int(float(lookback_days) * TF_MS["1d"])
+        min_start = now_ms - int(float(min_coverage_days) * TF_MS["1d"])
+    except (TypeError, ValueError):
+        return None
+    records = []
+    for item in history or []:
+        try:
+            ts, high, low = int(item["timestamp_ms"]), float(item["high"]), float(item["low"])
+            if cutoff <= ts <= now_ms and math.isfinite(high) and math.isfinite(low) and high >= low > 0:
+                records.append((ts, high, low))
+        except (KeyError, TypeError, ValueError):
+            continue
+    records.sort(key=lambda row: row[0])
+    if len(records) < 6 or records[0][0] > min_start:
+        return None
+    running_low = None
+    best = 0.0
+    for _, high, low in records:
+        if running_low is not None:
+            best = max(best, (high / running_low - 1.0) * 100.0)
+        running_low = low if running_low is None else min(running_low, low)
+    return round(best, 4) if best > 0 else None
+
+
+def update_symbol_price_history(existing, samples, now_ms: int, max_age_days: float = 10.0):
+    """Merge closed daily OHLC samples into a bounded per-exchange, per-symbol archive."""
+    cutoff = int(now_ms) - int(float(max_age_days) * TF_MS["1d"])
+    history = {}
+    if isinstance(existing, Mapping):
+        for key, values in existing.items():
+            kept = []
+            for item in values if isinstance(values, list) else []:
+                try:
+                    ts, close = int(item["timestamp_ms"]), float(item["close"])
+                    high, low = float(item.get("high", close)), float(item.get("low", close))
+                    if ts >= cutoff and math.isfinite(close) and close > 0 and math.isfinite(high) and math.isfinite(low) and high >= low > 0:
+                        kept.append({"timestamp_ms": ts, "close": close, "high": high, "low": low})
+                except (KeyError, TypeError, ValueError):
+                    continue
+            if kept:
+                history[str(key)] = kept
+    for item in samples or []:
+        try:
+            symbol = str(item["symbol"]).strip()
+            source = str(item["exchange_source"]).strip()
+            ts, close = int(item["timestamp_ms"]), float(item["close"])
+            high, low = float(item["high"]), float(item["low"])
+            if not symbol or not source or ts < cutoff or not all(math.isfinite(v) for v in (close, high, low)) or close <= 0 or high < low or low <= 0:
+                continue
+        except (KeyError, TypeError, ValueError):
+            continue
+        key = f"{source}:{symbol}"
+        rows = history.setdefault(key, [])
+        row = {"timestamp_ms": ts, "close": close, "high": high, "low": low}
+        rows = [old for old in rows if int(old["timestamp_ms"]) != ts]
+        rows.append(row)
+        history[key] = sorted(rows, key=lambda value: value["timestamp_ms"])[-10:]
+    return history
+
+
+
+def build_scan_universe_audit(rows, selected, slot: int, priority_limit: int = 0, discovery_limit: int = 0):
     """Return one auditable row per eligible ticker without changing selection."""
     selected_ids = {id(row) for row in selected}
     ordered = list(rows)
@@ -19,23 +111,33 @@ def build_scan_universe_audit(rows, selected, slot: int, priority_limit: int = 0
     ), reverse=True)
     priority_ids = {id(r) for r in priority[:max(0, int(priority_limit))]}
     selected_priority_ids = priority_ids & selected_ids
+    discovery = [r for r in ordered if id(r) not in priority_ids and str(r.get("discovery_scan", "")).lower() in {"1", "true", "yes"}]
+    discovery.sort(key=lambda r: (float(r.get("discovery_score") or 0), float(r.get("quote_volume_24h_usdt") or 0)), reverse=True)
+    discovery_ids = {id(r) for r in discovery[:max(0, int(discovery_limit))]}
+    selected_discovery_ids = discovery_ids & selected_ids
     audit = []
     for rank, row in enumerate(ordered, 1):
         chosen = id(row) in selected_ids
         is_priority = id(row) in selected_priority_ids
+        is_discovery = id(row) in selected_discovery_ids
         audit.append({
             "symbol": row.get("symbol"),
             "exchange_source": row.get("exchange_source"),
             "universe_rank_by_quote_volume": rank,
             "quote_volume_24h_usdt": row.get("quote_volume_24h_usdt"),
             "change_24h_pct": row.get("change_24h_pct"),
+            "change_7d_pct": row.get("change_7d_pct"),
+            "peak_from_trough_7d_pct": row.get("peak_from_trough_7d_pct"),
             "rebound_from_24h_low_pct": row.get("rebound_from_24h_low_pct"),
             "priority_scan": row.get("priority_scan"),
             "priority_score": row.get("priority_score"),
+            "discovery_scan": row.get("discovery_scan"),
+            "discovery_score": row.get("discovery_score"),
             "scan_rotation_slot": int(slot),
             "selected_for_ohlcv": chosen,
             "selection_bucket": (
                 "priority" if is_priority else
+                "discovery_mover" if is_discovery else
                 "core_or_rotation" if chosen else
                 "outside_250_budget"
             ),
