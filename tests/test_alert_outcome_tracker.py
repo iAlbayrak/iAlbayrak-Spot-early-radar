@@ -118,3 +118,11 @@ def test_missing_legacy_stop_is_not_counted_as_a_resolved_tp1_win():
         [[0, 100, 105, 98, 102, 1]], 100, None, 110, 0.4
     )
     assert no_target["event"] == "stop_level_missing_no_target_hit"
+
+def test_first_level_event_sorts_hourly_candles_by_timestamp():
+    result = TRACKER.first_target_or_stop_event(
+        [[2, 100, 112, 100, 111, 1], [1, 100, 96, 94, 95, 1]],
+        100, 95, 110, 0.4
+    )
+    assert result["event"] == "stop_first"
+    assert result["bar_index"] == 0
