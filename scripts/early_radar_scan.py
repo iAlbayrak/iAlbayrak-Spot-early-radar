@@ -1031,12 +1031,15 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Count independent evidence families, not correlated variants of the
     # same clue: 20h/72h contraction is one family; HH/HL across timeframes
     # is one family; OBV flow and 4h relative strength are separate families.
-    preparation_evidence_count = sum((
-        bool(compression or long_consolidation),
-        bool(swing_structure_any_tf),
-        bool(obv_accumulation_watch),
-        bool(relative_strength_positive),
-    ))
+    preparation_evidence_families = [
+        name for name, present in (
+            ("compression", bool(compression or long_consolidation)),
+            ("swing_structure", bool(swing_structure_any_tf)),
+            ("obv_flow", bool(obv_accumulation_watch)),
+            ("relative_strength", bool(relative_strength_positive)),
+        ) if present
+    ]
+    preparation_evidence_count = len(preparation_evidence_families)
     preparation_ready = bool(
         preparation_evidence_count >= 2
         and ok(nearest_overhead_room)
@@ -1175,7 +1178,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
       "take_profit_plan":tp_plan,"structure_health":structure_health,
-      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
+      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"preparation_evidence_count":preparation_evidence_count,"preparation_evidence_families":preparation_evidence_families,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"confirmation":confirmation,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
