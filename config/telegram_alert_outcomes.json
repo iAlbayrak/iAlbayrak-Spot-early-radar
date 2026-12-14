@@ -19452,6 +19452,26 @@
             }
           },
           "measured_at_utc": "2026-12-07T09:55:07.306904+00:00"
+        },
+        "14d": {
+          "exchange_source": "gateio",
+          "observed_bars": 336,
+          "end_close_return_pct": 9.4776,
+          "mfe_pct": 14.5642,
+          "mae_pct": -42.0494,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 4.855183928571,
+              "target_upside_pct": 15.3,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 5.342583928571,
+              "target_upside_pct": 26.87,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -19646,6 +19666,21 @@
             }
           },
           "measured_at_utc": "2026-12-07T09:55:07.306904+00:00"
+        },
+        "14d": {
+          "exchange_source": "gateio",
+          "observed_bars": 336,
+          "end_close_return_pct": -2.369,
+          "mfe_pct": 2.4494,
+          "mae_pct": -5.2871,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 700.67066,
+              "target_upside_pct": 6.27,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -19743,6 +19778,21 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "14d": {
+          "exchange_source": "gateio",
+          "observed_bars": 336,
+          "end_close_return_pct": -3.311,
+          "mfe_pct": 1.4006,
+          "mae_pct": -4.5763,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 769.05819,
+              "target_upside_pct": 5.09,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -20975,6 +21025,26 @@
             }
           },
           "measured_at_utc": "2026-12-07T09:55:07.306904+00:00"
+        },
+        "7d": {
+          "exchange_source": "gateio",
+          "observed_bars": 168,
+          "end_close_return_pct": 24.1638,
+          "mfe_pct": 56.7649,
+          "mae_pct": -36.1291,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.000626275,
+              "target_upside_pct": 4.22,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 0.000764975,
+              "target_upside_pct": 27.3,
+              "hit_by_high_within_horizon": true
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -21075,6 +21145,26 @@
             }
           },
           "measured_at_utc": "2026-12-07T09:55:07.306904+00:00"
+        },
+        "7d": {
+          "exchange_source": "gateio",
+          "observed_bars": 168,
+          "end_close_return_pct": 4.3561,
+          "mfe_pct": 4.9279,
+          "mae_pct": -4.887,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 769.098214285714,
+              "target_upside_pct": 4.7,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 818.198214285714,
+              "target_upside_pct": 11.38,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -21175,6 +21265,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "7d": {
+          "exchange_source": "okx",
+          "observed_bars": 168,
+          "end_close_return_pct": -21.4804,
+          "mfe_pct": 2.0242,
+          "mae_pct": -24.4109,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 3.533607142857,
+              "target_upside_pct": 6.76,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 4.247607142857,
+              "target_upside_pct": 28.33,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:okx"
@@ -21283,6 +21393,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "7d": {
+          "exchange_source": "gateio",
+          "observed_bars": 168,
+          "end_close_return_pct": -5.6005,
+          "mfe_pct": 4.7042,
+          "mae_pct": -11.215,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.957989285714,
+              "target_upside_pct": 3.08,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 1.065149285714,
+              "target_upside_pct": 14.61,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -21391,6 +21521,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "7d": {
+          "exchange_source": "gateio",
+          "observed_bars": 168,
+          "end_close_return_pct": 41.6868,
+          "mfe_pct": 61.8862,
+          "mae_pct": -1.3245,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 3.540373214286,
+              "target_upside_pct": 17.23,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 3.671073214286,
+              "target_upside_pct": 21.56,
+              "hit_by_high_within_horizon": true
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -21473,6 +21623,21 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "7d": {
+          "exchange_source": "gateio",
+          "observed_bars": 168,
+          "end_close_return_pct": -2.8084,
+          "mfe_pct": 10.0886,
+          "mae_pct": -6.7617,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.04888625,
+              "target_upside_pct": 5.61,
+              "hit_by_high_within_horizon": true
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -21573,6 +21738,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "7d": {
+          "exchange_source": "gateio",
+          "observed_bars": 168,
+          "end_close_return_pct": -5.8804,
+          "mfe_pct": 3.2075,
+          "mae_pct": -10.9255,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.032101607143,
+              "target_upside_pct": 7.26,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 0.043201607143,
+              "target_upside_pct": 44.34,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -21681,6 +21866,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "7d": {
+          "exchange_source": "gateio",
+          "observed_bars": 168,
+          "end_close_return_pct": 8.5431,
+          "mfe_pct": 20.9375,
+          "mae_pct": -13.9432,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.025451142857,
+              "target_upside_pct": 4.84,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 0.028240142857,
+              "target_upside_pct": 16.32,
+              "hit_by_high_within_horizon": true
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -21769,6 +21974,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "3d": {
+          "exchange_source": "okx",
+          "observed_bars": 72,
+          "end_close_return_pct": 5.2204,
+          "mfe_pct": 41.4667,
+          "mae_pct": -3.356,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.125898214286,
+              "target_upside_pct": 20.37,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 0.131418214286,
+              "target_upside_pct": 25.65,
+              "hit_by_high_within_horizon": true
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:okx"
@@ -21857,6 +22082,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "3d": {
+          "exchange_source": "okx",
+          "observed_bars": 72,
+          "end_close_return_pct": 4.8668,
+          "mfe_pct": 5.2931,
+          "mae_pct": -5.0089,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.324094642857,
+              "target_upside_pct": 15.13,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 0.373094642857,
+              "target_upside_pct": 32.54,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:okx"
@@ -21945,6 +22190,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "3d": {
+          "exchange_source": "gateio",
+          "observed_bars": 72,
+          "end_close_return_pct": -9.0064,
+          "mfe_pct": 41.2923,
+          "mae_pct": -14.2509,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.00539675,
+              "target_upside_pct": 19.42,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 0.00756775,
+              "target_upside_pct": 67.47,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -22025,6 +22290,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "3d": {
+          "exchange_source": "gateio",
+          "observed_bars": 72,
+          "end_close_return_pct": -0.3002,
+          "mfe_pct": 2.9618,
+          "mae_pct": -1.641,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 1.0290006,
+              "target_upside_pct": 2.96,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 1.0918006,
+              "target_upside_pct": 9.25,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -22122,6 +22407,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "3d": {
+          "exchange_source": "okx",
+          "observed_bars": 72,
+          "end_close_return_pct": 3.2527,
+          "mfe_pct": 10.2857,
+          "mae_pct": -0.5714,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.025801071429,
+              "target_upside_pct": 13.41,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 0.026811071429,
+              "target_upside_pct": 17.85,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:okx"
@@ -22268,6 +22573,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "3d": {
+          "exchange_source": "gateio",
+          "observed_bars": 72,
+          "end_close_return_pct": -1.1394,
+          "mfe_pct": 0.8355,
+          "mae_pct": -2.2598,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.000544971429,
+              "target_upside_pct": 3.49,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 0.000574771429,
+              "target_upside_pct": 9.15,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -22348,6 +22673,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "3d": {
+          "exchange_source": "gateio",
+          "observed_bars": 72,
+          "end_close_return_pct": -3.048,
+          "mfe_pct": 2.3439,
+          "mae_pct": -4.9194,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 112.806071428571,
+              "target_upside_pct": 4.51,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 114.266071428571,
+              "target_upside_pct": 5.86,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -22436,6 +22781,26 @@
             }
           },
           "measured_at_utc": "2026-12-10T15:27:04.585215+00:00"
+        },
+        "3d": {
+          "exchange_source": "gateio",
+          "observed_bars": 72,
+          "end_close_return_pct": -17.1143,
+          "mfe_pct": 3.8912,
+          "mae_pct": -19.2149,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.030538392857,
+              "target_upside_pct": 5.16,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 0.032518392857,
+              "target_upside_pct": 11.98,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
         }
       },
       "outcome_source_status": "measured_on:gateio"
@@ -22496,7 +22861,49 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "gateio",
+          "observed_bars": 24,
+          "end_close_return_pct": -4.4878,
+          "mfe_pct": 3.0976,
+          "mae_pct": -6.4634,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 42.358214285714,
+              "target_upside_pct": 3.31,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 48.838214285714,
+              "target_upside_pct": 19.12,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        },
+        "3d": {
+          "exchange_source": "gateio",
+          "observed_bars": 72,
+          "end_close_return_pct": -3.0732,
+          "mfe_pct": 3.0976,
+          "mae_pct": -6.4634,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 42.358214285714,
+              "target_upside_pct": 3.31,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 48.838214285714,
+              "target_upside_pct": 19.12,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:gateio"
     },
     {
       "alert_id": "MARSCOIN/USDT|2026-12-10T09:38:13.680834+00:00",
@@ -22554,7 +22961,49 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "gateio",
+          "observed_bars": 24,
+          "end_close_return_pct": -2.1149,
+          "mfe_pct": 1.6971,
+          "mae_pct": -10.9922,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.04085375,
+              "target_upside_pct": 6.67,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 0.04961375,
+              "target_upside_pct": 29.54,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        },
+        "3d": {
+          "exchange_source": "gateio",
+          "observed_bars": 72,
+          "end_close_return_pct": 5.483,
+          "mfe_pct": 16.2663,
+          "mae_pct": -10.9922,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.04085375,
+              "target_upside_pct": 6.67,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 0.04961375,
+              "target_upside_pct": 29.54,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:gateio"
     },
     {
       "alert_id": "SAMSUNGG/USDT|2026-12-10T09:38:13.680834+00:00",
@@ -22620,7 +23069,49 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "gateio",
+          "observed_bars": 24,
+          "end_close_return_pct": -4.1136,
+          "mfe_pct": 2.4285,
+          "mae_pct": -6.3084,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 146.12625,
+              "target_upside_pct": 3.46,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 148.73625,
+              "target_upside_pct": 5.31,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        },
+        "3d": {
+          "exchange_source": "gateio",
+          "observed_bars": 72,
+          "end_close_return_pct": -1.4019,
+          "mfe_pct": 2.4285,
+          "mae_pct": -6.3084,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 146.12625,
+              "target_upside_pct": 3.46,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 148.73625,
+              "target_upside_pct": 5.31,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:gateio"
     },
     {
       "alert_id": "AZTEC/USDT|2026-12-10T09:38:13.680834+00:00",
@@ -22686,7 +23177,49 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "gateio",
+          "observed_bars": 24,
+          "end_close_return_pct": 6.0962,
+          "mfe_pct": 8.1896,
+          "mae_pct": -0.6556,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.009190642857,
+              "target_upside_pct": 5.71,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 0.011959642857,
+              "target_upside_pct": 37.56,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        },
+        "3d": {
+          "exchange_source": "gateio",
+          "observed_bars": 72,
+          "end_close_return_pct": -4.0833,
+          "mfe_pct": 8.1896,
+          "mae_pct": -4.8999,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.009190642857,
+              "target_upside_pct": 5.71,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 0.011959642857,
+              "target_upside_pct": 37.56,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:gateio"
     },
     {
       "alert_id": "ELSA/USDT|2026-12-11T00:48:19.203843+00:00",
@@ -22752,7 +23285,49 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "gateio",
+          "observed_bars": 24,
+          "end_close_return_pct": 4.7551,
+          "mfe_pct": 13.6687,
+          "mae_pct": 0.5968,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.11019,
+              "target_upside_pct": 4.38,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 0.11855,
+              "target_upside_pct": 12.3,
+              "hit_by_high_within_horizon": true
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        },
+        "3d": {
+          "exchange_source": "gateio",
+          "observed_bars": 72,
+          "end_close_return_pct": 6.9622,
+          "mfe_pct": 13.6687,
+          "mae_pct": 0.5968,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.11019,
+              "target_upside_pct": 4.38,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 0.11855,
+              "target_upside_pct": 12.3,
+              "hit_by_high_within_horizon": true
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:gateio"
     },
     {
       "alert_id": "BASED/USDT|2026-12-13T00:40:21.231904+00:00",
@@ -22810,7 +23385,29 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "okx",
+          "observed_bars": 24,
+          "end_close_return_pct": 3.9511,
+          "mfe_pct": 4.5119,
+          "mae_pct": -1.5549,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.04036,
+              "target_upside_pct": 2.88,
+              "hit_by_high_within_horizon": true
+            },
+            "tp2": {
+              "target_price": 0.04626,
+              "target_upside_pct": 17.92,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:okx"
     },
     {
       "alert_id": "AERO/USDT|2026-12-13T06:00:52.692297+00:00",
@@ -22868,7 +23465,29 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "okx",
+          "observed_bars": 24,
+          "end_close_return_pct": -1.1204,
+          "mfe_pct": 0.7756,
+          "mae_pct": -2.844,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.374710714286,
+              "target_upside_pct": 7.64,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 0.523110714286,
+              "target_upside_pct": 50.28,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:okx"
     },
     {
       "alert_id": "PEARL/USDT|2026-12-13T13:58:46.862412+00:00",
@@ -22926,7 +23545,29 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "gateio",
+          "observed_bars": 24,
+          "end_close_return_pct": -3.9136,
+          "mfe_pct": 3.4018,
+          "mae_pct": -6.5352,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 1.669835714286,
+              "target_upside_pct": 4.23,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 2.489535714286,
+              "target_upside_pct": 55.39,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:gateio"
     },
     {
       "alert_id": "NETX/USDT|2026-12-13T13:58:46.862412+00:00",
@@ -22984,7 +23625,29 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "gateio",
+          "observed_bars": 24,
+          "end_close_return_pct": -1.886,
+          "mfe_pct": 2.2472,
+          "mae_pct": -3.8122,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 0.2603875,
+              "target_upside_pct": 4.49,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 0.2767875,
+              "target_upside_pct": 11.07,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:gateio"
     },
     {
       "alert_id": "BSV/USDT|2026-12-13T13:58:46.862412+00:00",
@@ -23042,7 +23705,29 @@
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
       },
-      "outcomes": {}
+      "outcomes": {
+        "1d": {
+          "exchange_source": "gateio",
+          "observed_bars": 24,
+          "end_close_return_pct": -2.1468,
+          "mfe_pct": 1.4543,
+          "mae_pct": -2.8393,
+          "structural_tp_hits": {
+            "tp1": {
+              "target_price": 15.005714285714,
+              "target_upside_pct": 3.92,
+              "hit_by_high_within_horizon": false
+            },
+            "tp2": {
+              "target_price": 16.375714285714,
+              "target_upside_pct": 13.41,
+              "hit_by_high_within_horizon": false
+            }
+          },
+          "measured_at_utc": "2026-12-14T15:47:50.318871+00:00"
+        }
+      },
+      "outcome_source_status": "measured_on:gateio"
     },
     {
       "alert_id": "PIEVERSE/USDT|2026-12-14T05:24:51.211698+00:00",
@@ -23385,5 +24070,5 @@
       "outcomes": {}
     }
   ],
-  "updated_at_utc": "2026-12-10T15:27:04.585215+00:00"
+  "updated_at_utc": "2026-12-14T15:47:50.318871+00:00"
 }
