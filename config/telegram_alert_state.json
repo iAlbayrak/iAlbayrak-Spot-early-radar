@@ -1,7 +1,37 @@
 {
-  "updated_at_utc": "2026-12-13T21:36:03.379703+00:00",
-  "last_scan_at_utc": "2026-12-13T21:36:02.901976+00:00",
+  "updated_at_utc": "2026-12-14T05:24:51.211698+00:00",
+  "last_scan_at_utc": "2026-12-14T05:24:50.781227+00:00",
   "symbols": {
+    "PIEVERSE/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-14T05:24:51.211698+00:00",
+      "last_alert_utc": "2026-12-14T05:24:51.211698+00:00"
+    },
+    "HANA/USDT": {
+      "active": false,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-14T05:24:51.211698+00:00",
+      "last_alert_utc": null
+    },
+    "DGAI/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-14T05:24:51.211698+00:00",
+      "last_alert_utc": "2026-12-14T05:24:51.211698+00:00"
+    },
+    "PARTI/USDT": {
+      "active": false,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-14T05:24:51.211698+00:00",
+      "last_alert_utc": null
+    },
+    "XTEN/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-14T05:24:51.211698+00:00",
+      "last_alert_utc": "2026-12-14T05:24:51.211698+00:00"
+    },
     "COAI/USDT": {
       "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
@@ -139,12 +169,6 @@
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-06T11:55:57.765929+00:00",
       "last_alert_utc": "2026-12-06T11:55:57.765929+00:00"
-    },
-    "PIEVERSE/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-05T23:33:16.556314+00:00",
-      "last_alert_utc": "2026-12-05T23:33:16.556314+00:00"
     },
     "WPAY/USDT": {
       "active": false,
@@ -826,13 +850,6 @@
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-19T22:35:14.974037+00:00",
       "last_alert_utc": "2026-10-19T22:35:14.974037+00:00"
-    },
-    "DGAI/USDT": {
-      "score": 74,
-      "active": false,
-      "alert_kind": "CONFIRMED_ENTRY_SETUP",
-      "last_seen_utc": "2026-10-19T08:45:00.922110+00:00",
-      "last_alert_utc": "2026-10-19T08:45:00.922110+00:00"
     },
     "VRTON/USDT": {
       "score": 70,
