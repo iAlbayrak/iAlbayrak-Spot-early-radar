@@ -1,12 +1,12 @@
 {
-  "updated_at_utc": "2026-12-16T06:00:15.413268+00:00",
-  "last_scan_at_utc": "2026-12-16T06:00:14.984153+00:00",
+  "updated_at_utc": "2026-12-16T08:14:33.218617+00:00",
+  "last_scan_at_utc": "2026-12-16T08:14:32.856889+00:00",
   "symbols": {
     "WPAY/USDT": {
-      "active": false,
+      "active": true,
       "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-14T23:36:35.332247+00:00",
-      "last_alert_utc": "2026-12-14T14:04:48.004170+00:00"
+      "last_seen_utc": "2026-12-16T08:14:33.218617+00:00",
+      "last_alert_utc": "2026-12-16T08:14:33.218617+00:00"
     },
     "JELLYJELLY/USDT": {
       "active": false,
