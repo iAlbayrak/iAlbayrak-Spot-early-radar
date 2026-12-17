@@ -1,9 +1,39 @@
 {
-  "updated_at_utc": "2026-12-17T15:28:10.822381+00:00",
-  "last_scan_at_utc": "2026-12-17T15:28:10.325679+00:00",
+  "updated_at_utc": "2026-12-17T19:48:04.241034+00:00",
+  "last_scan_at_utc": "2026-12-17T19:48:03.772224+00:00",
   "symbols": {
-    "XTEN/USDT": {
+    "BEG/USDT": {
+      "active": false,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-17T19:48:04.241034+00:00",
+      "last_alert_utc": "2026-12-03T13:57:33.062501+00:00"
+    },
+    "MMT/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-17T19:48:04.241034+00:00",
+      "last_alert_utc": "2026-12-17T19:48:04.241034+00:00"
+    },
+    "GAS/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-17T19:48:04.241034+00:00",
+      "last_alert_utc": "2026-12-17T19:48:04.241034+00:00"
+    },
+    "ONT/USDT": {
+      "active": false,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-17T19:48:04.241034+00:00",
+      "last_alert_utc": null
+    },
+    "CRV/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-17T19:48:04.241034+00:00",
+      "last_alert_utc": "2026-12-17T19:48:04.241034+00:00"
+    },
+    "XTEN/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-17T15:28:10.822381+00:00",
       "last_alert_utc": "2026-12-17T15:28:10.822381+00:00"
@@ -235,12 +265,6 @@
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-04T08:45:32.478159+00:00",
       "last_alert_utc": "2026-12-04T08:45:32.478159+00:00"
-    },
-    "BEG/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-03T13:57:33.062501+00:00",
-      "last_alert_utc": "2026-12-03T13:57:33.062501+00:00"
     },
     "BOME/USDT": {
       "active": false,
