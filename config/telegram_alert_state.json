@@ -1,9 +1,21 @@
 {
-  "updated_at_utc": "2026-12-18T09:38:26.317926+00:00",
-  "last_scan_at_utc": "2026-12-18T09:38:25.853559+00:00",
+  "updated_at_utc": "2026-12-18T13:31:14.215271+00:00",
+  "last_scan_at_utc": "2026-12-18T13:31:13.740106+00:00",
   "symbols": {
-    "FLOKI/USDT": {
+    "USELESS/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-18T13:31:14.215271+00:00",
+      "last_alert_utc": "2026-12-18T13:31:14.215271+00:00"
+    },
+    "SPCXON/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-18T13:31:14.215271+00:00",
+      "last_alert_utc": "2026-12-18T13:31:14.215271+00:00"
+    },
+    "FLOKI/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-18T09:38:26.317926+00:00",
       "last_alert_utc": "2026-12-18T09:38:26.317926+00:00"
@@ -1090,13 +1102,6 @@
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-13T16:27:36.140563+00:00",
       "last_alert_utc": "2026-10-13T16:27:36.140563+00:00"
-    },
-    "USELESS/USDT": {
-      "score": 32,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-13T16:27:36.140563+00:00",
-      "last_alert_utc": null
     },
     "PNIC/USDT": {
       "score": 31,
