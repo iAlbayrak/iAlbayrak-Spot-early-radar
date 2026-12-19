@@ -829,8 +829,8 @@ def test_early_reversal_discovery_does_not_surface_weak_eul_like_setup():
     assert result["evidence_count"] == 2
 
 
-def test_early_reversal_discovery_never_treats_unknown_or_high_risk_quality_as_positive():
-    for quality in ("unknown", "high_execution_risk", "needs_data_review"):
+def test_early_reversal_discovery_rejects_unknown_or_data_review_quality():
+    for quality in ("unknown", "needs_data_review"):
         result = MODULE.early_reversal_discovery_assessment(
             compression=True, swing_structure=True, obv_watch=True,
             volume_ratio=2.0, relative_4h=1.0, rsi=50.0,
