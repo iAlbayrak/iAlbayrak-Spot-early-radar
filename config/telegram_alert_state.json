@@ -1,15 +1,21 @@
 {
-  "updated_at_utc": "2026-12-19T17:06:08.861333+00:00",
-  "last_scan_at_utc": "2026-12-19T17:06:08.358642+00:00",
+  "updated_at_utc": "2026-12-19T21:19:44.260819+00:00",
+  "last_scan_at_utc": "2026-12-19T21:19:43.824760+00:00",
   "symbols": {
-    "USELESS/USDT": {
+    "KCT/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-19T21:19:44.260819+00:00",
+      "last_alert_utc": "2026-12-19T21:19:44.260819+00:00"
+    },
+    "USELESS/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-19T17:06:08.861333+00:00",
       "last_alert_utc": "2026-12-19T17:06:08.861333+00:00"
     },
     "AERO/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-19T17:06:08.861333+00:00",
       "last_alert_utc": "2026-12-19T12:07:15.441768+00:00"
