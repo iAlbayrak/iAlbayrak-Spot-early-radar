@@ -1,9 +1,21 @@
 {
-  "updated_at_utc": "2026-12-19T01:46:55.431255+00:00",
-  "last_scan_at_utc": "2026-12-19T01:46:53.908860+00:00",
+  "updated_at_utc": "2026-12-19T05:13:10.962805+00:00",
+  "last_scan_at_utc": "2026-12-19T05:13:10.550541+00:00",
   "symbols": {
-    "AVAX/USDT": {
+    "APT/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-19T05:13:10.962805+00:00",
+      "last_alert_utc": "2026-12-18T22:01:02.801333+00:00"
+    },
+    "SUI/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-19T05:13:10.962805+00:00",
+      "last_alert_utc": "2026-12-19T01:46:55.431255+00:00"
+    },
+    "AVAX/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-19T01:46:55.431255+00:00",
       "last_alert_utc": "2026-12-19T01:46:55.431255+00:00"
@@ -15,19 +27,13 @@
       "last_alert_utc": "2026-10-13T20:49:34.523193+00:00"
     },
     "LINK/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-19T01:46:55.431255+00:00",
       "last_alert_utc": "2026-12-18T17:47:00.770486+00:00"
     },
     "NPC/USDT": {
-      "active": true,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-19T01:46:55.431255+00:00",
-      "last_alert_utc": "2026-12-19T01:46:55.431255+00:00"
-    },
-    "SUI/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-19T01:46:55.431255+00:00",
       "last_alert_utc": "2026-12-19T01:46:55.431255+00:00"
@@ -45,12 +51,6 @@
       "last_alert_utc": "2026-10-21T12:42:34.606427+00:00"
     },
     "WPAY/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-18T22:01:02.801333+00:00",
-      "last_alert_utc": "2026-12-18T22:01:02.801333+00:00"
-    },
-    "APT/USDT": {
       "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-18T22:01:02.801333+00:00",
