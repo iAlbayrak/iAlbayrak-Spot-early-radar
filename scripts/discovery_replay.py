@@ -279,11 +279,26 @@ def research_discovery_variants(result: Mapping) -> dict:
         and structure_state in {"healthy", "caution"}
         and math.isfinite(room_rr) and room_rr >= 1.5
     )
+    # Research-only quiet-base variant: deliberately looks for a calmer
+    # pre-ignition profile instead of chasing already expanding 1h/4h candles.
+    # It is evaluated offline and never changes live alert or entry gates.
+    early_base_reclaim = bool(
+        score_ok and trend_4h in {"bullish", "mixed"} and quality_ok and not_extended
+        and math.isfinite(rsi) and 38.0 <= rsi <= 62.0
+        and math.isfinite(ret_1h) and -2.0 <= ret_1h <= 1.5
+        and math.isfinite(ret_4h) and -6.0 <= ret_4h <= 4.0
+        and evidence_count >= 2
+        and structure_state in {"healthy", "caution"}
+        and math.isfinite(spread) and spread <= 0.75
+        and math.isfinite(stop_risk) and 0 < stop_risk <= 12.0
+        and math.isfinite(room) and 2.0 <= room <= 15.0
+    )
     return {
         "research_gate_current_reconstructed": current_gate,
         "research_gate_daily_relaxed": daily_relaxed,
         "research_gate_wider_momentum": wider_momentum,
         "research_gate_resistance_room_8_12": resistance_room_8_12,
+        "research_gate_early_base_reclaim": early_base_reclaim,
         "research_gate_daily_only_blocked": bool(daily_relaxed and not current_gate),
         "research_gate_wider_only_added": bool(wider_momentum and not daily_relaxed),
     }
