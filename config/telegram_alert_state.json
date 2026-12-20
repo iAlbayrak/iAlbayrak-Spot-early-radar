@@ -1,7 +1,25 @@
 {
-  "updated_at_utc": "2026-12-20T05:01:55.827462+00:00",
-  "last_scan_at_utc": "2026-12-20T05:01:55.335549+00:00",
+  "updated_at_utc": "2026-12-20T11:17:38.176063+00:00",
+  "last_scan_at_utc": "2026-12-20T11:17:37.731828+00:00",
   "symbols": {
+    "ADA/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-20T11:17:38.176063+00:00",
+      "last_alert_utc": "2026-12-20T11:17:38.176063+00:00"
+    },
+    "FARTCOIN/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-20T11:17:38.176063+00:00",
+      "last_alert_utc": "2026-12-20T11:17:38.176063+00:00"
+    },
+    "CASHCAT/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-20T11:17:38.176063+00:00",
+      "last_alert_utc": "2026-12-20T11:17:38.176063+00:00"
+    },
     "PONS/USDT": {
       "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
@@ -15,13 +33,13 @@
       "last_alert_utc": null
     },
     "LINK/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-20T05:01:55.827462+00:00",
       "last_alert_utc": "2026-12-20T05:01:55.827462+00:00"
     },
     "SKR/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-20T05:01:55.827462+00:00",
       "last_alert_utc": "2026-12-20T05:01:55.827462+00:00"
@@ -33,7 +51,7 @@
       "last_alert_utc": "2026-10-11T02:20:36.969206+00:00"
     },
     "KCT/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-20T05:01:55.827462+00:00",
       "last_alert_utc": "2026-12-19T21:19:44.260819+00:00"
@@ -51,7 +69,7 @@
       "last_alert_utc": null
     },
     "GRASS/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-20T05:01:55.827462+00:00",
       "last_alert_utc": "2026-12-20T05:01:55.827462+00:00"
@@ -816,13 +834,6 @@
       "alert_kind": "CONFIRMED_ENTRY_SETUP",
       "last_seen_utc": "2026-10-21T16:37:05.409082+00:00",
       "last_alert_utc": "2026-10-21T16:37:05.409082+00:00"
-    },
-    "FARTCOIN/USDT": {
-      "score": 47,
-      "active": false,
-      "alert_kind": "CONFIRMED_ENTRY_SETUP",
-      "last_seen_utc": "2026-10-21T16:37:05.409082+00:00",
-      "last_alert_utc": null
     },
     "CRO/USDT": {
       "score": 50,
