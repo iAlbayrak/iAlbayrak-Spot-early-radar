@@ -5,6 +5,7 @@ on:
     branches: [main, research/discovery-lane-rebuild-2026-12]
     paths:
       - "scripts/early_radar_scan.py"
+      - "scripts/discovery_replay.py"
       - "scripts/missed_mover_diagnostic.py"
       - "scripts/market_universe.py"
       - "scripts/quality_screen.py"
