@@ -411,8 +411,9 @@ def early_reversal_discovery_assessment(*, compression, swing_structure, obv_wat
                                         quality_class, price_extended=False):
     """Surface early reversal evidence internally without relaxing entry/Telegram gates.
 
-    Three independent families are required: base contraction, confirmed swing
-    structure, positive flow/volume expansion, and coin-specific 4h leadership.
+    At least three of four independent evidence families are required: base
+    contraction, confirmed swing structure, positive flow/volume expansion, and
+    coin-specific 4h leadership. High-execution-risk observations remain report-only.
     Bearish 4h trend is allowed here because this is discovery-only, not an entry.
     """
     flow_confirmation = bool(
