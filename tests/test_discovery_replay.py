@@ -340,6 +340,8 @@ def test_early_base_reclaim_variant_is_conservative_and_research_only():
         "quality_class": "caution", "breakout_state": "not_ready",
         "nearest_overhead_resistance_room_pct": 8.0,
         "structural_risk_pct": 7.0, "spread_pct": 0.5,
+        "price_last_closed_1h": 100.0,
+        "take_profit_plan": {"tp1_reference": 108.0},
         "preparation_evidence_count": 2,
         "structure_health": {"state": "healthy"},
     }
