@@ -1,9 +1,27 @@
 {
-  "updated_at_utc": "2026-12-19T21:19:44.260819+00:00",
-  "last_scan_at_utc": "2026-12-19T21:19:43.824760+00:00",
+  "updated_at_utc": "2026-12-20T00:11:51.350828+00:00",
+  "last_scan_at_utc": "2026-12-20T00:11:50.072544+00:00",
   "symbols": {
-    "KCT/USDT": {
+    "WEMIX/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-20T00:11:51.350828+00:00",
+      "last_alert_utc": "2026-12-20T00:11:51.350828+00:00"
+    },
+    "LDO/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-20T00:11:51.350828+00:00",
+      "last_alert_utc": "2026-12-20T00:11:51.350828+00:00"
+    },
+    "BASED/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-20T00:11:51.350828+00:00",
+      "last_alert_utc": "2026-12-20T00:11:51.350828+00:00"
+    },
+    "KCT/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-19T21:19:44.260819+00:00",
       "last_alert_utc": "2026-12-19T21:19:44.260819+00:00"
@@ -223,12 +241,6 @@
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-13T13:58:46.862412+00:00",
       "last_alert_utc": "2026-12-13T13:58:46.862412+00:00"
-    },
-    "BASED/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-13T00:40:21.231904+00:00",
-      "last_alert_utc": "2026-12-13T00:40:21.231904+00:00"
     },
     "AZTEC/USDT": {
       "active": false,
@@ -706,13 +718,6 @@
       "alert_kind": "MOMENTUM_IGNITION",
       "last_seen_utc": "2026-10-21T19:35:34.331521+00:00",
       "last_alert_utc": null
-    },
-    "LDO/USDT": {
-      "score": 6,
-      "active": false,
-      "alert_kind": "MOMENTUM_IGNITION",
-      "last_seen_utc": "2026-10-21T19:35:34.331521+00:00",
-      "last_alert_utc": "2026-10-16T11:34:08.339321+00:00"
     },
     "XDC/USDT": {
       "score": 6,
