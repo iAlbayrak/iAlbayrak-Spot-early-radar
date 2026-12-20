@@ -329,3 +329,33 @@ def test_resistance_room_variant_is_research_only_and_keeps_risk_reward_guards()
     assert not research_discovery_variants(
         dict(eligible, take_profit_plan={"tp1_reference": 107})
     )["research_gate_resistance_room_8_12"]
+
+
+def test_early_base_reclaim_variant_is_conservative_and_research_only():
+    from discovery_replay import research_discovery_variants
+
+    calm = {
+        "early_watch_score": 18, "trend_4h": "mixed", "trend_1d": "bearish",
+        "rsi_1h": 52, "return_1h_pct": 0.8, "return_4h_pct": 2.0,
+        "quality_class": "caution", "breakout_state": "not_ready",
+        "nearest_overhead_resistance_room_pct": 8.0,
+        "structural_risk_pct": 7.0, "spread_pct": 0.5,
+        "preparation_evidence_count": 2,
+        "structure_health": {"state": "healthy"},
+    }
+    assert research_discovery_variants(calm)["research_gate_early_base_reclaim"] is True
+    assert research_discovery_variants(
+        dict(calm, return_1h_pct=2.0)
+    )["research_gate_early_base_reclaim"] is False
+    assert research_discovery_variants(
+        dict(calm, return_4h_pct=5.0)
+    )["research_gate_early_base_reclaim"] is False
+    assert research_discovery_variants(
+        dict(calm, preparation_evidence_count=1)
+    )["research_gate_early_base_reclaim"] is False
+    assert research_discovery_variants(
+        dict(calm, spread_pct=0.76)
+    )["research_gate_early_base_reclaim"] is False
+    assert research_discovery_variants(
+        dict(calm, quality_class="high_execution_risk")
+    )["research_gate_early_base_reclaim"] is False
