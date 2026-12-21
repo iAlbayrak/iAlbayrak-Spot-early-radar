@@ -979,3 +979,37 @@ def test_spot_bottoming_candidates_have_a_separate_research_report_artifact():
     assert '"spot_bottoming_candidate_count"' in source
     assert '"spot_bottoming_candidates"' in source
     assert 'early_radar_spot_bottoming_candidates.csv' in source
+
+
+
+def test_double_bottom_identifies_forming_and_confirmed_neckline_reclaim():
+    frame = sample_frame(100, slope=0.0)
+    frame["open"] = 100.0
+    frame["close"] = 100.0
+    frame["high"] = 101.0
+    frame["low"] = 99.0
+    frame.loc[20, "low"] = 90.0
+    frame.loc[40, "low"] = 91.0
+    frame.loc[30, "high"] = 110.0
+    frame.loc[40, "high"] = 101.0
+    forming = MODULE.double_bottom_assessment(frame)
+    assert forming["state"] == "forming"
+    assert forming["is_candidate"] is True
+    assert forming["is_confirmed"] is False
+    frame.loc[99, "close"] = 111.0
+    confirmed = MODULE.double_bottom_assessment(frame)
+    assert confirmed["state"] == "confirmed"
+    assert confirmed["is_confirmed"] is True
+
+
+def test_double_bottom_is_an_independent_spot_base_evidence_family():
+    result = MODULE.spot_bottoming_assessment(
+        compression=False, long_consolidation=False, swing_structure=False,
+        double_bottom=True, obv_watch=True, volume_ratio=1.0,
+        return_1h=0.1, return_4h=0.2, relative_4h=-0.2, relative_1d=0.3,
+        btc_daily_state="bearish", rsi=50, trend_4h="mixed",
+        trend_1d="mixed", trend_1w="bearish", breakout_state="not_ready",
+        quality_class="liquidity_ok_for_research",
+    )
+    assert result["bottoming_candidate"] is True
+    assert "double_bottom_support" in result["evidence_families"]
