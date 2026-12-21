@@ -2,11 +2,12 @@ name: Spot Early Radar Technical Scan
 
 on:
   push:
-    branches: [research/discovery-lane-rebuild-2026-12]
+    branches: [research/discovery-lane-rebuild-2026-12, research/bottoming-tier-refinement-2026-12]
     paths:
       - "scripts/early_radar_scan.py"
       - "scripts/market_universe.py"
       - "scripts/discovery_replay.py"
+      - "scripts/spot_bottoming_research.py"
       - "config/early_radar_rules.json"
       - ".github/workflows/spot-early-radar-scan.yml"
   workflow_dispatch:
