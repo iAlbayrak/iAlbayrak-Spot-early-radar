@@ -450,7 +450,9 @@ def spot_bottoming_assessment(*, compression, long_consolidation, swing_structur
     no_active_breakdown = not structure_broken and (
         not ok(return_4h) or float(return_4h) > -8.0
     )
-    # Unknown execution metadata must not erase a valid OHLCV research observation.\n    # It remains explicitly cautioned and cannot by itself authorize a live alert.\n    data_ok = quality_class != "needs_data_review"
+    # Unknown execution metadata must not erase a valid OHLCV research observation.
+    # It remains explicitly cautioned and cannot by itself authorize a live alert.
+    data_ok = quality_class != "needs_data_review"
     candidate = bool(
         evidence_count >= 2
         and (base or bool(swing_structure))
