@@ -1735,12 +1735,25 @@ def main():
       "telegram_enabled":bool(SETTINGS.get("telegram_enabled",False)),
       "telegram_status_note":"Enabled by settings; GitHub Actions secrets and actual delivery are checked by scripts/telegram_notify.py.",
 "scoring_note":"Live alerts are stage-based, not score-gated. Early preparation uses independent 1h structure clues (compression, rising lows/highs and OBV-style flow); confirmed breakout uses closed 1h resistance, relative volume and 4h strength versus BTC. 4h and daily trends provide context. Scores and pattern labels are diagnostic only, not calibrated probabilities. Verified news, fundamentals, tokenomics/unlocks and holder concentration are not integrated. TP levels are conditional structural scenarios, not promises.",
+      "spot_bottoming_candidate_count":sum(bool(r.get("spot_bottoming_candidate")) for r in results),
+      "spot_bottoming_candidates":sorted(
+          [r for r in results if r.get("spot_bottoming_candidate")],
+          key=lambda r:(int(r.get("spot_bottoming_evidence_count") or 0), float(r.get("potential_score_excluding_market_regime") or 0)),
+          reverse=True
+      ),
       "candidates":[r for r in results if r["status"]=="watch_candidate"],"all_results":results}
     (REPORTS/"early_radar_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     eligible_results=[r for r in results if r["status"]=="watch_candidate"]
     fields=list(results[0].keys()) if results else ["symbol","score","status","risk_flags"]
     with (REPORTS/"early_radar_candidates.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(eligible_results)
+    spot_bottoming_candidates = sorted(
+        [r for r in results if r.get("spot_bottoming_candidate")],
+        key=lambda r:(int(r.get("spot_bottoming_evidence_count") or 0), float(r.get("potential_score_excluding_market_regime") or 0)),
+        reverse=True
+    )
+    with (REPORTS/"early_radar_spot_bottoming_candidates.csv").open("w",newline="",encoding="utf-8") as f:
+        w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(spot_bottoming_candidates)
     with (REPORTS/"early_radar_all_results.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(results)
     with (REPORTS/"early_radar_watchlist.csv").open("w",newline="",encoding="utf-8") as f:
