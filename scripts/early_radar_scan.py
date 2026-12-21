@@ -719,6 +719,64 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
     }
 
+def build_spot_target_scenarios(price, atr, structural_levels, high_30d=None, high_90d=None):
+    """Build upside scenarios only from observed overhead structure.
+
+    These are price levels, not probabilities or promised returns. No fixed
+    +20/+50/+100/+200 percent target is manufactured when no historical
+    resistance supports it.
+    """
+    if not ok(price) or float(price) <= 0:
+        return []
+    price = float(price)
+    atr_value = float(atr) if ok(atr) and float(atr) > 0 else price * 0.03
+    buffer = max(0.25 * atr_value, price * 0.001)
+    candidates = []
+    for item in structural_levels or []:
+        if not isinstance(item, dict):
+            continue
+        level = item.get("price")
+        if not ok(level) or float(level) <= price:
+            continue
+        target = float(item.get("target_price")) if ok(item.get("target_price")) else float(level) - buffer
+        if target <= price:
+            continue
+        candidates.append({
+            "target_price": round(target, 12),
+            "upside_pct": round((target / price - 1.0) * 100.0, 2),
+            "resistance_price": round(float(level), 12),
+            "source": item.get("source", "OBSERVED_OVERHEAD_RESISTANCE"),
+            "timeframe": item.get("timeframe", "structural"),
+            "status": "OBSERVED_STRUCTURE_SCENARIO",
+        })
+    for label, level in (("30d_high", high_30d), ("90d_high", high_90d)):
+        if not ok(level) or float(level) <= price:
+            continue
+        target = float(level) - buffer
+        if target <= price:
+            continue
+        candidates.append({
+            "target_price": round(target, 12),
+            "upside_pct": round((target / price - 1.0) * 100.0, 2),
+            "resistance_price": round(float(level), 12),
+            "source": label.upper(),
+            "timeframe": label,
+            "status": "HISTORICAL_HIGH_SCENARIO",
+        })
+    candidates.sort(key=lambda item: item["target_price"])
+    deduped = []
+    for item in candidates:
+        if deduped and abs(item["target_price"] / deduped[-1]["target_price"] - 1.0) <= 0.01:
+            # Preserve the closest observed source and attach the corroborating source.
+            existing = deduped[-1]
+            sources = existing.setdefault("corroborating_sources", [])
+            if item["source"] not in sources and item["source"] != existing["source"]:
+                sources.append(item["source"])
+            continue
+        deduped.append(item)
+    return deduped[:5]
+
+
 def build_support_resistance_comment(price, support, resistance, trend_1h, trend_4h, room_pct, flags):
     """Return a short Turkish note only when it adds decision-relevant context."""
     notes = []
@@ -1089,6 +1147,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     high90 = float(day.high.tail(90).max()) if len(day) >= 90 else None
     distance_high30 = (high30 / price - 1) * 100 if high30 is not None and high30 >= price else 0.0
     distance_high90 = (high90 / price - 1) * 100 if high90 is not None and high90 >= price else 0.0
+    spot_target_scenarios = build_spot_target_scenarios(
+        price, atr, tp_plan.get("overhead_resistance_levels", []),
+        high_30d=high30, high_90d=high90,
+    )
 
     swing_lows_any_tf = bool(
         rising_lows["rising_lows"] or rising_lows_4h["rising_lows"] or rising_lows_1d["rising_lows"]
@@ -1293,7 +1355,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
-      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_data_quality_caution":spot_phase["data_quality_caution"],"spot_daily_base_compression":spot_phase["daily_base_compression"],"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],"spot_structural_target_scenarios":(tp_plan.get("overhead_resistance_levels") or [])[:3],
+      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_data_quality_caution":spot_phase["data_quality_caution"],"spot_daily_base_compression":spot_phase["daily_base_compression"],"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],"spot_structural_target_scenarios":spot_target_scenarios,"spot_target_confidence_note":"Structural target scenarios only; hit probabilities and time-to-target remain uncalibrated until point-in-time replay evidence is sufficient.",
       "take_profit_plan":tp_plan,"structure_health":structure_health,
       "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"preparation_evidence_count":preparation_evidence_count,"preparation_evidence_families":preparation_evidence_families,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
