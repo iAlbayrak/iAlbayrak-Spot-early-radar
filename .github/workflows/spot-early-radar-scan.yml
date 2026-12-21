@@ -44,6 +44,8 @@ jobs:
           pytest -q
       - name: Run read-only technical scan
         run: python scripts/early_radar_scan.py
+      - name: Run unified read-only bottoming research classification
+        run: python scripts/spot_bottoming_research.py
       - name: Run read-only historical evaluation
         run: python scripts/early_radar_backtest.py
       - name: Upload reports
@@ -56,6 +58,8 @@ jobs:
             reports/spot_quality_universe.csv
             reports/early_radar_report.json
             reports/early_radar_candidates.csv
+            reports/early_radar_bottoming_research.csv
+            reports/early_radar_bottoming_research.json
             reports/early_radar_all_results.csv
             reports/early_radar_watchlist.csv
             reports/early_radar_early_watchlist.csv
