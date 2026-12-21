@@ -1,3 +1,7 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from spot_bottoming_research import classify_research_row
 
 
@@ -10,7 +14,7 @@ def base_row(**overrides):
         "spot_daily_base_compression": "true",
         "spot_double_bottom_candidate": "true",
         "obv_accumulation_watch": "true",
-        "relative_strength_vs_btc_pct_points": "1.2",
+        "relative_strength_vs_btc_pct_points": "{'1d': 1.2, '4h': 0.5}",
         "relative_volume_20h": "1.4",
         "return_1h_pct": "0.5",
         "return_4h_pct": "1.0",
@@ -52,7 +56,7 @@ def test_price_structure_alone_does_not_create_candidate():
     result = classify_research_row(base_row(
         spot_daily_base_compression="false",
         obv_accumulation_watch="false",
-        relative_strength_vs_btc_pct_points="-3",
+        relative_strength_vs_btc_pct_points="{'1d': -3, '4h': -2}",
         relative_volume_20h="0.7",
         return_1h_pct="-2",
         base_duration_hours="0",
