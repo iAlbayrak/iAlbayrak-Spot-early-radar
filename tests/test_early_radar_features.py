@@ -936,3 +936,38 @@ def test_confirmed_breakout_has_phase_precedence_over_base_candidate():
     )
     assert result["phase"] == "BREAKOUT_CONFIRMED"
     assert result["bottoming_candidate"] is True
+
+
+
+def test_spot_bottoming_keeps_ohlcv_only_unknown_quality_as_research_candidate():
+    result = MODULE.spot_bottoming_assessment(
+        compression=False, long_consolidation=False, daily_base_compression=True,
+        swing_structure=True, obv_watch=True, volume_ratio=1.1,
+        return_1h=0.2, return_4h=0.5, relative_4h=-0.2, relative_1d=0.4,
+        btc_daily_state="bearish", rsi=48, trend_4h="mixed",
+        trend_1d="bearish", trend_1w="bearish", breakout_state="not_ready",
+        structure_broken=False, price_extended=False, quality_class="unknown",
+    )
+    assert result["bottoming_candidate"] is True
+    assert result["daily_base_compression"] is True
+    assert result["data_quality_caution"] is True
+    assert result["phase"] == "BASE_FORMING_UNCONFIRMED"
+
+
+def test_spot_target_scenarios_use_only_observed_resistance_and_historical_highs():
+    scenarios = MODULE.build_spot_target_scenarios(
+        price=100, atr=2,
+        structural_levels=[
+            {"price": 110, "target_price": 109.5, "source": "RESISTANCE_4H", "timeframe": "4h"},
+            {"price": 150, "target_price": 149.5, "source": "RESISTANCE_1D", "timeframe": "1d"},
+        ],
+        high_30d=110, high_90d=220,
+    )
+    assert [row["target_price"] for row in scenarios] == [109.5, 149.5, 219.5]
+    assert scenarios[0]["upside_pct"] == 9.5
+    assert scenarios[-1]["source"] == "90D_HIGH"
+    assert all("probability" not in row for row in scenarios)
+
+
+def test_spot_target_scenarios_do_not_invent_targets_without_observed_levels():
+    assert MODULE.build_spot_target_scenarios(100, 2, [], None, None) == []
