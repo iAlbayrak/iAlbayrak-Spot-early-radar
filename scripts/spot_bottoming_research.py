@@ -15,6 +15,14 @@ from typing import Any
 def _number(row: dict[str, Any], *keys: str) -> float | None:
     for key in keys:
         value = row.get(key)
+        if isinstance(value, dict):
+            for nested in ("1d", "4h", "30d", "60d", "90d"):
+                try:
+                    result = float(value.get(nested))
+                except (TypeError, ValueError):
+                    continue
+                if math.isfinite(result):
+                    return result
         try:
             result = float(value)
         except (TypeError, ValueError):
@@ -47,9 +55,7 @@ def classify_research_row(row: dict[str, Any]) -> dict[str, Any]:
     trend_4h = str(row.get("trend_4h") or "unknown").lower()
     trend_1d = str(row.get("trend_1d") or "unknown").lower()
     trend_1w = str(row.get("trend_1w") or "unknown").lower()
-    rel = _number(row, "relative_strength_vs_btc_pct_points")
-    if rel is None:
-        rel = _number(row, "relative_strength_vs_btc")
+    rel = _number(row, "relative_strength_vs_btc_pct_points", "relative_strength_vs_btc")
     vol = _number(row, "relative_volume_20h", "volume_anomaly_ratio_vs_prior_20h")
     ret1 = _number(row, "return_1h_pct")
     ret4 = _number(row, "return_4h_pct")
@@ -61,11 +67,15 @@ def classify_research_row(row: dict[str, Any]) -> dict[str, Any]:
         _truth(row, "spot_daily_base_compression", "range_compression_watch")
         or base_duration >= 72
     )
+    structure_labels = " ".join([
+        _list_text(row.get("inverse_head_shoulders_state")),
+        _list_text(row.get("inverse_head_shoulders_state_1d")),
+        _list_text(row.get("candlestick_patterns")),
+    ])
     price_structure = bool(
         _truth(row, "spot_double_bottom_candidate", "rising_lows")
         or _truth(row, "spot_bottoming_candidate")
-        or "inverse_head_shoulders" in _list_text(row.get("inverse_head_shoulders_state"))
-        or "inverse_head_shoulders" in _list_text(row.get("inverse_head_shoulders_state_1d"))
+        or "inverse_head_shoulders" in structure_labels
     )
     accumulation_flow = bool(
         _truth(row, "obv_accumulation_watch")
@@ -74,12 +84,10 @@ def classify_research_row(row: dict[str, Any]) -> dict[str, Any]:
             and ret1 is not None and -1.0 <= ret1 <= 2.0
         )
     )
-    market_resilience = bool(
-        rel is not None and rel >= 0.0
-    )
+    market_resilience = bool(rel is not None and rel >= 0.0)
     btc_bearish_resilience = bool(
         rel is not None and rel >= -1.5
-        and str(row.get("btc_1d_state") or "").lower() == "bearish"
+        and "btc_daily_bearish_context" in risk_flags
     )
     market_resilience = market_resilience or btc_bearish_resilience
 
@@ -94,16 +102,17 @@ def classify_research_row(row: dict[str, Any]) -> dict[str, Any]:
     independent_count = sum(families.values())
     extended = bool(
         _truth(row, "extended_move")
-        or (ret1 is not None and ret1 >= 8.0)
+        or (ret1 is not None and abs(ret1) >= 7.0)
         or (ret4 is not None and ret4 >= 18.0)
     )
     broken = any(token in risk_flags for token in (
+        "market_structure_broken", "market_structure_degrading",
         "structure_break", "hard_break", "support_lost", "lower_low_invalidation"
     ))
     candidate = bool(
         independent_count >= 2
         and (base_contraction or price_structure)
-        and quality not in {"needs_data_review"}
+        and quality != "needs_data_review"
         and not broken and not extended
     )
     high_confidence = bool(
