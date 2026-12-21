@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import early_radar_scan as S
 from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol
 import telegram_notify as N
-from discovery_replay import research_discovery_variants, forward_outcome
+from discovery_replay import research_discovery_variants, forward_outcome, select_independent_gate_episodes
 
 TF_MS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 
@@ -206,11 +206,13 @@ def diagnose(ex, source, symbol, args, btc, eth, universe, now_ms):
                     "research_gate_wider_momentum", "research_gate_resistance_room_8_12",
                     "research_gate_early_base_reclaim"):
         subset = df[df[variant].fillna(False)]
+        episodes = select_independent_gate_episodes(subset, variant, min_gap_hours=168)
         for horizon in (24, 72, 168):
             label = f"{horizon}h"
             covered = subset[subset[f"{label}_observations"].fillna(0) >= horizon]
+            episode_covered = episodes[episodes[f"{label}_observations"].fillna(0) >= horizon]
             if covered.empty:
-                print(f"RESEARCH_VARIANT={variant} HORIZON={horizon}h DECISIONS={len(subset)} COVERED=0")
+                print(f"RESEARCH_VARIANT={variant} HORIZON={horizon}h DECISIONS={len(subset)} EPISODES={len(episodes)} COVERED=0")
                 continue
             print(
                 f"RESEARCH_VARIANT={variant} HORIZON={horizon}h DECISIONS={len(subset)} "
@@ -218,9 +220,20 @@ def diagnose(ex, source, symbol, args, btc, eth, universe, now_ms):
                 f"MEAN_CLOSE={covered[f'{label}_close_return_pct'].mean():.2f}% "
                 f"MEAN_MFE={covered[f'{label}_mfe_pct'].mean():.2f}% "
                 f"MEAN_MAE={covered[f'{label}_mae_pct'].mean():.2f}% "
-                f"MFE_GE_10={100*(covered[f'{label}_mfe_pct']>=10).mean():.1f}%"
+                f"MFE_GE_10={100*(covered[f'{label}_mfe_pct']>=10).mean():.1f}% "
+                f"INDEPENDENT_EPISODES={len(episodes)} EPISODE_COVERED={len(episode_covered)} "
+                f"EPISODE_POSITIVE_CLOSE={100*(episode_covered[f'{label}_close_return_pct']>0).mean():.1f}% "
+                f"EPISODE_MEAN_CLOSE={episode_covered[f'{label}_close_return_pct'].mean():.2f}%"
+                if not episode_covered.empty else
+                f"RESEARCH_VARIANT={variant} HORIZON={horizon}h DECISIONS={len(subset)} "
+                f"COVERED={len(covered)} POSITIVE_CLOSE={100*(covered[f'{label}_close_return_pct']>0).mean():.1f}% "
+                f"MEAN_CLOSE={covered[f'{label}_close_return_pct'].mean():.2f}% "
+                f"MEAN_MFE={covered[f'{label}_mfe_pct'].mean():.2f}% "
+                f"MEAN_MAE={covered[f'{label}_mae_pct'].mean():.2f}% "
+                f"MFE_GE_10={100*(covered[f'{label}_mfe_pct']>=10).mean():.1f}% "
+                f"INDEPENDENT_EPISODES={len(episodes)} EPISODE_COVERED=0"
             )
-    print("RESEARCH_VARIANT_NOTE=overlapping replay observations are not independent trades; discovery variants are not entry signals")
+    print("RESEARCH_VARIANT_NOTE=decisions overlap; 168h episode samples reduce repeated counting but are not statistically independent; variants are not entry signals")
     flags = Counter(flag.strip() for item in df.risk_flags.fillna("") for flag in str(item).split(";") if flag.strip())
     if flags:
         print("Frequent flags:", ", ".join(f"{k}={v}" for k, v in flags.most_common(8)))
