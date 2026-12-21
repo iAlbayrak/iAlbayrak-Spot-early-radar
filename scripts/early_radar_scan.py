@@ -64,6 +64,10 @@ def features(d):
     # Longer base: spot moves often develop over several days, not only the last 20 hours.
     d["base_range_pct"]=(d.high.rolling(72,min_periods=48).max()-d.low.rolling(72,min_periods=48).min())/c.replace(0,float("nan"))*100
     d["base_range_pct_prev"]=d["base_range_pct"].shift(72)
+    # Daily-frame callers use these 30/60-bar windows as multi-week base context.
+    d["range_30bar_pct"]=(d.high.rolling(30,min_periods=24).max()-d.low.rolling(30,min_periods=24).min())/c.replace(0,float("nan"))*100
+    d["range_30bar_pct_prev"]=d["range_30bar_pct"].shift(30)
+    d["range_60bar_pct"]=(d.high.rolling(60,min_periods=48).max()-d.low.rolling(60,min_periods=48).min())/c.replace(0,float("nan"))*100
     for bars, label in [(30, "ret_30d"), (60, "ret_60d"), (90, "ret_90d")]:
         d[label]=(c/c.shift(bars)-1)*100
     d["upperwick"]=(d.high-pd.concat([d.open,c],axis=1).max(axis=1))/d.open.replace(0,float("nan"))*100
@@ -411,7 +415,8 @@ def spot_bottoming_assessment(*, compression, long_consolidation, swing_structur
                                relative_4h, relative_1d, btc_daily_state,
                                rsi, trend_4h, trend_1d, trend_1w,
                                breakout_state, structure_broken=False,
-                               price_extended=False, quality_class="unknown"):
+                               price_extended=False, quality_class="unknown",
+                               daily_base_compression=False):
     """Research-only spot phase classifier focused on base formation before expansion.
 
     Daily trend is the primary directional context, 4h is tactical timing,
@@ -419,7 +424,7 @@ def spot_bottoming_assessment(*, compression, long_consolidation, swing_structur
     resilience during a bearish BTC day; positive 4h leadership is not mandatory.
     This classifier never changes entry, Telegram, or execution eligibility.
     """
-    base = bool(compression or long_consolidation)
+    base = bool(compression or long_consolidation or daily_base_compression)
     flow = bool(
         obv_watch or (
             ok(volume_ratio) and float(volume_ratio) >= 1.2
@@ -445,7 +450,7 @@ def spot_bottoming_assessment(*, compression, long_consolidation, swing_structur
     no_active_breakdown = not structure_broken and (
         not ok(return_4h) or float(return_4h) > -8.0
     )
-    data_ok = quality_class not in {"needs_data_review", "unknown"}
+    # Unknown execution metadata must not erase a valid OHLCV research observation.\n    # It remains explicitly cautioned and cannot by itself authorize a live alert.\n    data_ok = quality_class != "needs_data_review"
     candidate = bool(
         evidence_count >= 2
         and (base or bool(swing_structure))
@@ -1213,9 +1218,16 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and not is_price_extended(ret1, ret4, breakout_state)
         and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
     )
+    daily_base_compression = bool(
+        z is not None and ok(z.get("range_30bar_pct"))
+        and ok(z.get("range_30bar_pct_prev"))
+        and float(z.get("range_30bar_pct_prev")) > 0
+        and float(z.get("range_30bar_pct")) <= float(z.get("range_30bar_pct_prev")) * 0.85
+    )
     btc_daily_state = btc.get("1d", {}).get("state", "unknown")
     spot_phase = spot_bottoming_assessment(
         compression=bool(compression), long_consolidation=bool(long_consolidation),
+        daily_base_compression=daily_base_compression,
         swing_structure=swing_structure_any_tf, obv_watch=obv_accumulation_watch,
         volume_ratio=vr, return_1h=ret1, return_4h=ret4,
         relative_4h=rel.get("4h"), relative_1d=rel.get("1d"),
@@ -1281,7 +1293,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
-      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],"spot_structural_target_scenarios":(tp_plan.get("overhead_resistance_levels") or [])[:3],
+      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_data_quality_caution":spot_phase["data_quality_caution"],"spot_daily_base_compression":spot_phase["daily_base_compression"],"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],"spot_structural_target_scenarios":(tp_plan.get("overhead_resistance_levels") or [])[:3],
       "take_profit_plan":tp_plan,"structure_health":structure_health,
       "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"preparation_evidence_count":preparation_evidence_count,"preparation_evidence_families":preparation_evidence_families,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
