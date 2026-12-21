@@ -198,6 +198,46 @@ def forward_outcome(hourly: pd.DataFrame, decision_ms: int, entry_price: float,
 
 
 
+def select_independent_gate_episodes(
+    frame: pd.DataFrame,
+    gate_column: str,
+    min_gap_hours: float = 168.0,
+    time_column: str = "time_utc",
+    symbol_column: str = "symbol",
+    exchange_column: str = "exchange_source",
+) -> pd.DataFrame:
+    """Select the first qualifying decision in each non-overlapping symbol episode.
+
+    Episodes are separated by a minimum elapsed-time gap, independently for each
+    exchange/symbol pair. This is a reporting aid: it does not alter scanner gates
+    or imply that episodes are statistically independent market observations.
+    """
+    required = {gate_column, time_column, symbol_column, exchange_column}
+    if frame is None or frame.empty or not required.issubset(frame.columns):
+        return frame.iloc[0:0].copy() if isinstance(frame, pd.DataFrame) else pd.DataFrame()
+    try:
+        gap_ms = float(min_gap_hours) * TF_MS["1h"]
+    except (TypeError, ValueError):
+        raise ValueError("min_gap_hours must be a positive finite number")
+    if not math.isfinite(gap_ms) or gap_ms <= 0:
+        raise ValueError("min_gap_hours must be a positive finite number")
+    candidates = frame.loc[frame[gate_column].fillna(False).astype(bool)].copy()
+    if candidates.empty:
+        return candidates
+    candidates["_episode_time"] = pd.to_datetime(candidates[time_column], utc=True, errors="coerce")
+    candidates = candidates.dropna(subset=["_episode_time"])
+    selected = []
+    for _, group in candidates.groupby([exchange_column, symbol_column], dropna=False, sort=True):
+        group = group.sort_values("_episode_time", kind="stable")
+        last_selected_ms = None
+        for index, row in group.iterrows():
+            current_ms = int(row["_episode_time"].value // 1_000_000)
+            if last_selected_ms is None or current_ms - last_selected_ms >= gap_ms:
+                selected.append(index)
+                last_selected_ms = current_ms
+    return frame.loc[selected].copy() if selected else frame.iloc[0:0].copy()
+
+
 def research_discovery_variants(result: Mapping) -> dict:
     """Evaluate one-factor research variants without changing live scanner gates.
 
