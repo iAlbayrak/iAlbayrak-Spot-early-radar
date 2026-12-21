@@ -1465,21 +1465,31 @@ def main():
             quote_volume = float(row.get("quote_volume_24h_usdt") or 0)
             change_24h = float(row.get("change_24h_pct") or 0)
             rebound_24h = float(row.get("rebound_from_24h_low_pct") or 0)
-            discovery_min_volume = float(RULES.get("discovery_mover_min_quote_volume_usdt", 100000))
-            discovery_scan = bool(quote_volume >= discovery_min_volume and (
-                change_24h >= float(RULES.get("discovery_mover_min_change_24h_pct", 6))
-                or rebound_24h >= float(RULES.get("discovery_mover_min_rebound_pct", 4))
-                or (change_7d is not None and change_7d >= float(RULES.get("discovery_mover_min_change_7d_pct", 20)))
-                or (peak_7d is not None and peak_7d >= float(RULES.get("discovery_mover_min_peak_from_trough_7d_pct", 30)))
-            ))
+            # The dedicated research slice now seeks quiet bases, not coins that
+            # have already printed a large 24h/7d move. Strong active movers remain
+            # covered by the separate priority lane.
+            discovery_min_volume = float(RULES.get("discovery_base_min_quote_volume_usdt", 100000))
+            max_abs_24h = float(RULES.get("discovery_base_max_abs_change_24h_pct", 8.0))
+            max_abs_7d = float(RULES.get("discovery_base_max_abs_change_7d_pct", 22.0))
+            quiet_24h = abs(change_24h) <= max_abs_24h
+            quiet_7d = change_7d is None or abs(float(change_7d)) <= max_abs_7d
+            not_already_extended = peak_7d is None or float(peak_7d) < float(RULES.get("discovery_base_max_peak_from_trough_7d_pct", 28.0))
+            discovery_scan = bool(
+                quote_volume >= discovery_min_volume
+                and quiet_24h and quiet_7d and not_already_extended
+            )
+            # Liquidity is a minimum quality filter; among qualifying names,
+            # flatter recent price action receives priority for OHLCV base analysis.
+            liquidity_component = min(max(quote_volume, 0.0) / max(discovery_min_volume, 1.0), 10.0)
+            quietness_component = max(0.0, 10.0 - abs(change_24h))
+            weekly_component = max(0.0, 10.0 - abs(float(change_7d))) if change_7d is not None else 5.0
             row["change_7d_pct"] = change_7d
             row["peak_from_trough_7d_pct"] = peak_7d
             row["discovery_scan"] = discovery_scan
-            row["discovery_score"] = round(max(
-                change_24h, rebound_24h * 0.75,
-                (change_7d or 0) * float(RULES.get("discovery_mover_7d_score_weight", 0.5)),
-                (peak_7d or 0) * 0.5,
-            ), 3) if discovery_scan else None
+            row["discovery_score"] = round(
+                liquidity_component * 2.0 + quietness_component + weekly_component,
+                3
+            ) if discovery_scan else None
             eligible_rows.append(row)
 
         scan_rotation_slot = int(rotation_state.get("scan_rotation_counter", 0))
