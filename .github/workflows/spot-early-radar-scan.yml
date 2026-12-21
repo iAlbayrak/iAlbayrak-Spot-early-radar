@@ -2,7 +2,9 @@ name: Spot Early Radar Technical Scan
 
 on:
   push:
-    branches: [research/discovery-lane-rebuild-2026-12]
+    branches:
+      - research/discovery-lane-rebuild-2026-12
+      - research/early-discovery-tuning-2026-12
     paths:
       - "scripts/early_radar_scan.py"
       - "scripts/market_universe.py"
@@ -56,9 +58,13 @@ jobs:
             reports/spot_quality_universe.csv
             reports/early_radar_report.json
             reports/early_radar_candidates.csv
+            reports/early_radar_spot_bottoming_candidates.csv
             reports/early_radar_all_results.csv
             reports/early_radar_watchlist.csv
             reports/early_radar_early_watchlist.csv
+            reports/early_radar_top10_potential.csv
+            reports/early_radar_universe_audit.csv
+            reports/early_radar_mover_audit.csv
             reports/early_radar_backtest.json
             reports/early_radar_backtest_signals.csv
           if-no-files-found: warn
