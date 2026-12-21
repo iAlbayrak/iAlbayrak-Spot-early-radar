@@ -264,3 +264,182 @@ def test_snapshot_archive_replay_inputs_keep_exchanges_separate():
     assert {item["exchange_source"] for item in decisions} == {"binance", "okx"}
     prices = {item["exchange_source"]: item["decision_price"] for item in decisions}
     assert prices == {"binance": 100.0, "okx": 200.0}
+
+def test_weekly_history_requires_coverage_and_uses_sequential_low_to_later_high():
+    from discovery_replay import rolling_peak_from_trough_pct, rolling_change_pct, update_symbol_price_history
+
+    day = 86_400_000
+    now = 10 * day
+    samples = [
+        {"symbol": "X/USDT", "exchange_source": "okx", "timestamp_ms": (now - i * day),
+         "close": 100 + i, "high": 110 + i, "low": 90 + i}
+        for i in range(7, -1, -1)
+    ]
+    history = update_symbol_price_history({}, samples, now)
+    rows = history["okx:X/USDT"]
+    assert len(rows) == 8
+    assert rolling_peak_from_trough_pct(rows, now) is not None
+    assert rolling_change_pct(120, rows, now) is not None
+    assert rolling_peak_from_trough_pct(rows[-4:], now) is None
+
+
+def test_weekly_history_isolated_by_exchange_and_replaces_duplicate_candles():
+    from discovery_replay import update_symbol_price_history
+
+    day = 86_400_000
+    sample = {"symbol": "X/USDT", "exchange_source": "okx", "timestamp_ms": day,
+              "close": 10, "high": 12, "low": 9}
+    result = update_symbol_price_history({}, [sample, dict(sample, close=11, high=13)], 10 * day)
+    assert result["okx:X/USDT"] == [{"timestamp_ms": day, "close": 11.0, "high": 13.0, "low": 9.0}]
+    assert "gateio:X/USDT" not in result
+
+def test_resistance_room_variant_is_research_only_and_keeps_risk_reward_guards():
+    from discovery_replay import research_discovery_variants
+
+    eligible = {
+        "early_watch_score": 25, "trend_4h": "mixed", "trend_1d": "bearish",
+        "rsi_1h": 55, "return_1h_pct": 1, "return_4h_pct": 2,
+        "quality_class": "caution", "breakout_state": "not_ready",
+        "nearest_overhead_resistance_room_pct": 10,
+        "structural_risk_pct": 5, "spread_pct": 0.3,
+        "price_last_closed_1h": 100,
+        "take_profit_plan": {"tp1_reference": 110},
+        "preparation_evidence_count": 2,
+        "structure_health": {"state": "healthy"},
+    }
+    flags = research_discovery_variants(eligible)
+    assert flags["research_gate_resistance_room_8_12"] is True
+    assert flags["research_gate_current_reconstructed"] is False
+
+    assert not research_discovery_variants(
+        dict(eligible, nearest_overhead_resistance_room_pct=12.1)
+    )["research_gate_resistance_room_8_12"]
+    assert not research_discovery_variants(
+        dict(eligible, structural_risk_pct=10.1)
+    )["research_gate_resistance_room_8_12"]
+    assert not research_discovery_variants(
+        dict(eligible, spread_pct=0.51)
+    )["research_gate_resistance_room_8_12"]
+    assert not research_discovery_variants(
+        dict(eligible, structure_health={"state": "broken"})
+    )["research_gate_resistance_room_8_12"]
+    assert not research_discovery_variants(
+        dict(eligible, preparation_evidence_count=1)
+    )["research_gate_resistance_room_8_12"]
+    assert not research_discovery_variants(
+        dict(eligible, take_profit_plan={"tp1_reference": 107})
+    )["research_gate_resistance_room_8_12"]
+
+
+def test_early_base_reclaim_variant_is_conservative_and_research_only():
+    from discovery_replay import research_discovery_variants
+
+    calm = {
+        "early_watch_score": 18, "trend_4h": "mixed", "trend_1d": "bearish",
+        "rsi_1h": 52, "return_1h_pct": 0.8, "return_4h_pct": 2.0,
+        "quality_class": "caution", "breakout_state": "not_ready",
+        "nearest_overhead_resistance_room_pct": 8.0,
+        "structural_risk_pct": 7.0, "spread_pct": 0.5,
+        "price_last_closed_1h": 100.0,
+        "take_profit_plan": {"tp1_reference": 108.0},
+        "preparation_evidence_count": 2,
+        "structure_health": {"state": "healthy"},
+    }
+    assert research_discovery_variants(calm)["research_gate_early_base_reclaim"] is True
+    assert research_discovery_variants(
+        dict(calm, return_1h_pct=2.0)
+    )["research_gate_early_base_reclaim"] is False
+    assert research_discovery_variants(
+        dict(calm, return_4h_pct=5.0)
+    )["research_gate_early_base_reclaim"] is False
+    assert research_discovery_variants(
+        dict(calm, preparation_evidence_count=1)
+    )["research_gate_early_base_reclaim"] is False
+    assert research_discovery_variants(
+        dict(calm, spread_pct=0.76)
+    )["research_gate_early_base_reclaim"] is False
+    assert research_discovery_variants(
+        dict(calm, quality_class="high_execution_risk")
+    )["research_gate_early_base_reclaim"] is False
+
+
+def test_independent_gate_episodes_keep_first_signal_and_separate_symbols_and_exchanges():
+    from discovery_replay import select_independent_gate_episodes
+
+    rows = [
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "2026-01-01T00:00:00Z", "gate": True, "value": 1},
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "2026-01-04T00:00:00Z", "gate": True, "value": 2},
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "2026-01-08T00:00:00Z", "gate": True, "value": 3},
+        {"exchange_source": "okx", "symbol": "Y/USDT", "time_utc": "2026-01-02T00:00:00Z", "gate": True, "value": 4},
+        {"exchange_source": "gateio", "symbol": "X/USDT", "time_utc": "2026-01-02T00:00:00Z", "gate": True, "value": 5},
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "2026-01-01T00:00:00Z", "gate": False, "value": 6},
+    ]
+    selected = select_independent_gate_episodes(pd.DataFrame(rows), "gate", min_gap_hours=168)
+    assert set(selected["value"]) == {1, 3, 4, 5}
+    assert len(selected) == 4
+
+
+def test_independent_gate_episodes_reject_invalid_gap_and_ignore_invalid_times():
+    import pytest
+    from discovery_replay import select_independent_gate_episodes
+
+    frame = pd.DataFrame([
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "bad", "gate": True},
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "2026-01-01T00:00:00Z", "gate": True},
+    ])
+    assert len(select_independent_gate_episodes(frame, "gate")) == 1
+    with pytest.raises(ValueError):
+        select_independent_gate_episodes(frame, "gate", min_gap_hours=0)
+
+
+
+def test_forward_outcome_labels_upside_targets_and_first_hit_drawdown():
+    frame = pd.DataFrame({
+        "ts": [i * 3_600_000 for i in range(5)],
+        "open": [100, 100, 100, 100, 100],
+        "high": [101, 108, 121, 151, 205],
+        "low": [99, 95, 97, 99, 100],
+        "close": [100, 105, 118, 148, 200],
+        "volume": [1, 1, 1, 1, 1],
+    })
+    result = forward_outcome(frame, 3_600_000, 100, 4)
+    assert result["target_20_hit"] is True
+    assert result["target_20_first_hit_hours"] == 2
+    assert result["target_20_mae_before_hit_pct"] == -5.0
+    assert result["target_50_hit"] is True
+    assert result["target_50_first_hit_hours"] == 3
+    assert result["target_100_hit"] is True
+    assert result["target_100_first_hit_hours"] == 4
+    assert result["target_200_hit"] is False
+    assert result["target_200_first_hit_hours"] is None
+
+
+def test_discovery_summary_reports_spot_bottoming_target_hit_rates():
+    from discovery_replay import summarize_discovery_variants
+
+    rows = [
+        {
+            "research_gate_spot_bottoming": True,
+            "24h_observations": 24, "24h_close_return_pct": 8.0,
+            "24h_mfe_pct": 55.0, "24h_mae_pct": -4.0,
+            "target_20_hit": True, "target_20_first_hit_hours": 12,
+            "target_50_hit": True, "target_50_first_hit_hours": 23,
+            "target_100_hit": False, "target_100_first_hit_hours": None,
+            "target_200_hit": False, "target_200_first_hit_hours": None,
+        },
+        {
+            "research_gate_spot_bottoming": True,
+            "24h_observations": 24, "24h_close_return_pct": -2.0,
+            "24h_mfe_pct": 10.0, "24h_mae_pct": -8.0,
+            "target_20_hit": False, "target_20_first_hit_hours": None,
+            "target_50_hit": False, "target_50_first_hit_hours": None,
+            "target_100_hit": False, "target_100_first_hit_hours": None,
+            "target_200_hit": False, "target_200_first_hit_hours": None,
+        },
+    ]
+    summary = summarize_discovery_variants(rows, horizons=(24,))
+    spot = next(row for row in summary if row["variant"] == "research_gate_spot_bottoming")
+    assert spot["candidate_decisions"] == 2
+    assert spot["target_hit_rates_pct"]["20"] == 50.0
+    assert spot["target_hit_rates_pct"]["50"] == 50.0
+    assert spot["median_target_first_hit_hours"]["20"] == 12.0

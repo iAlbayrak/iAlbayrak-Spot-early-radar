@@ -53,3 +53,23 @@ def test_performance_summary_excludes_legacy_and_exchange_mismatched_alerts():
     assert result["excluded_unmatched_source_alert_count"] == 3
     assert result["all_alerts"]["1d"]["n"] == 1
     assert result["all_alerts"]["1d"]["avg_close_return_pct"] == -2.0
+
+def test_performance_summary_reports_event_order_separately_from_close_returns():
+    alerts = [
+        {"phase": "CONFIRMED_BREAKOUT", "exchange_source": "okx", "outcome_source_status": "measured_on:okx",
+         "outcomes": {"1d": {"end_close_return_pct": -4.0, "first_level_event": "tp1_first",
+                             "first_level_net_return_pct": 7.6}}},
+        {"phase": "CONFIRMED_BREAKOUT", "exchange_source": "okx", "outcome_source_status": "measured_on:okx",
+         "outcomes": {"1d": {"end_close_return_pct": 2.0, "first_level_event": "stop_first",
+                             "first_level_net_return_pct": -8.4}}},
+        {"phase": "CONFIRMED_BREAKOUT", "exchange_source": "okx", "outcome_source_status": "measured_on:okx",
+         "outcomes": {"1d": {"end_close_return_pct": 1.0, "first_level_event": "ambiguous_same_candle",
+                             "first_level_net_return_pct": None}}},
+    ]
+    metrics = summarize_alerts(alerts)["all_alerts"]["1d"]
+    assert metrics["positive_close_rate_pct"] == 66.67
+    assert metrics["first_level_resolved_n"] == 2
+    assert metrics["tp1_first_rate_pct_of_resolved"] == 50.0
+    assert metrics["stop_first_rate_pct_of_resolved"] == 50.0
+    assert metrics["ambiguous_same_candle_n"] == 1
+    assert metrics["mean_first_level_net_return_pct"] == -0.4

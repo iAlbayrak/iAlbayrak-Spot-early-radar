@@ -31,6 +31,49 @@ def _exchange_id(alert):
     return source if source else None
 
 
+def first_target_or_stop_event(candles, entry_price, stop_price=None, tp1_price=None,
+                              round_trip_cost_pct=0.4):
+    """Evaluate hourly event order; same-candle stop/target touches are explicitly ambiguous."""
+    try:
+        entry = float(entry_price)
+        stop = float(stop_price) if stop_price is not None else None
+        target = float(tp1_price) if tp1_price is not None else None
+        cost = float(round_trip_cost_pct)
+        if not (entry > 0 and cost >= 0):
+            return {"event": "invalid_levels", "bar_index": None, "net_return_pct": None}
+        if stop is not None and not (0 < stop < entry):
+            return {"event": "invalid_levels", "bar_index": None, "net_return_pct": None}
+        if target is not None and target <= entry:
+            return {"event": "invalid_levels", "bar_index": None, "net_return_pct": None}
+    except (TypeError, ValueError):
+        return {"event": "invalid_levels", "bar_index": None, "net_return_pct": None}
+    valid_candles = []
+    for candle in candles or []:
+        try:
+            timestamp, high, low = int(candle[0]), float(candle[2]), float(candle[3])
+            if high >= low > 0:
+                valid_candles.append((timestamp, high, low))
+        except (TypeError, ValueError, IndexError):
+            continue
+    valid_candles.sort(key=lambda item: item[0])
+    for index, (_, high, low) in enumerate(valid_candles):
+        stop_hit = stop is not None and low <= stop
+        target_hit = target is not None and high >= target
+        if stop is None and target_hit:
+            return {"event": "tp1_hit_stop_unknown", "bar_index": index, "net_return_pct": None}
+        if stop_hit and target_hit:
+            return {"event": "ambiguous_same_candle", "bar_index": index, "net_return_pct": None}
+        if stop_hit:
+            return {"event": "stop_first", "bar_index": index,
+                    "net_return_pct": round((stop / entry - 1.0) * 100.0 - cost, 4)}
+        if target_hit:
+            return {"event": "tp1_first", "bar_index": index,
+                    "net_return_pct": round((target / entry - 1.0) * 100.0 - cost, 4)}
+    if stop is None:
+        return {"event": "stop_level_missing_no_target_hit", "bar_index": None, "net_return_pct": None}
+    return {"event": "no_level_hit", "bar_index": None, "net_return_pct": None}
+
+
 def main():
     if not PATH.exists():
         print("OUTCOME_LOG_EMPTY=true")
@@ -53,8 +96,14 @@ def main():
             continue
         outcomes = alert.setdefault("outcomes", {})
         elapsed_hours = (now_ms - stamp_ms) / CANDLE_MS
-        due = [(label, bars) for label, bars in HORIZONS.items()
-               if elapsed_hours >= bars and label not in outcomes]
+        due = [
+            (label, bars) for label, bars in HORIZONS.items()
+            if elapsed_hours >= bars and (
+                label not in outcomes
+                or not isinstance(outcomes.get(label), dict)
+                or "first_level_event" not in outcomes[label]
+            )
+        ]
         if not due:
             continue
         exchange_id = _exchange_id(alert)
@@ -106,6 +155,12 @@ def main():
                 window_candles = [c for c in closed if int(c[0]) >= first_full_candle_ms]
                 price = float(alert["entry_reference_price"])
                 target_plan = alert.get("take_profit_plan") or {}
+                stop_reference = alert.get("structural_invalidation_reference")
+                tp1_reference = target_plan.get("tp1_reference")
+                round_trip_cost = 2.0 * (
+                    float(alert.get("fee_pct_per_side", 0.1))
+                    + float(alert.get("slippage_pct_per_side", 0.1))
+                )
                 for label, bars in due:
                     if len(window_candles) < bars:
                         continue
@@ -122,8 +177,15 @@ def main():
                                 "target_upside_pct": target_plan.get(f"{target_name}_upside_pct"),
                                 "hit_by_high_within_horizon": bool(max_high >= float(target_price)),
                             }
+                    event_order = first_target_or_stop_event(
+                        window, price, stop_reference, tp1_reference, round_trip_cost
+                    )
                     alert.setdefault("outcomes", {})[label] = {
                         "exchange_source": exchange_id,
+                        "first_level_event": event_order["event"],
+                        "first_level_event_bar_index": event_order["bar_index"],
+                        "first_level_net_return_pct": event_order["net_return_pct"],
+                        "round_trip_cost_pct_assumed": round_trip_cost,
                         "observed_bars": len(window),
                         "end_close_return_pct": round((last_close / price - 1) * 100, 4),
                         "mfe_pct": round((max_high / price - 1) * 100, 4),

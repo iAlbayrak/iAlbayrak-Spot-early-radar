@@ -10,7 +10,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from early_radar_shared import early_setup_points as shared_early_setup_points, obv_flow_metrics
 from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol, select_rotating_scan_universe
-from discovery_replay import build_ohlcv_snapshot_rows, build_scan_universe_audit
+from discovery_replay import (build_ohlcv_snapshot_rows, build_scan_universe_audit,
+                               rolling_change_pct, rolling_peak_from_trough_pct, update_symbol_price_history)
 
 
 def is_equity_linked_symbol(symbol):
@@ -63,6 +64,10 @@ def features(d):
     # Longer base: spot moves often develop over several days, not only the last 20 hours.
     d["base_range_pct"]=(d.high.rolling(72,min_periods=48).max()-d.low.rolling(72,min_periods=48).min())/c.replace(0,float("nan"))*100
     d["base_range_pct_prev"]=d["base_range_pct"].shift(72)
+    # Daily-frame callers use these 30/60-bar windows as multi-week base context.
+    d["range_30bar_pct"]=(d.high.rolling(30,min_periods=24).max()-d.low.rolling(30,min_periods=24).min())/c.replace(0,float("nan"))*100
+    d["range_30bar_pct_prev"]=d["range_30bar_pct"].shift(30)
+    d["range_60bar_pct"]=(d.high.rolling(60,min_periods=48).max()-d.low.rolling(60,min_periods=48).min())/c.replace(0,float("nan"))*100
     for bars, label in [(30, "ret_30d"), (60, "ret_60d"), (90, "ret_90d")]:
         d[label]=(c/c.shift(bars)-1)*100
     d["upperwick"]=(d.high-pd.concat([d.open,c],axis=1).max(axis=1))/d.open.replace(0,float("nan"))*100
@@ -405,13 +410,142 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
             "early_watch_note": "Diagnostic evidence summary only; raw points are not used to gate alerts."}
 
 
+def double_bottom_assessment(frame, tolerance_pct=2.5, min_separation=6, max_separation=80,
+                               min_rebound_pct=3.0):
+    """Detect two confirmed, similarly priced swing lows and their intervening neckline."""
+    if frame is None or len(frame) < min_separation + 6:
+        return {"state": "unknown", "is_candidate": False, "is_confirmed": False,
+                "low_1": None, "low_2": None, "neckline": None, "rebound_pct": None}
+    d = frame.tail(120).reset_index(drop=True)
+    lows = [float(v) for v in d["low"].tolist() if ok(v) and float(v) > 0]
+    pivots = _confirmed_swing_points(lows, "low")
+    pairs = []
+    for left_idx in range(len(pivots)):
+        for right_idx in range(left_idx + 1, len(pivots)):
+            i1, low1 = pivots[left_idx]
+            i2, low2 = pivots[right_idx]
+            separation = i2 - i1
+            if separation < min_separation or separation > max_separation:
+                continue
+            similarity = abs(low2 / low1 - 1.0) * 100.0
+            if similarity > tolerance_pct:
+                continue
+            between = d.iloc[i1 + 1:i2]
+            if between.empty:
+                continue
+            neckline = float(between["high"].max())
+            rebound = (neckline / max(low1, low2) - 1.0) * 100.0
+            if rebound >= min_rebound_pct:
+                pairs.append((i2, low1, low2, neckline, rebound))
+    if not pairs:
+        return {"state": "not_detected", "is_candidate": False, "is_confirmed": False,
+                "low_1": None, "low_2": None, "neckline": None, "rebound_pct": None}
+    _, low1, low2, neckline, rebound = max(pairs, key=lambda item: item[0])
+    current_close = float(d.iloc[-1]["close"])
+    confirmed = current_close > neckline
+    return {
+        "state": "confirmed" if confirmed else "forming",
+        "is_candidate": True,
+        "is_confirmed": confirmed,
+        "low_1": round(low1, 12), "low_2": round(low2, 12),
+        "neckline": round(neckline, 12), "rebound_pct": round(rebound, 2),
+    }
+
+
+def spot_bottoming_assessment(*, compression, long_consolidation, swing_structure,
+                               obv_watch, volume_ratio, return_1h, return_4h,
+                               relative_4h, relative_1d, btc_daily_state,
+                               rsi, trend_4h, trend_1d, trend_1w,
+                               breakout_state, structure_broken=False,
+                               price_extended=False, quality_class="unknown",
+                               daily_base_compression=False, double_bottom=False):
+    """Research-only spot phase classifier focused on base formation before expansion.
+
+    Daily trend is the primary directional context, 4h is tactical timing,
+    and weekly is the broader regime. Relative strength can be expressed as
+    resilience during a bearish BTC day; positive 4h leadership is not mandatory.
+    This classifier never changes entry, Telegram, or execution eligibility.
+    """
+    base = bool(compression or long_consolidation or daily_base_compression)
+    flow = bool(
+        obv_watch or (
+            ok(volume_ratio) and float(volume_ratio) >= 1.2
+            and ok(return_1h) and -1.0 <= float(return_1h) <= 2.0
+        )
+    )
+    market_resilience = bool(
+        (ok(relative_1d) and float(relative_1d) >= 0.0)
+        or (ok(relative_4h) and float(relative_4h) >= 0.0)
+        or (
+            btc_daily_state == "bearish"
+            and ok(relative_1d) and float(relative_1d) >= -1.5
+        )
+    )
+    families = {
+        "base_contraction": base,
+        "swing_support": bool(swing_structure),
+        "double_bottom_support": bool(double_bottom),
+        "accumulation_flow": flow,
+        "market_resilience": market_resilience,
+    }
+    evidence_count = sum(families.values())
+    valid_rsi = bool(ok(rsi) and 35.0 <= float(rsi) <= 68.0)
+    no_active_breakdown = not structure_broken and (
+        not ok(return_4h) or float(return_4h) > -8.0
+    )
+    # Unknown execution metadata must not erase a valid OHLCV research observation.
+    # It remains explicitly cautioned and cannot by itself authorize a live alert.
+    data_ok = quality_class != "needs_data_review"
+    candidate = bool(
+        evidence_count >= 2
+        and (base or bool(swing_structure) or bool(double_bottom))
+        and valid_rsi and no_active_breakdown and data_ok
+        and not price_extended
+    )
+
+    if breakout_state == "confirmed":
+        phase = "BREAKOUT_CONFIRMED"
+    elif trend_1d == "bearish" and trend_4h in {"bullish", "mixed"}:
+        phase = "SHORT_TERM_BOUNCE_LONG_TERM_BEARISH"
+    elif candidate and trend_1d in {"bullish", "mixed"}:
+        phase = "BOTTOMING_OR_BASE_CANDIDATE"
+    elif candidate:
+        phase = "BASE_FORMING_UNCONFIRMED"
+    elif trend_1d == "bearish":
+        phase = "DOWNTREND_WAIT_FOR_NEW_BASE"
+    elif trend_1d == "bullish":
+        phase = "DAILY_UPTREND"
+    else:
+        phase = "MIXED_OR_INSUFFICIENT_EVIDENCE"
+
+    return {
+        "phase": phase,
+        "bottoming_candidate": candidate,
+        "daily_base_compression": bool(daily_base_compression),
+        "double_bottom": bool(double_bottom),
+        "data_quality_caution": quality_class in {"unknown", "high_execution_risk"},
+        "evidence_count": evidence_count,
+        "evidence_families": [name for name, present in families.items() if present],
+        "trend_hierarchy": {
+            "weekly": trend_1w or "unknown",
+            "daily_primary": trend_1d or "unknown",
+            "four_hour_tactical": trend_4h or "unknown",
+        },
+        "note": (
+            "Research-only base/bottom assessment. Daily trend is primary; "
+            "4h is tactical. Not a buy instruction or probability."
+        ),
+    }
+
+
 def early_reversal_discovery_assessment(*, compression, swing_structure, obv_watch,
                                         volume_ratio, relative_4h, rsi, return_4h,
                                         quality_class, price_extended=False):
     """Surface early reversal evidence internally without relaxing entry/Telegram gates.
 
-    Three independent families are required: base contraction, confirmed swing
-    structure, positive flow/volume expansion, and coin-specific 4h leadership.
+    At least three of four independent evidence families are required: base
+    contraction, confirmed swing structure, positive flow/volume expansion, and
+    coin-specific 4h leadership. High-execution-risk observations remain report-only.
     Bearish 4h trend is allowed here because this is discovery-only, not an entry.
     """
     flow_confirmation = bool(
@@ -429,9 +563,11 @@ def early_reversal_discovery_assessment(*, compression, swing_structure, obv_wat
         ok(rsi) and 40.0 <= float(rsi) <= 68.0
         and (not ok(return_4h) or float(return_4h) > -8.0)
     )
-    acceptable_quality = quality_class not in {
-        "high_execution_risk", "needs_data_review", "unknown"
-    }
+    # This is an observation-only discovery lane, not an execution gate.
+    # Keep data-integrity failures out, but retain high-execution-risk movers
+    # when three independent reversal families agree. Their risk label is
+    # carried into the report; Telegram eligibility remains separately gated.
+    acceptable_quality = quality_class not in {"needs_data_review", "unknown"}
     eligible = bool(
         evidence_count >= 3 and valid_momentum and acceptable_quality
         and not price_extended
@@ -630,6 +766,64 @@ def build_tp_plan(price, atr, risk, resistance_1h, resistance_4h, resistance_1d,
         },
         "confidence_note": "Targets are structural price scenarios, not calibrated probabilities. Historical point-in-time testing must establish hit rates and maximum adverse excursion before score bands can be interpreted probabilistically."
     }
+
+def build_spot_target_scenarios(price, atr, structural_levels, high_30d=None, high_90d=None):
+    """Build upside scenarios only from observed overhead structure.
+
+    These are price levels, not probabilities or promised returns. No fixed
+    +20/+50/+100/+200 percent target is manufactured when no historical
+    resistance supports it.
+    """
+    if not ok(price) or float(price) <= 0:
+        return []
+    price = float(price)
+    atr_value = float(atr) if ok(atr) and float(atr) > 0 else price * 0.03
+    buffer = max(0.25 * atr_value, price * 0.001)
+    candidates = []
+    for item in structural_levels or []:
+        if not isinstance(item, dict):
+            continue
+        level = item.get("price")
+        if not ok(level) or float(level) <= price:
+            continue
+        target = float(item.get("target_price")) if ok(item.get("target_price")) else float(level) - buffer
+        if target <= price:
+            continue
+        candidates.append({
+            "target_price": round(target, 12),
+            "upside_pct": round((target / price - 1.0) * 100.0, 2),
+            "resistance_price": round(float(level), 12),
+            "source": item.get("source", "OBSERVED_OVERHEAD_RESISTANCE"),
+            "timeframe": item.get("timeframe", "structural"),
+            "status": "OBSERVED_STRUCTURE_SCENARIO",
+        })
+    for label, level in (("30d_high", high_30d), ("90d_high", high_90d)):
+        if not ok(level) or float(level) <= price:
+            continue
+        target = float(level) - buffer
+        if target <= price:
+            continue
+        candidates.append({
+            "target_price": round(target, 12),
+            "upside_pct": round((target / price - 1.0) * 100.0, 2),
+            "resistance_price": round(float(level), 12),
+            "source": label.upper(),
+            "timeframe": label,
+            "status": "HISTORICAL_HIGH_SCENARIO",
+        })
+    candidates.sort(key=lambda item: item["target_price"])
+    deduped = []
+    for item in candidates:
+        if deduped and abs(item["target_price"] / deduped[-1]["target_price"] - 1.0) <= 0.01:
+            # Preserve the closest observed source and attach the corroborating source.
+            existing = deduped[-1]
+            sources = existing.setdefault("corroborating_sources", [])
+            if item["source"] not in sources and item["source"] != existing["source"]:
+                sources.append(item["source"])
+            continue
+        deduped.append(item)
+    return deduped[:5]
+
 
 def build_support_resistance_comment(price, support, resistance, trend_1h, trend_4h, room_pct, flags):
     """Return a short Turkish note only when it adds decision-relevant context."""
@@ -1001,6 +1195,10 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     high90 = float(day.high.tail(90).max()) if len(day) >= 90 else None
     distance_high30 = (high30 / price - 1) * 100 if high30 is not None and high30 >= price else 0.0
     distance_high90 = (high90 / price - 1) * 100 if high90 is not None and high90 >= price else 0.0
+    spot_target_scenarios = build_spot_target_scenarios(
+        price, atr, tp_plan.get("overhead_resistance_levels", []),
+        high_30d=high30, high_90d=high90,
+    )
 
     swing_lows_any_tf = bool(
         rising_lows["rising_lows"] or rising_lows_4h["rising_lows"] or rising_lows_1d["rising_lows"]
@@ -1009,6 +1207,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         rising_highs["rising_highs"] or rising_highs_4h["rising_highs"] or rising_highs_1d["rising_highs"]
     )
     swing_structure_any_tf = swing_lows_any_tf or swing_highs_any_tf
+    double_bottom_4h = double_bottom_assessment(fs["4h"])
+    double_bottom_1d = double_bottom_assessment(day)
+    double_bottom_any_tf = bool(double_bottom_4h["is_candidate"] or double_bottom_1d["is_candidate"])
     relative_strength_positive = bool(ok(rel.get("4h")) and float(rel.get("4h")) > 0)
     early_watch = early_watch_assessment(
         compression=compression or long_consolidation, obv_watch=obv_accumulation_watch,
@@ -1030,12 +1231,15 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Count independent evidence families, not correlated variants of the
     # same clue: 20h/72h contraction is one family; HH/HL across timeframes
     # is one family; OBV flow and 4h relative strength are separate families.
-    preparation_evidence_count = sum((
-        bool(compression or long_consolidation),
-        bool(swing_structure_any_tf),
-        bool(obv_accumulation_watch),
-        bool(relative_strength_positive),
-    ))
+    preparation_evidence_families = [
+        name for name, present in (
+            ("compression", bool(compression or long_consolidation)),
+            ("swing_structure", bool(swing_structure_any_tf)),
+            ("obv_flow", bool(obv_accumulation_watch)),
+            ("relative_strength", bool(relative_strength_positive)),
+        ) if present
+    ]
+    preparation_evidence_count = len(preparation_evidence_families)
     preparation_ready = bool(
         preparation_evidence_count >= 2
         and ok(nearest_overhead_room)
@@ -1127,6 +1331,28 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and not is_price_extended(ret1, ret4, breakout_state)
         and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
     )
+    daily_base_compression = bool(
+        z is not None and ok(z.get("range_30bar_pct"))
+        and ok(z.get("range_30bar_pct_prev"))
+        and float(z.get("range_30bar_pct_prev")) > 0
+        and float(z.get("range_30bar_pct")) <= float(z.get("range_30bar_pct_prev")) * 0.85
+    )
+    btc_daily_state = btc.get("1d", {}).get("state", "unknown")
+    spot_phase = spot_bottoming_assessment(
+        compression=bool(compression), long_consolidation=bool(long_consolidation),
+        daily_base_compression=daily_base_compression,
+        swing_structure=swing_lows_any_tf, double_bottom=double_bottom_any_tf,
+        obv_watch=obv_accumulation_watch,
+        volume_ratio=vr, return_1h=ret1, return_4h=ret4,
+        relative_4h=rel.get("4h"), relative_1d=rel.get("1d"),
+        btc_daily_state=btc_daily_state, rsi=rsi,
+        trend_4h=trend_4h_state, trend_1d=trend_1d_state,
+        trend_1w=higher.get("weekly_state", "unknown"),
+        breakout_state=breakout_state,
+        structure_broken=structure_health["hard_break"] or structure_health["degrading"],
+        price_extended=is_price_extended(ret1, ret4, breakout_state),
+        quality_class=qclass,
+    )
     reversal_discovery = early_reversal_discovery_assessment(
         compression=bool(compression or long_consolidation),
         swing_structure=swing_structure_any_tf,
@@ -1148,9 +1374,17 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     early_watch["early_reversal_evidence_count"] = reversal_discovery["evidence_count"]
     early_watch["early_reversal_evidence_families"] = reversal_discovery["evidence_families"]
     early_watch["early_discovery_note"] = (
-        reversal_discovery["note"] if reversal_discovery["eligible"] else
+        (
+            reversal_discovery["note"]
+            + (" HIGH_EXECUTION_RISK: observation only; never an entry/Telegram signal."
+               if qclass == "high_execution_risk" else "")
+        ) if reversal_discovery["eligible"] else
         "RESEARCH_ONLY: developing pre-move evidence; not an entry or Telegram signal."
         if continuation_discovery else None
+    )
+    early_watch["early_discovery_quality_class"] = qclass if early_watch["early_discovery_watch"] else None
+    early_watch["early_discovery_execution_warning"] = bool(
+        early_watch["early_discovery_watch"] and qclass == "high_execution_risk"
     )
     extended_move = ("extended_move" in flags or is_price_extended(ret1, ret4, breakout_state))
     if momentum_ignition:
@@ -1173,8 +1407,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
+      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_data_quality_caution":spot_phase["data_quality_caution"],"spot_daily_base_compression":spot_phase["daily_base_compression"],"spot_double_bottom_candidate":spot_phase["double_bottom"],"spot_double_bottom_4h":double_bottom_4h,"spot_double_bottom_1d":double_bottom_1d,"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],"spot_structural_target_scenarios":spot_target_scenarios,"spot_target_confidence_note":"Structural target scenarios only; hit probabilities and time-to-target remain uncalibrated until point-in-time replay evidence is sufficient.",
       "take_profit_plan":tp_plan,"structure_health":structure_health,
-      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
+      "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"preparation_evidence_count":preparation_evidence_count,"preparation_evidence_families":preparation_evidence_families,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
       "score_components":{"structure":structure,"volume_price":volume,"confirmation":confirmation,"entry_room":entry,"early_setup":early_setup_points,"btc_eth_regime":regime_score},
       "score_model_audit":{
@@ -1236,7 +1471,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "early_watch_reasons":"; ".join(early_watch["early_watch_reasons"]),
       "early_watch_note":early_watch["early_watch_note"],
       "fundamentals_status":"unknown_not_integrated" if "fundamentals_unknown" in flags else "integrated",
-      "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,"base_duration_hours":int(min(20,len(h))),"base_depth_pct":round(float(x.range_pct),2) if ok(x.range_pct) else None,"listing_age_status":"unknown_not_integrated","unlock_status":"unknown_not_integrated","multi_exchange_confirmation_status":"not_integrated","distance_to_30d_high_pct":round(distance_high30,2) if high30 is not None else None,"distance_to_90d_high_pct":round(distance_high90,2) if high90 is not None else None,
+      "relative_strength_vs_btc_pct_points":rel,"range_compression_watch":compression,"base_duration_hours":(72 if long_consolidation else 20 if compression else 0),"base_depth_pct":round(float(x.range_pct),2) if ok(x.range_pct) else None,"listing_age_status":"unknown_not_integrated","unlock_status":"unknown_not_integrated","multi_exchange_confirmation_status":"not_integrated","distance_to_30d_high_pct":round(distance_high30,2) if high30 is not None else None,"distance_to_90d_high_pct":round(distance_high90,2) if high90 is not None else None,
       "obv_flow_ratio_20h":obv_metrics["obv_flow_ratio"],"obv_price_return_20h_pct":obv_metrics["obv_price_return_pct"],"obv_accumulation_watch":obv_accumulation_watch,
       "structural_risk_pct":round(risk_pct,2) if risk_pct is not None else None,"tradability_label":("NOT_ACTIONABLE_SPREAD" if spread is not None and spread>1.0 else "NOT_ACTIONABLE_STOP" if risk_pct is not None and risk_pct>12 else "QUALITY_UNKNOWN" if qclass in {"unknown","needs_data_review"} else "RESEARCH_LIQUIDITY_OK" if qclass=="liquidity_ok_for_research" else "CAUTION"),
       "support_48h_context":round(support_48h,12),
@@ -1272,6 +1507,7 @@ def main():
     exchanges={}; markets_by_source={}; tickers_by_source={}
     errors=[]; results=[]; regimes={}; skipped_insufficient_history=[]; selected=[]; mover_audit_rows=[]; universe_audit_rows=[]
     snapshot_rows=[]
+    price_history_samples=[]
     try:
         snapshot_slot_utc=int(os.environ.get("SCHEDULE_SLOT_UTC", "").strip())
     except ValueError:
@@ -1329,6 +1565,12 @@ def main():
                     regimes[sym][tf]={"state":"unknown","error":str(e)}
                     errors.append({"symbol":sym,"timeframe":tf,"error":str(e)})
 
+        rotation_state_path = ROOT / "config" / "radar_schedule_state.json"
+        try:
+            rotation_state = json.loads(rotation_state_path.read_text(encoding="utf-8"))
+        except Exception:
+            rotation_state = {}
+        archived_history = rotation_state.get("symbol_price_history", {})
         eligible_rows=[]
         for row in rows:
             source=row.get("exchange_source") or active_exchange_id
@@ -1339,22 +1581,54 @@ def main():
                 continue
             if is_non_crypto_wrapped_symbol(symbol, markets_by_source[source].get(symbol)) or is_leveraged_product(symbol, markets_by_source[source].get(symbol)):
                 continue
+            ticker = tickers_by_source[source].get(symbol, {})
+            history_key = f"{source}:{symbol}"
+            symbol_history = archived_history.get(history_key, []) if isinstance(archived_history, dict) else []
+            now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+            last_price = ticker.get("last")
+            change_7d = rolling_change_pct(last_price, symbol_history, now_ms)
+            peak_7d = rolling_peak_from_trough_pct(symbol_history, now_ms)
+            quote_volume = float(row.get("quote_volume_24h_usdt") or 0)
+            change_24h = float(row.get("change_24h_pct") or 0)
+            rebound_24h = float(row.get("rebound_from_24h_low_pct") or 0)
+            # The dedicated research slice now seeks quiet bases, not coins that
+            # have already printed a large 24h/7d move. Strong active movers remain
+            # covered by the separate priority lane.
+            discovery_min_volume = float(RULES.get("discovery_base_min_quote_volume_usdt", 100000))
+            max_abs_24h = float(RULES.get("discovery_base_max_abs_change_24h_pct", 8.0))
+            max_abs_7d = float(RULES.get("discovery_base_max_abs_change_7d_pct", 22.0))
+            quiet_24h = abs(change_24h) <= max_abs_24h
+            quiet_7d = change_7d is None or abs(float(change_7d)) <= max_abs_7d
+            not_already_extended = peak_7d is None or float(peak_7d) < float(RULES.get("discovery_base_max_peak_from_trough_7d_pct", 28.0))
+            discovery_scan = bool(
+                quote_volume >= discovery_min_volume
+                and quiet_24h and quiet_7d and not_already_extended
+            )
+            # Liquidity is a minimum quality filter; among qualifying names,
+            # flatter recent price action receives priority for OHLCV base analysis.
+            liquidity_component = min(max(quote_volume, 0.0) / max(discovery_min_volume, 1.0), 10.0)
+            quietness_component = max(0.0, 10.0 - abs(change_24h))
+            weekly_component = max(0.0, 10.0 - abs(float(change_7d))) if change_7d is not None else 5.0
+            row["change_7d_pct"] = change_7d
+            row["peak_from_trough_7d_pct"] = peak_7d
+            row["discovery_scan"] = discovery_scan
+            row["discovery_score"] = round(
+                liquidity_component * 2.0 + quietness_component + weekly_component,
+                3
+            ) if discovery_scan else None
             eligible_rows.append(row)
 
-        rotation_state_path = ROOT / "config" / "radar_schedule_state.json"
-        try:
-            rotation_state = json.loads(rotation_state_path.read_text(encoding="utf-8"))
-        except Exception:
-            rotation_state = {}
         scan_rotation_slot = int(rotation_state.get("scan_rotation_counter", 0))
         selected=select_rotating_scan_universe(
             eligible_rows,max_symbols=int(RULES["max_symbols"]),
-            core_symbols=int(RULES.get("scan_core_symbols",150)),slot=scan_rotation_slot,
-            priority_symbols=int(RULES.get("priority_mover_symbols", 30)),
+            core_symbols=int(RULES.get("scan_core_symbols",100)),slot=scan_rotation_slot,
+            priority_symbols=int(RULES.get("priority_mover_symbols", 60)),
+            discovery_symbols=int(RULES.get("discovery_mover_symbols", 20)),
         )
         universe_audit_rows = build_scan_universe_audit(
             eligible_rows, selected, scan_rotation_slot,
-            priority_limit=int(RULES.get("priority_mover_symbols", 30)),
+            priority_limit=int(RULES.get("priority_mover_symbols", 60)),
+            discovery_limit=int(RULES.get("discovery_mover_symbols", 20)),
         )
         selected_keys = {(row.get("exchange_source") or active_exchange_id, row.get("symbol")) for row in selected}
         # Audit notable movers from already-fetched ticker metadata; no extra OHLCV calls.
@@ -1363,34 +1637,61 @@ def main():
             symbol = market_row.get("symbol")
             change = float(market_row.get("change_24h_pct") or 0)
             rebound = float(market_row.get("rebound_from_24h_low_pct") or 0)
-            if change < 10.0 and rebound < 8.0:
+            change_7d = market_row.get("change_7d_pct")
+            peak_7d = market_row.get("peak_from_trough_7d_pct")
+            if change < 10.0 and rebound < 8.0 and (change_7d is None or float(change_7d) < 20.0) and (peak_7d is None or float(peak_7d) < 30.0):
                 continue
             selected_now = (source, symbol) in selected_keys
             mover_audit_rows.append({
                 "symbol": symbol, "exchange_source": source,
-                "change_24h_pct": change, "rebound_from_24h_low_pct": rebound,
+                "change_24h_pct": change, "change_7d_pct": change_7d,
+                "peak_from_trough_7d_pct": peak_7d, "rebound_from_24h_low_pct": rebound,
                 "quote_volume_24h_usdt": market_row.get("quote_volume_24h_usdt"),
                 "priority_scan": market_row.get("priority_scan"), "priority_score": market_row.get("priority_score"),
+                "discovery_scan": market_row.get("discovery_scan"), "discovery_score": market_row.get("discovery_score"),
                 "scan_status": "SELECTED_FOR_OHLCV" if selected_now else "NOT_SCANNED_WITHIN_250_SYMBOL_BUDGET",
-                "scan_reason": "selected_priority_or_core_or_rotation" if selected_now else "priority_capacity_or_rotation_limit",
+                "scan_reason": ("selected_priority_or_discovery_or_core_or_rotation" if selected_now else
+                                "discovery_or_priority_capacity_or_rotation_limit"),
             })
-        mover_audit_rows.sort(key=lambda row: (row["change_24h_pct"], row["rebound_from_24h_low_pct"], float(row.get("quote_volume_24h_usdt") or 0)), reverse=True)
+        mover_audit_rows.sort(key=lambda row: (
+            max(float(row.get("change_24h_pct") or 0),
+                float(row.get("change_7d_pct") or 0),
+                float(row.get("peak_from_trough_7d_pct") or 0)),
+            float(row.get("rebound_from_24h_low_pct") or 0),
+            float(row.get("quote_volume_24h_usdt") or 0),
+        ), reverse=True)
         mover_audit_rows = mover_audit_rows[:200]
         source_counts={}
         for row in selected: source_counts[row.get("exchange_source") or active_exchange_id]=source_counts.get(row.get("exchange_source") or active_exchange_id,0)+1
         print(f"CRYPTO_ELIGIBLE_UNIVERSE={len(eligible_rows)}")
         print(f"SCAN_SOURCE_COUNTS={json.dumps(source_counts,sort_keys=True)}")
         print(f"SCAN_ROTATION_SLOT={scan_rotation_slot}")
-        print(f"PRIORITY_MOVERS_SELECTED={sum(str(row.get('priority_scan', '')).lower() in {'1','true','yes'} for row in selected)}")
-        print(f"PRIORITY_MOVERS_RESERVED_CAP={min(int(RULES.get('priority_mover_symbols', 30)), len(selected))}")
-        print(f"SCAN_CORE_SYMBOLS={min(int(RULES.get('scan_core_symbols',150)),len(selected))}")
-        print(f"SCAN_ROTATING_SYMBOLS={max(0,len(selected)-int(RULES.get('scan_core_symbols',150)))}")
+        priority_selected_count = sum(row.get("selection_bucket") == "priority" for row in universe_audit_rows)
+        discovery_selected_count = sum(row.get("selection_bucket") == "discovery_mover" for row in universe_audit_rows)
+        core_selected_count = min(
+            int(RULES.get("scan_core_symbols", 100)),
+            max(0, len(selected) - priority_selected_count - discovery_selected_count),
+        )
+        rotating_selected_count = max(
+            0, len(selected) - priority_selected_count - discovery_selected_count - core_selected_count
+        )
+        print(f"PRIORITY_MOVERS_SELECTED={priority_selected_count}")
+        print(f"PRIORITY_MOVERS_RESERVED_CAP={min(int(RULES.get('priority_mover_symbols', 60)), len(selected))}")
+        print(f"DISCOVERY_MOVERS_SELECTED={discovery_selected_count}")
+        print(f"DISCOVERY_MOVERS_RESERVED_CAP={min(int(RULES.get('discovery_mover_symbols', 20)), len(selected))}")
+        print(f"SCAN_CORE_SYMBOLS={core_selected_count}")
+        print(f"SCAN_ROTATING_SYMBOLS={rotating_selected_count}")
 
         for i,row in enumerate(selected,1):
             sym=row["symbol"]; source=row.get("exchange_source") or active_exchange_id
             ex=exchanges[source]
             try:
                 fs={tf:candles(ex,sym,tf,RULES["ohlcv_limit"]) for tf in TFS}
+                for candle in fs["1d"].itertuples(index=False):
+                    price_history_samples.append({
+                        "symbol": sym, "exchange_source": source, "timestamp_ms": int(candle.ts),
+                        "close": float(candle.close), "high": float(candle.high), "low": float(candle.low),
+                    })
                 if snapshot_due:
                     snapshot_rows.extend(build_ohlcv_snapshot_rows(sym, source, fs, snapshot_slot_utc))
                 minimums=RULES["minimum_closed_candles"]
@@ -1471,7 +1772,7 @@ def main():
         ]
         writer=csv.DictWriter(handle,fieldnames=audit_fields,extrasaction="ignore")
         writer.writeheader(); writer.writerows(universe_audit_rows)
-    mover_fields = ["symbol","exchange_source","change_24h_pct","rebound_from_24h_low_pct","quote_volume_24h_usdt","priority_scan","priority_score","scan_status","scan_reason","alert_phase","breakout_state","trend_4h","trend_1d","spread_pct","structural_risk_pct","resistance_room_pct","risk_flags"]
+    mover_fields = ["symbol","exchange_source","change_24h_pct","change_7d_pct","peak_from_trough_7d_pct","rebound_from_24h_low_pct","quote_volume_24h_usdt","priority_scan","priority_score","discovery_scan","discovery_score","scan_status","scan_reason","alert_phase","breakout_state","trend_4h","trend_1d","spread_pct","structural_risk_pct","resistance_room_pct","risk_flags"]
     with (REPORTS/"early_radar_mover_audit.csv").open("w",newline="",encoding="utf-8") as handle:
         writer=csv.DictWriter(handle,fieldnames=mover_fields,extrasaction="ignore"); writer.writeheader(); writer.writerows(mover_audit_rows)
     print(f"MOVER_AUDIT_ROWS={len(mover_audit_rows)}")
@@ -1486,12 +1787,25 @@ def main():
       "telegram_enabled":bool(SETTINGS.get("telegram_enabled",False)),
       "telegram_status_note":"Enabled by settings; GitHub Actions secrets and actual delivery are checked by scripts/telegram_notify.py.",
 "scoring_note":"Live alerts are stage-based, not score-gated. Early preparation uses independent 1h structure clues (compression, rising lows/highs and OBV-style flow); confirmed breakout uses closed 1h resistance, relative volume and 4h strength versus BTC. 4h and daily trends provide context. Scores and pattern labels are diagnostic only, not calibrated probabilities. Verified news, fundamentals, tokenomics/unlocks and holder concentration are not integrated. TP levels are conditional structural scenarios, not promises.",
+      "spot_bottoming_candidate_count":sum(bool(r.get("spot_bottoming_candidate")) for r in results),
+      "spot_bottoming_candidates":sorted(
+          [r for r in results if r.get("spot_bottoming_candidate")],
+          key=lambda r:(int(r.get("spot_bottoming_evidence_count") or 0), float(r.get("potential_score_excluding_market_regime") or 0)),
+          reverse=True
+      ),
       "candidates":[r for r in results if r["status"]=="watch_candidate"],"all_results":results}
     (REPORTS/"early_radar_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     eligible_results=[r for r in results if r["status"]=="watch_candidate"]
     fields=list(results[0].keys()) if results else ["symbol","score","status","risk_flags"]
     with (REPORTS/"early_radar_candidates.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(eligible_results)
+    spot_bottoming_candidates = sorted(
+        [r for r in results if r.get("spot_bottoming_candidate")],
+        key=lambda r:(int(r.get("spot_bottoming_evidence_count") or 0), float(r.get("potential_score_excluding_market_regime") or 0)),
+        reverse=True
+    )
+    with (REPORTS/"early_radar_spot_bottoming_candidates.csv").open("w",newline="",encoding="utf-8") as f:
+        w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(spot_bottoming_candidates)
     with (REPORTS/"early_radar_all_results.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(results)
     with (REPORTS/"early_radar_watchlist.csv").open("w",newline="",encoding="utf-8") as f:
@@ -1538,6 +1852,10 @@ def main():
                 "symbols_completed_or_history_skipped": completed_count,
                 "completion_ratio": round(completion_ratio, 4),
                 "exchange": active_exchange_id, "active_exchange_sources": list(exchanges.keys()),
+                "symbol_price_history": update_symbol_price_history(
+                    archived_history, price_history_samples,
+                    int(datetime.now(timezone.utc).timestamp() * 1000),
+                ),
             }, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )

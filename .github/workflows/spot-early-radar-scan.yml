@@ -1,6 +1,14 @@
 name: Spot Early Radar Technical Scan
 
 on:
+  push:
+    branches: [research/discovery-lane-rebuild-2026-12]
+    paths:
+      - "scripts/early_radar_scan.py"
+      - "scripts/market_universe.py"
+      - "scripts/discovery_replay.py"
+      - "config/early_radar_rules.json"
+      - ".github/workflows/spot-early-radar-scan.yml"
   workflow_dispatch:
 
 permissions:
@@ -8,7 +16,7 @@ permissions:
 
 concurrency:
   group: spot-early-radar-technical-scan
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   scan:
@@ -17,6 +25,8 @@ jobs:
     steps:
       - name: Checkout spot repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -24,7 +34,9 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Refresh liquidity universe and sample history
+      - name: Refresh crypto-only liquidity universe
+        env:
+          SPOT_QUALITY_SKIP_HISTORY: "1"
         run: python scripts/quality_screen.py
       - name: Run offline feature and backtest tests
         run: |

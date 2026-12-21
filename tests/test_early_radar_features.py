@@ -790,8 +790,10 @@ def test_missed_mover_replay_preserves_exchange_source_and_checks_liquid_rebound
 
 def test_missed_mover_audit_runs_initial_named_examples_after_scanner_changes():
     workflow = (ROOT / ".github" / "workflows" / "spot-missed-mover-audit.yml").read_text(encoding="utf-8")
-    assert "branches: [main]" in workflow
+    assert "branches: [main, research/discovery-lane-rebuild-2026-12]" in workflow
+    assert "ref: ${{ github.ref }}" in workflow
     assert "VANA/USDT,EVAA/USDT,EVA/USDT" in workflow
+    assert "RITUAL/USDT,BTW/USDT,PROS/USDT,AKE/USDT,SI/USDT" in workflow
     assert "scripts/telegram_notify.py" not in workflow
 
 
@@ -827,8 +829,8 @@ def test_early_reversal_discovery_does_not_surface_weak_eul_like_setup():
     assert result["evidence_count"] == 2
 
 
-def test_early_reversal_discovery_never_treats_unknown_or_high_risk_quality_as_positive():
-    for quality in ("unknown", "high_execution_risk", "needs_data_review"):
+def test_early_reversal_discovery_rejects_unknown_or_data_review_quality():
+    for quality in ("unknown", "needs_data_review"):
         result = MODULE.early_reversal_discovery_assessment(
             compression=True, swing_structure=True, obv_watch=True,
             volume_ratio=2.0, relative_4h=1.0, rsi=50.0,
@@ -845,3 +847,169 @@ def test_early_reversal_discovery_rejects_extended_price_moves():
         price_extended=True,
     )
     assert result["eligible"] is False
+
+def test_missed_mover_research_replay_keeps_high_execution_risk_movers():
+    source = (ROOT / "scripts" / "missed_mover_diagnostic.py").read_text(encoding="utf-8")
+    assert 'if quality == "needs_data_review":' in source
+    assert 'if quality in {"high_execution_risk", "needs_data_review"}:' not in source
+    assert "This is a research replay, not an executable universe." in source
+
+
+def test_high_execution_risk_reversal_is_retained_only_in_research_discovery():
+    common = dict(
+        compression=True,
+        swing_structure=True,
+        obv_watch=True,
+        volume_ratio=1.8,
+        relative_4h=1.2,
+        rsi=54.0,
+        return_4h=1.5,
+        price_extended=False,
+    )
+    high_risk = MODULE.early_reversal_discovery_assessment(
+        **common, quality_class="high_execution_risk"
+    )
+    assert high_risk["eligible"] is True
+    assert high_risk["evidence_count"] == 4
+    assert "RESEARCH_ONLY_REVERSAL" in high_risk["note"]
+
+    # Unknown/data-review universes remain excluded even from this lane.
+    assert MODULE.early_reversal_discovery_assessment(
+        **common, quality_class="needs_data_review"
+    )["eligible"] is False
+    assert MODULE.early_reversal_discovery_assessment(
+        **common, quality_class="unknown"
+    )["eligible"] is False
+
+
+
+def test_spot_bottoming_recognizes_resilience_without_positive_four_hour_leadership():
+    result = MODULE.spot_bottoming_assessment(
+        compression=True, long_consolidation=False, swing_structure=True,
+        obv_watch=False, volume_ratio=1.0, return_1h=0.2, return_4h=-0.5,
+        relative_4h=-0.2, relative_1d=0.4, btc_daily_state="bearish",
+        rsi=48, trend_4h="mixed", trend_1d="mixed", trend_1w="bearish",
+        breakout_state="not_ready", structure_broken=False,
+        price_extended=False, quality_class="liquidity_ok_for_research",
+    )
+    assert result["bottoming_candidate"] is True
+    assert result["phase"] == "BOTTOMING_OR_BASE_CANDIDATE"
+    assert result["trend_hierarchy"]["daily_primary"] == "mixed"
+    assert "market_resilience" in result["evidence_families"]
+
+
+def test_spot_phase_separates_four_hour_bounce_from_bearish_daily_trend():
+    result = MODULE.spot_bottoming_assessment(
+        compression=False, long_consolidation=False, swing_structure=False,
+        obv_watch=False, volume_ratio=1.0, return_1h=0.5, return_4h=2.0,
+        relative_4h=1.0, relative_1d=-4.0, btc_daily_state="bearish",
+        rsi=55, trend_4h="bullish", trend_1d="bearish", trend_1w="bearish",
+        breakout_state="not_ready", structure_broken=False,
+        price_extended=False, quality_class="liquidity_ok_for_research",
+    )
+    assert result["phase"] == "SHORT_TERM_BOUNCE_LONG_TERM_BEARISH"
+    assert result["bottoming_candidate"] is False
+
+
+def test_spot_bottoming_rejects_broken_structure_and_extended_price():
+    common = dict(
+        compression=True, long_consolidation=True, swing_structure=True,
+        obv_watch=True, volume_ratio=1.8, return_1h=0.5, return_4h=1.0,
+        relative_4h=1.0, relative_1d=2.0, btc_daily_state="mixed",
+        rsi=55, trend_4h="bullish", trend_1d="mixed", trend_1w="mixed",
+        breakout_state="not_ready", quality_class="liquidity_ok_for_research",
+    )
+    broken = MODULE.spot_bottoming_assessment(**common, structure_broken=True, price_extended=False)
+    extended = MODULE.spot_bottoming_assessment(**common, structure_broken=False, price_extended=True)
+    assert broken["bottoming_candidate"] is False
+    assert extended["bottoming_candidate"] is False
+
+
+def test_confirmed_breakout_has_phase_precedence_over_base_candidate():
+    result = MODULE.spot_bottoming_assessment(
+        compression=True, long_consolidation=True, swing_structure=True,
+        obv_watch=True, volume_ratio=2.0, return_1h=1.0, return_4h=4.0,
+        relative_4h=2.0, relative_1d=3.0, btc_daily_state="bullish",
+        rsi=60, trend_4h="bullish", trend_1d="bullish", trend_1w="bullish",
+        breakout_state="confirmed", structure_broken=False,
+        price_extended=False, quality_class="liquidity_ok_for_research",
+    )
+    assert result["phase"] == "BREAKOUT_CONFIRMED"
+    assert result["bottoming_candidate"] is True
+
+
+
+def test_spot_bottoming_keeps_ohlcv_only_unknown_quality_as_research_candidate():
+    result = MODULE.spot_bottoming_assessment(
+        compression=False, long_consolidation=False, daily_base_compression=True,
+        swing_structure=True, obv_watch=True, volume_ratio=1.1,
+        return_1h=0.2, return_4h=0.5, relative_4h=-0.2, relative_1d=0.4,
+        btc_daily_state="bearish", rsi=48, trend_4h="mixed",
+        trend_1d="bearish", trend_1w="bearish", breakout_state="not_ready",
+        structure_broken=False, price_extended=False, quality_class="unknown",
+    )
+    assert result["bottoming_candidate"] is True
+    assert result["daily_base_compression"] is True
+    assert result["data_quality_caution"] is True
+    assert result["phase"] == "SHORT_TERM_BOUNCE_LONG_TERM_BEARISH"
+
+
+def test_spot_target_scenarios_use_only_observed_resistance_and_historical_highs():
+    scenarios = MODULE.build_spot_target_scenarios(
+        price=100, atr=2,
+        structural_levels=[
+            {"price": 110, "target_price": 109.5, "source": "RESISTANCE_4H", "timeframe": "4h"},
+            {"price": 150, "target_price": 149.5, "source": "RESISTANCE_1D", "timeframe": "1d"},
+        ],
+        high_30d=110, high_90d=220,
+    )
+    assert [row["target_price"] for row in scenarios] == [109.5, 149.5, 219.5]
+    assert scenarios[0]["upside_pct"] == 9.5
+    assert scenarios[-1]["source"] == "90D_HIGH"
+    assert all("probability" not in row for row in scenarios)
+
+
+def test_spot_target_scenarios_do_not_invent_targets_without_observed_levels():
+    assert MODULE.build_spot_target_scenarios(100, 2, [], None, None) == []
+
+
+
+def test_spot_bottoming_candidates_have_a_separate_research_report_artifact():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert '"spot_bottoming_candidate_count"' in source
+    assert '"spot_bottoming_candidates"' in source
+    assert 'early_radar_spot_bottoming_candidates.csv' in source
+
+
+
+def test_double_bottom_identifies_forming_and_confirmed_neckline_reclaim():
+    frame = sample_frame(100, slope=0.0)
+    frame["open"] = 100.0
+    frame["close"] = 100.0
+    frame["high"] = 101.0
+    frame["low"] = 99.0
+    frame.loc[20, "low"] = 90.0
+    frame.loc[40, "low"] = 91.0
+    frame.loc[30, "high"] = 110.0
+    frame.loc[40, "high"] = 101.0
+    forming = MODULE.double_bottom_assessment(frame)
+    assert forming["state"] == "forming"
+    assert forming["is_candidate"] is True
+    assert forming["is_confirmed"] is False
+    frame.loc[99, "close"] = 111.0
+    confirmed = MODULE.double_bottom_assessment(frame)
+    assert confirmed["state"] == "confirmed"
+    assert confirmed["is_confirmed"] is True
+
+
+def test_double_bottom_is_an_independent_spot_base_evidence_family():
+    result = MODULE.spot_bottoming_assessment(
+        compression=False, long_consolidation=False, swing_structure=False,
+        double_bottom=True, obv_watch=True, volume_ratio=1.0,
+        return_1h=0.1, return_4h=0.2, relative_4h=-0.2, relative_1d=0.3,
+        btc_daily_state="bearish", rsi=50, trend_4h="mixed",
+        trend_1d="mixed", trend_1w="bearish", breakout_state="not_ready",
+        quality_class="liquidity_ok_for_research",
+    )
+    assert result["bottoming_candidate"] is True
+    assert "double_bottom_support" in result["evidence_families"]
