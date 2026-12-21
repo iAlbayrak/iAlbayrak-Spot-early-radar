@@ -455,7 +455,7 @@ def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct
                         and row.get(f"target_{target}_first_hit_hours") is not None
                         for row in selected
                     ) else None
-                    for target in (20, 50, 100, 200)
+                    for target in (18, 20, 45, 50, 100, 200)
                 },
                 "interpretation_note": "Overlapping replay decisions are not independent trades. Target-hit rates are empirical historical frequencies, not forward probabilities until calibrated and validated out of sample.",
                 "target_measurement_note": "Includes +18%, +20%, +45%, +50%, +100%, +200%; first-hit time and MAE before target are measured only within a complete forward horizon.",
