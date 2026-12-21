@@ -390,3 +390,56 @@ def test_independent_gate_episodes_reject_invalid_gap_and_ignore_invalid_times()
     assert len(select_independent_gate_episodes(frame, "gate")) == 1
     with pytest.raises(ValueError):
         select_independent_gate_episodes(frame, "gate", min_gap_hours=0)
+
+
+
+def test_forward_outcome_labels_upside_targets_and_first_hit_drawdown():
+    frame = pd.DataFrame({
+        "ts": [i * 3_600_000 for i in range(5)],
+        "open": [100, 100, 100, 100, 100],
+        "high": [101, 108, 121, 151, 205],
+        "low": [99, 95, 97, 99, 100],
+        "close": [100, 105, 118, 148, 200],
+        "volume": [1, 1, 1, 1, 1],
+    })
+    result = forward_outcome(frame, 3_600_000, 100, 4)
+    assert result["target_20_hit"] is True
+    assert result["target_20_first_hit_hours"] == 2
+    assert result["target_20_mae_before_hit_pct"] == -5.0
+    assert result["target_50_hit"] is True
+    assert result["target_50_first_hit_hours"] == 3
+    assert result["target_100_hit"] is True
+    assert result["target_100_first_hit_hours"] == 4
+    assert result["target_200_hit"] is False
+    assert result["target_200_first_hit_hours"] is None
+
+
+def test_discovery_summary_reports_spot_bottoming_target_hit_rates():
+    from discovery_replay import summarize_discovery_variants
+
+    rows = [
+        {
+            "research_gate_spot_bottoming": True,
+            "24h_observations": 24, "24h_close_return_pct": 8.0,
+            "24h_mfe_pct": 55.0, "24h_mae_pct": -4.0,
+            "target_20_hit": True, "target_20_first_hit_hours": 12,
+            "target_50_hit": True, "target_50_first_hit_hours": 23,
+            "target_100_hit": False, "target_100_first_hit_hours": None,
+            "target_200_hit": False, "target_200_first_hit_hours": None,
+        },
+        {
+            "research_gate_spot_bottoming": True,
+            "24h_observations": 24, "24h_close_return_pct": -2.0,
+            "24h_mfe_pct": 10.0, "24h_mae_pct": -8.0,
+            "target_20_hit": False, "target_20_first_hit_hours": None,
+            "target_50_hit": False, "target_50_first_hit_hours": None,
+            "target_100_hit": False, "target_100_first_hit_hours": None,
+            "target_200_hit": False, "target_200_first_hit_hours": None,
+        },
+    ]
+    summary = summarize_discovery_variants(rows, horizons=(24,))
+    spot = next(row for row in summary if row["variant"] == "research_gate_spot_bottoming")
+    assert spot["candidate_decisions"] == 2
+    assert spot["target_hit_rates_pct"]["20"] == 50.0
+    assert spot["target_hit_rates_pct"]["50"] == 50.0
+    assert spot["median_target_first_hit_hours"]["20"] == 12.0
