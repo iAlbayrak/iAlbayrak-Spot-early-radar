@@ -951,7 +951,7 @@ def test_spot_bottoming_keeps_ohlcv_only_unknown_quality_as_research_candidate()
     assert result["bottoming_candidate"] is True
     assert result["daily_base_compression"] is True
     assert result["data_quality_caution"] is True
-    assert result["phase"] == "BASE_FORMING_UNCONFIRMED"
+    assert result["phase"] == "SHORT_TERM_BOUNCE_LONG_TERM_BEARISH"
 
 
 def test_spot_target_scenarios_use_only_observed_resistance_and_historical_highs():
