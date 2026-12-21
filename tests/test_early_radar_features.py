@@ -347,7 +347,6 @@ def test_fibonacci_sar_and_libra_heuristics_are_removed_from_live_scanner():
     assert "parabolic_sar" not in scanner
     assert "LIBRA:" not in notifier
 
-
 def test_higher_timeframe_context_adds_monthly_support_without_extra_data_source():
     daily = sample_frame(400)
     daily["ts"] = np.arange(400) * 86_400_000
@@ -698,7 +697,6 @@ def test_quality_screen_prioritizes_rebounds_from_the_24h_low():
     assert "priority_mover_min_rebound_pct" in source
     assert "priority_score" in source
 
-
 def test_priority_mover_requires_minimum_liquidity_for_gainers_and_rebounds():
     import quality_screen as Q
     config = {
@@ -963,14 +961,21 @@ def test_spot_target_scenarios_use_only_observed_resistance_and_historical_highs
         ],
         high_30d=110, high_90d=220,
     )
-    assert [row["target_price"] for row in scenarios] == [109.5, 149.5, 219.5]
-    assert scenarios[0]["upside_pct"] == 9.5
-    assert scenarios[-1]["source"] == "90D_HIGH"
-    assert all("probability" not in row for row in scenarios)
+    structural = [row for row in scenarios if row["source"] != "FIXED_PERCENTAGE_RESEARCH_REFERENCE"]
+    fixed = [row for row in scenarios if row["source"] == "FIXED_PERCENTAGE_RESEARCH_REFERENCE"]
+    assert [row["target_price"] for row in structural] == [109.5, 149.5, 219.5]
+    assert structural[0]["upside_pct"] == 9.5
+    assert structural[-1]["source"] == "90D_HIGH"
+    assert all("probability" not in row for row in structural)
+    assert [row["upside_pct"] for row in fixed] == [18.0, 45.0, 100.0]
+    assert all(row["probability"] is None for row in fixed)
 
 
 def test_spot_target_scenarios_do_not_invent_targets_without_observed_levels():
-    assert MODULE.build_spot_target_scenarios(100, 2, [], None, None) == []
+    scenarios = MODULE.build_spot_target_scenarios(100, 2, [], None, None)
+    assert [row["upside_pct"] for row in scenarios] == [18.0, 45.0, 100.0]
+    assert all(row["status"] == "SCENARIO_ONLY_NOT_STRUCTURAL_RESISTANCE" for row in scenarios)
+    assert all(row["probability_status"] == "NOT_CALIBRATED" for row in scenarios)
 
 
 
