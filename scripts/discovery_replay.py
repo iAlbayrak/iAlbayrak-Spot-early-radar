@@ -425,10 +425,19 @@ def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct
                 "no_mfe_threshold_hit_rate_pct": round(100.0 * sum(v < float(mfe_threshold_pct) for v in mfes) / count, 2) if count else None,
                 "mfe_threshold_pct": float(mfe_threshold_pct),
                 "target_hit_rates_pct": {
-                    str(target): round(100.0 * sum(bool(row.get(f"target_{target}_hit")) for row in selected
-                        if int(row.get(prefix + "observations") or 0) > 0) /
-                        sum(1 for row in selected if int(row.get(prefix + "observations") or 0) > 0), 2)
-                    if any(int(row.get(prefix + "observations") or 0) > 0 for row in selected) else None
+                    str(target): round(100.0 * sum(
+                        bool(row.get(f"target_{target}_hit")) for row in selected
+                        if int(row.get(prefix + "observations") or 0) > 0
+                        and bool(row.get(prefix + "horizon_complete", int(row.get(prefix + "observations") or 0) > 0))
+                    ) / sum(
+                        1 for row in selected
+                        if int(row.get(prefix + "observations") or 0) > 0
+                        and bool(row.get(prefix + "horizon_complete", int(row.get(prefix + "observations") or 0) > 0))
+                    ), 2) if any(
+                        int(row.get(prefix + "observations") or 0) > 0
+                        and bool(row.get(prefix + "horizon_complete", int(row.get(prefix + "observations") or 0) > 0))
+                        for row in selected
+                    ) else None
                     for target in (20, 50, 100, 200)
                 },
                 "median_target_first_hit_hours": {
@@ -436,10 +445,12 @@ def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct
                         float(row[f"target_{target}_first_hit_hours"])
                         for row in selected
                         if int(row.get(prefix + "observations") or 0) > 0
+                        and bool(row.get(prefix + "horizon_complete", int(row.get(prefix + "observations") or 0) > 0))
                         and row.get(f"target_{target}_hit")
                         and row.get(f"target_{target}_first_hit_hours") is not None
                     ]).median()), 2) if any(
                         int(row.get(prefix + "observations") or 0) > 0
+                        and bool(row.get(prefix + "horizon_complete", int(row.get(prefix + "observations") or 0) > 0))
                         and row.get(f"target_{target}_hit")
                         and row.get(f"target_{target}_first_hit_hours") is not None
                         for row in selected
