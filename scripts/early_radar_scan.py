@@ -406,6 +406,85 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
             "early_watch_note": "Diagnostic evidence summary only; raw points are not used to gate alerts."}
 
 
+def spot_bottoming_assessment(*, compression, long_consolidation, swing_structure,
+                               obv_watch, volume_ratio, return_1h, return_4h,
+                               relative_4h, relative_1d, btc_daily_state,
+                               rsi, trend_4h, trend_1d, trend_1w,
+                               breakout_state, structure_broken=False,
+                               price_extended=False, quality_class="unknown"):
+    """Research-only spot phase classifier focused on base formation before expansion.
+
+    Daily trend is the primary directional context, 4h is tactical timing,
+    and weekly is the broader regime. Relative strength can be expressed as
+    resilience during a bearish BTC day; positive 4h leadership is not mandatory.
+    This classifier never changes entry, Telegram, or execution eligibility.
+    """
+    base = bool(compression or long_consolidation)
+    flow = bool(
+        obv_watch or (
+            ok(volume_ratio) and float(volume_ratio) >= 1.2
+            and ok(return_1h) and -1.0 <= float(return_1h) <= 2.0
+        )
+    )
+    market_resilience = bool(
+        (ok(relative_1d) and float(relative_1d) >= 0.0)
+        or (ok(relative_4h) and float(relative_4h) >= 0.0)
+        or (
+            btc_daily_state == "bearish"
+            and ok(relative_1d) and float(relative_1d) >= -1.5
+        )
+    )
+    families = {
+        "base_contraction": base,
+        "swing_support": bool(swing_structure),
+        "accumulation_flow": flow,
+        "market_resilience": market_resilience,
+    }
+    evidence_count = sum(families.values())
+    valid_rsi = bool(ok(rsi) and 35.0 <= float(rsi) <= 68.0)
+    no_active_breakdown = not structure_broken and (
+        not ok(return_4h) or float(return_4h) > -8.0
+    )
+    data_ok = quality_class not in {"needs_data_review", "unknown"}
+    candidate = bool(
+        evidence_count >= 2
+        and (base or bool(swing_structure))
+        and valid_rsi and no_active_breakdown and data_ok
+        and not price_extended
+    )
+
+    if breakout_state == "confirmed":
+        phase = "BREAKOUT_CONFIRMED"
+    elif trend_1d == "bearish" and trend_4h in {"bullish", "mixed"}:
+        phase = "SHORT_TERM_BOUNCE_LONG_TERM_BEARISH"
+    elif candidate and trend_1d in {"bullish", "mixed"}:
+        phase = "BOTTOMING_OR_BASE_CANDIDATE"
+    elif candidate:
+        phase = "BASE_FORMING_UNCONFIRMED"
+    elif trend_1d == "bearish":
+        phase = "DOWNTREND_WAIT_FOR_NEW_BASE"
+    elif trend_1d == "bullish":
+        phase = "DAILY_UPTREND"
+    else:
+        phase = "MIXED_OR_INSUFFICIENT_EVIDENCE"
+
+    return {
+        "phase": phase,
+        "bottoming_candidate": candidate,
+        "evidence_count": evidence_count,
+        "evidence_families": [name for name, present in families.items() if present],
+        "trend_hierarchy": {
+            "weekly": trend_1w or "unknown",
+            "daily_primary": trend_1d or "unknown",
+            "four_hour_tactical": trend_4h or "unknown",
+        },
+        "note": (
+            "Research-only base/bottom assessment. Daily trend is primary; "
+            "4h is tactical. Not a buy instruction or probability."
+        ),
+    }
+
+
 def early_reversal_discovery_assessment(*, compression, swing_structure, obv_watch,
                                         volume_ratio, relative_4h, rsi, return_4h,
                                         quality_class, price_extended=False):
@@ -1134,6 +1213,20 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         and not is_price_extended(ret1, ret4, breakout_state)
         and qclass not in {"high_execution_risk", "needs_data_review", "unknown"}
     )
+    btc_daily_state = btc.get("1d", {}).get("state", "unknown")
+    spot_phase = spot_bottoming_assessment(
+        compression=bool(compression), long_consolidation=bool(long_consolidation),
+        swing_structure=swing_structure_any_tf, obv_watch=obv_accumulation_watch,
+        volume_ratio=vr, return_1h=ret1, return_4h=ret4,
+        relative_4h=rel.get("4h"), relative_1d=rel.get("1d"),
+        btc_daily_state=btc_daily_state, rsi=rsi,
+        trend_4h=trend_4h_state, trend_1d=trend_1d_state,
+        trend_1w=higher.get("weekly_state", "unknown"),
+        breakout_state=breakout_state,
+        structure_broken=structure_health["hard_break"] or structure_health["degrading"],
+        price_extended=is_price_extended(ret1, ret4, breakout_state),
+        quality_class=qclass,
+    )
     reversal_discovery = early_reversal_discovery_assessment(
         compression=bool(compression or long_consolidation),
         swing_structure=swing_structure_any_tf,
@@ -1188,6 +1281,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
+      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],
       "take_profit_plan":tp_plan,"structure_health":structure_health,
       "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"preparation_evidence_count":preparation_evidence_count,"preparation_evidence_families":preparation_evidence_families,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
