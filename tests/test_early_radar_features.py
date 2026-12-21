@@ -893,7 +893,7 @@ def test_spot_bottoming_recognizes_resilience_without_positive_four_hour_leaders
         price_extended=False, quality_class="liquidity_ok_for_research",
     )
     assert result["bottoming_candidate"] is True
-    assert result["phase"] == "BOTTOMING_OR_BASE_CANDIDATE"
+    assert result["phase"] == "BASE_CANDIDATE_OBSERVATION"
     assert result["trend_hierarchy"]["daily_primary"] == "mixed"
     assert "market_resilience" in result["evidence_families"]
 
@@ -907,7 +907,7 @@ def test_spot_phase_separates_four_hour_bounce_from_bearish_daily_trend():
         breakout_state="not_ready", structure_broken=False,
         price_extended=False, quality_class="liquidity_ok_for_research",
     )
-    assert result["phase"] == "SHORT_TERM_BOUNCE_LONG_TERM_BEARISH"
+    assert result["phase"] == "DOWNTREND_BASE_WATCH"
     assert result["bottoming_candidate"] is False
 
 
