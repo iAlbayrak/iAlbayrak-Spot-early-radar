@@ -907,7 +907,7 @@ def test_spot_phase_separates_four_hour_bounce_from_bearish_daily_trend():
         breakout_state="not_ready", structure_broken=False,
         price_extended=False, quality_class="liquidity_ok_for_research",
     )
-    assert result["phase"] == "DOWNTREND_BASE_WATCH"
+    assert result["phase"] == "SHORT_TERM_BOUNCE_LONG_TERM_BEARISH"
     assert result["bottoming_candidate"] is False
 
 
@@ -951,7 +951,7 @@ def test_spot_bottoming_keeps_ohlcv_only_unknown_quality_as_research_candidate()
     assert result["bottoming_candidate"] is True
     assert result["daily_base_compression"] is True
     assert result["data_quality_caution"] is True
-    assert result["phase"] == "SHORT_TERM_BOUNCE_LONG_TERM_BEARISH"
+    assert result["phase"] == "DOWNTREND_BASE_WATCH"
 
 
 def test_spot_target_scenarios_use_only_observed_resistance_and_historical_highs():
