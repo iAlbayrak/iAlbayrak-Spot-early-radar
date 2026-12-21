@@ -361,3 +361,32 @@ def test_early_base_reclaim_variant_is_conservative_and_research_only():
     assert research_discovery_variants(
         dict(calm, quality_class="high_execution_risk")
     )["research_gate_early_base_reclaim"] is False
+
+
+def test_independent_gate_episodes_keep_first_signal_and_separate_symbols_and_exchanges():
+    from discovery_replay import select_independent_gate_episodes
+
+    rows = [
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "2026-01-01T00:00:00Z", "gate": True, "value": 1},
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "2026-01-04T00:00:00Z", "gate": True, "value": 2},
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "2026-01-08T00:00:00Z", "gate": True, "value": 3},
+        {"exchange_source": "okx", "symbol": "Y/USDT", "time_utc": "2026-01-02T00:00:00Z", "gate": True, "value": 4},
+        {"exchange_source": "gateio", "symbol": "X/USDT", "time_utc": "2026-01-02T00:00:00Z", "gate": True, "value": 5},
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "2026-01-01T00:00:00Z", "gate": False, "value": 6},
+    ]
+    selected = select_independent_gate_episodes(pd.DataFrame(rows), "gate", min_gap_hours=168)
+    assert set(selected["value"]) == {1, 3, 4, 5}
+    assert len(selected) == 4
+
+
+def test_independent_gate_episodes_reject_invalid_gap_and_ignore_invalid_times():
+    import pytest
+    from discovery_replay import select_independent_gate_episodes
+
+    frame = pd.DataFrame([
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "bad", "gate": True},
+        {"exchange_source": "okx", "symbol": "X/USDT", "time_utc": "2026-01-01T00:00:00Z", "gate": True},
+    ])
+    assert len(select_independent_gate_episodes(frame, "gate")) == 1
+    with pytest.raises(ValueError):
+        select_independent_gate_episodes(frame, "gate", min_gap_hours=0)
