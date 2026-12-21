@@ -484,6 +484,7 @@ def spot_bottoming_assessment(*, compression, long_consolidation, swing_structur
     families = {
         "base_contraction": base,
         "swing_support": bool(swing_structure),
+        "double_bottom_support": bool(double_bottom),
         "accumulation_flow": flow,
         "market_resilience": market_resilience,
     }
@@ -520,6 +521,9 @@ def spot_bottoming_assessment(*, compression, long_consolidation, swing_structur
     return {
         "phase": phase,
         "bottoming_candidate": candidate,
+        "daily_base_compression": bool(daily_base_compression),
+        "double_bottom": bool(double_bottom),
+        "data_quality_caution": quality_class in {"unknown", "high_execution_risk"},
         "evidence_count": evidence_count,
         "evidence_families": [name for name, present in families.items() if present],
         "trend_hierarchy": {
