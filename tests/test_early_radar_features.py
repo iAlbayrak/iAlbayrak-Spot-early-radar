@@ -1013,3 +1013,41 @@ def test_double_bottom_is_an_independent_spot_base_evidence_family():
     )
     assert result["bottoming_candidate"] is True
     assert "double_bottom_support" in result["evidence_families"]
+
+
+def _bottoming_assessment(**overrides):
+    values = {
+        "compression": True, "long_consolidation": False,
+        "swing_structure": True, "obv_watch": True, "volume_ratio": 1.8,
+        "return_1h": 0.5, "return_4h": 1.2, "relative_4h": 1.0,
+        "relative_1d": 0.5, "btc_daily_state": "mixed", "rsi": 52.0,
+        "trend_4h": "bullish", "trend_1d": "mixed", "trend_1w": "bullish",
+        "breakout_state": "not_ready", "structure_broken": False,
+        "price_extended": False, "quality_class": "normal",
+        "daily_base_compression": True, "double_bottom": True,
+    }
+    values.update(overrides)
+    return MODULE.spot_bottoming_assessment(**values)
+
+
+def test_bottoming_tier_deduplicates_correlated_swing_and_double_bottom_evidence():
+    result = _bottoming_assessment()
+    assert result["evidence_count"] == 5
+    assert result["independent_evidence_count"] == 4
+    assert "price_structure" in result["independent_evidence_families"]
+    assert result["high_confidence_reversal"] is True
+    assert result["phase"] == "HIGH_CONFIDENCE_REVERSAL_RESEARCH"
+
+
+def test_bearish_daily_trend_is_separated_into_downtrend_base_watch():
+    result = _bottoming_assessment(trend_1d="bearish", trend_4h="bullish")
+    assert result["bottoming_candidate"] is True
+    assert result["high_confidence_reversal"] is False
+    assert result["phase"] == "DOWNTREND_BASE_WATCH"
+
+
+def test_unknown_quality_cannot_enter_high_confidence_bottoming_tier():
+    result = _bottoming_assessment(quality_class="unknown")
+    assert result["bottoming_candidate"] is True
+    assert result["high_confidence_reversal"] is False
+    assert result["phase"] != "HIGH_CONFIDENCE_REVERSAL_RESEARCH"
