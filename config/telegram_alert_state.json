@@ -1,27 +1,33 @@
 {
-  "updated_at_utc": "2026-12-21T05:42:13.636318+00:00",
-  "last_scan_at_utc": "2026-12-21T05:42:13.178156+00:00",
+  "updated_at_utc": "2026-12-21T06:30:02.280954+00:00",
+  "last_scan_at_utc": "2026-12-21T06:30:01.902037+00:00",
   "symbols": {
+    "STRK/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-21T06:30:02.280954+00:00",
+      "last_alert_utc": "2026-12-21T05:42:13.636318+00:00"
+    },
+    "LIT/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-21T06:30:02.280954+00:00",
+      "last_alert_utc": "2026-12-21T06:30:02.280954+00:00"
+    },
     "MGO/USDT": {
       "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-21T05:42:13.636318+00:00",
       "last_alert_utc": null
     },
-    "STRK/USDT": {
-      "active": true,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-21T05:42:13.636318+00:00",
-      "last_alert_utc": "2026-12-21T05:42:13.636318+00:00"
-    },
     "UNI/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-21T05:42:13.636318+00:00",
       "last_alert_utc": "2026-12-21T05:42:13.636318+00:00"
     },
     "WPAY/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-21T05:42:13.636318+00:00",
       "last_alert_utc": "2026-12-21T05:42:13.636318+00:00"
@@ -483,12 +489,6 @@
       "last_alert_utc": "2026-12-02T11:26:15.624301+00:00"
     },
     "ANTON/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-01T16:07:11.337429+00:00",
-      "last_alert_utc": "2026-12-01T16:07:11.337429+00:00"
-    },
-    "LIT/USDT": {
       "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-01T16:07:11.337429+00:00",
