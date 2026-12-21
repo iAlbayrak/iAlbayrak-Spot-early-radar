@@ -5,6 +5,7 @@ orders, change Telegram eligibility, or modify live alert state.
 """
 from __future__ import annotations
 
+import ast
 import csv
 import json
 import math
@@ -15,6 +16,11 @@ from typing import Any
 def _number(row: dict[str, Any], *keys: str) -> float | None:
     for key in keys:
         value = row.get(key)
+        if isinstance(value, str) and value.strip().startswith("{"):
+            try:
+                value = ast.literal_eval(value)
+            except (ValueError, SyntaxError):
+                pass
         if isinstance(value, dict):
             for nested in ("1d", "4h", "30d", "60d", "90d"):
                 try:
