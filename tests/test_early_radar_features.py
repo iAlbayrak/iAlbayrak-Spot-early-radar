@@ -971,3 +971,11 @@ def test_spot_target_scenarios_use_only_observed_resistance_and_historical_highs
 
 def test_spot_target_scenarios_do_not_invent_targets_without_observed_levels():
     assert MODULE.build_spot_target_scenarios(100, 2, [], None, None) == []
+
+
+
+def test_spot_bottoming_candidates_have_a_separate_research_report_artifact():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert '"spot_bottoming_candidate_count"' in source
+    assert '"spot_bottoming_candidates"' in source
+    assert 'early_radar_spot_bottoming_candidates.csv' in source
