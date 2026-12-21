@@ -186,11 +186,20 @@ def forward_outcome(hourly: pd.DataFrame, decision_ms: int, entry_price: float,
         & (hourly["ts"].astype("int64") + TF_MS["1h"] <= end_ms)
     ]
     if future.empty or not math.isfinite(float(entry_price)) or float(entry_price) <= 0:
-        return {"observations": 0, "close_return_pct": None, "mfe_pct": None, "mae_pct": None}
+        return {"observations": 0, "horizon_complete": False,
+                "close_return_pct": None, "mfe_pct": None, "mae_pct": None}
+    future = future.sort_values("ts", kind="stable")
     entry = float(entry_price)
+    # Do not treat a truncated archive as a completed 7/14/30-day outcome.
+    horizon_complete = bool(
+        len(future) >= int(horizon_hours)
+        and int(future.iloc[0]["ts"]) <= int(decision_ms) + TF_MS["1h"]
+        and int(future.iloc[-1]["ts"]) + TF_MS["1h"] >= end_ms
+    )
     last_close = float(future.iloc[-1]["close"])
     result = {
         "observations": int(len(future)),
+        "horizon_complete": horizon_complete,
         "close_return_pct": round((last_close / entry - 1) * 100, 4),
         "mfe_pct": round((float(future["high"].max()) / entry - 1) * 100, 4),
         "mae_pct": round((float(future["low"].min()) / entry - 1) * 100, 4),
@@ -394,7 +403,8 @@ def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct
                     mae = float(row.get(prefix + "mae_pct"))
                 except (TypeError, ValueError):
                     continue
-                if observations > 0 and all(math.isfinite(v) for v in (close_return, mfe, mae)):
+                horizon_complete = bool(row.get(prefix + "horizon_complete", observations > 0))
+                if observations > 0 and horizon_complete and all(math.isfinite(v) for v in (close_return, mfe, mae)):
                     covered.append((close_return, mfe, mae))
             closes = [item[0] for item in covered]
             mfes = [item[1] for item in covered]
@@ -445,7 +455,7 @@ def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
                          regimes_fn: Callable | None = None,
                          quality_class: str = "unknown",
                          step_hours: int = 3,
-                         horizons=(24, 72, 168)) -> list[dict]:
+                         horizons=(24, 72, 168, 336, 720)) -> list[dict]:
     """Replay scanner decisions on historical closed candles with no lookahead.
 
     analyze_fn has the same signature as early_radar_scan.analyse. ticker_fn
@@ -569,7 +579,7 @@ def point_in_time_snapshot_frame(rows, symbol: str, timeframe: str,
 
 
 
-def build_snapshot_archive_replay_inputs(rows, horizons=(24, 72, 168)):
+def build_snapshot_archive_replay_inputs(rows, horizons=(24, 72, 168, 336, 720)):
     """Build one point-in-time feature frame per archived daily decision slot.
 
     Feature frames use only candles present in snapshots available by the
