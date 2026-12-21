@@ -410,13 +410,55 @@ def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d,
             "early_watch_note": "Diagnostic evidence summary only; raw points are not used to gate alerts."}
 
 
+def double_bottom_assessment(frame, tolerance_pct=2.5, min_separation=6, max_separation=80,
+                               min_rebound_pct=3.0):
+    """Detect two confirmed, similarly priced swing lows and their intervening neckline."""
+    if frame is None or len(frame) < min_separation + 6:
+        return {"state": "unknown", "is_candidate": False, "is_confirmed": False,
+                "low_1": None, "low_2": None, "neckline": None, "rebound_pct": None}
+    d = frame.tail(120).reset_index(drop=True)
+    lows = [float(v) for v in d["low"].tolist() if ok(v) and float(v) > 0]
+    pivots = _confirmed_swing_points(lows, "low")
+    pairs = []
+    for left_idx in range(len(pivots)):
+        for right_idx in range(left_idx + 1, len(pivots)):
+            i1, low1 = pivots[left_idx]
+            i2, low2 = pivots[right_idx]
+            separation = i2 - i1
+            if separation < min_separation or separation > max_separation:
+                continue
+            similarity = abs(low2 / low1 - 1.0) * 100.0
+            if similarity > tolerance_pct:
+                continue
+            between = d.iloc[i1 + 1:i2]
+            if between.empty:
+                continue
+            neckline = float(between["high"].max())
+            rebound = (neckline / max(low1, low2) - 1.0) * 100.0
+            if rebound >= min_rebound_pct:
+                pairs.append((i2, low1, low2, neckline, rebound))
+    if not pairs:
+        return {"state": "not_detected", "is_candidate": False, "is_confirmed": False,
+                "low_1": None, "low_2": None, "neckline": None, "rebound_pct": None}
+    _, low1, low2, neckline, rebound = max(pairs, key=lambda item: item[0])
+    current_close = float(d.iloc[-1]["close"])
+    confirmed = current_close > neckline
+    return {
+        "state": "confirmed" if confirmed else "forming",
+        "is_candidate": True,
+        "is_confirmed": confirmed,
+        "low_1": round(low1, 12), "low_2": round(low2, 12),
+        "neckline": round(neckline, 12), "rebound_pct": round(rebound, 2),
+    }
+
+
 def spot_bottoming_assessment(*, compression, long_consolidation, swing_structure,
                                obv_watch, volume_ratio, return_1h, return_4h,
                                relative_4h, relative_1d, btc_daily_state,
                                rsi, trend_4h, trend_1d, trend_1w,
                                breakout_state, structure_broken=False,
                                price_extended=False, quality_class="unknown",
-                               daily_base_compression=False):
+                               daily_base_compression=False, double_bottom=False):
     """Research-only spot phase classifier focused on base formation before expansion.
 
     Daily trend is the primary directional context, 4h is tactical timing,
@@ -455,7 +497,7 @@ def spot_bottoming_assessment(*, compression, long_consolidation, swing_structur
     data_ok = quality_class != "needs_data_review"
     candidate = bool(
         evidence_count >= 2
-        and (base or bool(swing_structure))
+        and (base or bool(swing_structure) or bool(double_bottom))
         and valid_rsi and no_active_breakdown and data_ok
         and not price_extended
     )
@@ -1161,6 +1203,9 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         rising_highs["rising_highs"] or rising_highs_4h["rising_highs"] or rising_highs_1d["rising_highs"]
     )
     swing_structure_any_tf = swing_lows_any_tf or swing_highs_any_tf
+    double_bottom_4h = double_bottom_assessment(fs["4h"])
+    double_bottom_1d = double_bottom_assessment(day)
+    double_bottom_any_tf = bool(double_bottom_4h["is_candidate"] or double_bottom_1d["is_candidate"])
     relative_strength_positive = bool(ok(rel.get("4h")) and float(rel.get("4h")) > 0)
     early_watch = early_watch_assessment(
         compression=compression or long_consolidation, obv_watch=obv_accumulation_watch,
@@ -1292,7 +1337,8 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     spot_phase = spot_bottoming_assessment(
         compression=bool(compression), long_consolidation=bool(long_consolidation),
         daily_base_compression=daily_base_compression,
-        swing_structure=swing_structure_any_tf, obv_watch=obv_accumulation_watch,
+        swing_structure=swing_lows_any_tf, double_bottom=double_bottom_any_tf,
+        obv_watch=obv_accumulation_watch,
         volume_ratio=vr, return_1h=ret1, return_4h=ret4,
         relative_4h=rel.get("4h"), relative_1d=rel.get("1d"),
         btc_daily_state=btc_daily_state, rsi=rsi,
@@ -1357,7 +1403,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
-      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_data_quality_caution":spot_phase["data_quality_caution"],"spot_daily_base_compression":spot_phase["daily_base_compression"],"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],"spot_structural_target_scenarios":spot_target_scenarios,"spot_target_confidence_note":"Structural target scenarios only; hit probabilities and time-to-target remain uncalibrated until point-in-time replay evidence is sufficient.",
+      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_data_quality_caution":spot_phase["data_quality_caution"],"spot_daily_base_compression":spot_phase["daily_base_compression"],"spot_double_bottom_candidate":spot_phase["double_bottom"],"spot_double_bottom_4h":double_bottom_4h,"spot_double_bottom_1d":double_bottom_1d,"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],"spot_structural_target_scenarios":spot_target_scenarios,"spot_target_confidence_note":"Structural target scenarios only; hit probabilities and time-to-target remain uncalibrated until point-in-time replay evidence is sufficient.",
       "take_profit_plan":tp_plan,"structure_health":structure_health,
       "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"preparation_evidence_count":preparation_evidence_count,"preparation_evidence_families":preparation_evidence_families,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
