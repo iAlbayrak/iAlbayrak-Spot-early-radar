@@ -846,7 +846,20 @@ def build_spot_target_scenarios(price, atr, structural_levels, high_30d=None, hi
                 sources.append(item["source"])
             continue
         deduped.append(item)
-    return deduped[:5]
+    percentage_scenarios = []
+    for pct in (18, 45, 100):
+        target = price * (1.0 + pct / 100.0)
+        percentage_scenarios.append({
+            "scenario": f"PLUS_{pct}_PCT",
+            "target_price": round(target, 12),
+            "upside_pct": float(pct),
+            "source": "FIXED_PERCENTAGE_RESEARCH_REFERENCE",
+            "timeframe": "unestimated_until_forward_replay",
+            "status": "SCENARIO_ONLY_NOT_STRUCTURAL_RESISTANCE",
+            "probability": None,
+            "probability_status": "NOT_CALIBRATED",
+        })
+    return deduped + percentage_scenarios
 
 
 def build_support_resistance_comment(price, support, resistance, trend_1h, trend_4h, room_pct, flags):
@@ -1431,7 +1444,12 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
-      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_data_quality_caution":spot_phase["data_quality_caution"],"spot_daily_base_compression":spot_phase["daily_base_compression"],"spot_double_bottom_candidate":spot_phase["double_bottom"],"spot_double_bottom_4h":double_bottom_4h,"spot_double_bottom_1d":double_bottom_1d,"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_bottoming_independent_evidence_count":spot_phase["independent_evidence_count"],"spot_bottoming_independent_evidence_families":spot_phase["independent_evidence_families"],"spot_high_confidence_reversal":spot_phase["high_confidence_reversal"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],"spot_structural_target_scenarios":spot_target_scenarios,"spot_target_confidence_note":"Structural target scenarios only; hit probabilities and time-to-target remain uncalibrated until point-in-time replay evidence is sufficient.",
+      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_data_quality_caution":spot_phase["data_quality_caution"],"spot_daily_base_compression":spot_phase["daily_base_compression"],"spot_double_bottom_candidate":spot_phase["double_bottom"],"spot_double_bottom_4h":double_bottom_4h,"spot_double_bottom_1d":double_bottom_1d,"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_bottoming_independent_evidence_count":spot_phase["independent_evidence_count"],"spot_bottoming_independent_evidence_families":spot_phase["independent_evidence_families"],"spot_high_confidence_reversal":spot_phase["high_confidence_reversal"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],"spot_structural_target_scenarios":spot_target_scenarios,"spot_target_confidence_note":"Observed resistance and +18/+45/+100 percentage references are separate. Fixed percentage levels are scenarios only; probabilities and time-to-target remain uncalibrated until point-in-time replay evidence is sufficient.",
+      "daily_trend_label_tr":({"bullish":"Yükseliş eğilimi","bearish":"Düşüş eğilimi","mixed":"Nötrden yukarıya dönüyor","unknown":"Yeterli günlük veri yok"}.get(trend_1d_state,"Belirsiz")),
+      "four_hour_trend_label_tr":({"bullish":"Alıcılar güçleniyor","bearish":"Satıcılar baskın","mixed":"Alıcı-satıcı dengesi değişiyor","unknown":"Yeterli 4 saatlik veri yok"}.get(trend_4h_state,"Belirsiz")),
+      "weekly_trend_label_tr":({"bullish":"Haftalık görünüm destekleyici","bearish":"Haftalık eğilim hâlâ temkinli","mixed":"Haftalık görünüm karışık","unknown":"Yeterli haftalık veri yok"}.get(higher["weekly_state"],"Belirsiz")),
+      "downside_risk_pct":round(float(risk_pct),2) if ok(risk_pct) and float(risk_pct)>0 else None,
+      "scenario_horizon_hours":168,"scenario_horizon_label_tr":"1–7 gün; geçmiş sinyal örnekleriyle ayrıca ölçülecek",
       "take_profit_plan":tp_plan,"structure_health":structure_health,
       "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"preparation_evidence_count":preparation_evidence_count,"preparation_evidence_families":preparation_evidence_families,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
