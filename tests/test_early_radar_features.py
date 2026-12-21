@@ -880,3 +880,59 @@ def test_high_execution_risk_reversal_is_retained_only_in_research_discovery():
     assert MODULE.early_reversal_discovery_assessment(
         **common, quality_class="unknown"
     )["eligible"] is False
+
+
+
+def test_spot_bottoming_recognizes_resilience_without_positive_four_hour_leadership():
+    result = MODULE.spot_bottoming_assessment(
+        compression=True, long_consolidation=False, swing_structure=True,
+        obv_watch=False, volume_ratio=1.0, return_1h=0.2, return_4h=-0.5,
+        relative_4h=-0.2, relative_1d=0.4, btc_daily_state="bearish",
+        rsi=48, trend_4h="mixed", trend_1d="mixed", trend_1w="bearish",
+        breakout_state="not_ready", structure_broken=False,
+        price_extended=False, quality_class="liquidity_ok_for_research",
+    )
+    assert result["bottoming_candidate"] is True
+    assert result["phase"] == "BOTTOMING_OR_BASE_CANDIDATE"
+    assert result["trend_hierarchy"]["daily_primary"] == "mixed"
+    assert "market_resilience" in result["evidence_families"]
+
+
+def test_spot_phase_separates_four_hour_bounce_from_bearish_daily_trend():
+    result = MODULE.spot_bottoming_assessment(
+        compression=False, long_consolidation=False, swing_structure=False,
+        obv_watch=False, volume_ratio=1.0, return_1h=0.5, return_4h=2.0,
+        relative_4h=1.0, relative_1d=-4.0, btc_daily_state="bearish",
+        rsi=55, trend_4h="bullish", trend_1d="bearish", trend_1w="bearish",
+        breakout_state="not_ready", structure_broken=False,
+        price_extended=False, quality_class="liquidity_ok_for_research",
+    )
+    assert result["phase"] == "SHORT_TERM_BOUNCE_LONG_TERM_BEARISH"
+    assert result["bottoming_candidate"] is False
+
+
+def test_spot_bottoming_rejects_broken_structure_and_extended_price():
+    common = dict(
+        compression=True, long_consolidation=True, swing_structure=True,
+        obv_watch=True, volume_ratio=1.8, return_1h=0.5, return_4h=1.0,
+        relative_4h=1.0, relative_1d=2.0, btc_daily_state="mixed",
+        rsi=55, trend_4h="bullish", trend_1d="mixed", trend_1w="mixed",
+        breakout_state="not_ready", quality_class="liquidity_ok_for_research",
+    )
+    broken = MODULE.spot_bottoming_assessment(**common, structure_broken=True, price_extended=False)
+    extended = MODULE.spot_bottoming_assessment(**common, structure_broken=False, price_extended=True)
+    assert broken["bottoming_candidate"] is False
+    assert extended["bottoming_candidate"] is False
+
+
+def test_confirmed_breakout_has_phase_precedence_over_base_candidate():
+    result = MODULE.spot_bottoming_assessment(
+        compression=True, long_consolidation=True, swing_structure=True,
+        obv_watch=True, volume_ratio=2.0, return_1h=1.0, return_4h=4.0,
+        relative_4h=2.0, relative_1d=3.0, btc_daily_state="bullish",
+        rsi=60, trend_4h="bullish", trend_1d="bullish", trend_1w="bullish",
+        breakout_state="confirmed", structure_broken=False,
+        price_extended=False, quality_class="liquidity_ok_for_research",
+    )
+    assert result["phase"] == "BREAKOUT_CONFIRMED"
+    assert result["bottoming_candidate"] is True
