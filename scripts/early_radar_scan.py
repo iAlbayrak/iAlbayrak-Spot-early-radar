@@ -489,28 +489,49 @@ def spot_bottoming_assessment(*, compression, long_consolidation, swing_structur
         "market_resilience": market_resilience,
     }
     evidence_count = sum(families.values())
+    # Swing support and double-bottom support are correlated descriptions of
+    # price structure; count them as ONE independent evidence family.
+    independent_families = {
+        "base_contraction": base,
+        "price_structure": bool(swing_structure or double_bottom),
+        "accumulation_flow": flow,
+        "market_resilience": market_resilience,
+    }
+    independent_evidence_count = sum(independent_families.values())
     valid_rsi = bool(ok(rsi) and 35.0 <= float(rsi) <= 68.0)
     no_active_breakdown = not structure_broken and (
         not ok(return_4h) or float(return_4h) > -8.0
     )
-    # Unknown execution metadata must not erase a valid OHLCV research observation.
-    # It remains explicitly cautioned and cannot by itself authorize a live alert.
-    data_ok = quality_class != "needs_data_review"
+    data_ok = quality_class not in {"needs_data_review", "unknown"}
     candidate = bool(
         evidence_count >= 2
         and (base or bool(swing_structure) or bool(double_bottom))
-        and valid_rsi and no_active_breakdown and data_ok
+        and valid_rsi and no_active_breakdown
+        and quality_class != "needs_data_review"
         and not price_extended
     )
-
+    # Strict research tier: three independent families, including base and
+    # structure, plus a non-bearish daily/tactical backdrop and known data quality.
+    high_confidence_reversal = bool(
+        candidate and independent_evidence_count >= 3
+        and base and (bool(swing_structure) or bool(double_bottom))
+        and (flow or market_resilience)
+        and trend_1d in {"bullish", "mixed"}
+        and trend_4h in {"bullish", "mixed"}
+        and trend_1w != "bearish"
+        and data_ok and valid_rsi and no_active_breakdown
+        and not price_extended
+    )
     if breakout_state == "confirmed":
         phase = "BREAKOUT_CONFIRMED"
+    elif high_confidence_reversal:
+        phase = "HIGH_CONFIDENCE_REVERSAL_RESEARCH"
+    elif candidate and trend_1d == "bearish":
+        phase = "DOWNTREND_BASE_WATCH"
+    elif candidate and trend_1d in {"bullish", "mixed"}:
+        phase = "BASE_CANDIDATE_OBSERVATION"
     elif trend_1d == "bearish" and trend_4h in {"bullish", "mixed"}:
         phase = "SHORT_TERM_BOUNCE_LONG_TERM_BEARISH"
-    elif candidate and trend_1d in {"bullish", "mixed"}:
-        phase = "BOTTOMING_OR_BASE_CANDIDATE"
-    elif candidate:
-        phase = "BASE_FORMING_UNCONFIRMED"
     elif trend_1d == "bearish":
         phase = "DOWNTREND_WAIT_FOR_NEW_BASE"
     elif trend_1d == "bullish":
@@ -526,6 +547,9 @@ def spot_bottoming_assessment(*, compression, long_consolidation, swing_structur
         "data_quality_caution": quality_class in {"unknown", "high_execution_risk"},
         "evidence_count": evidence_count,
         "evidence_families": [name for name, present in families.items() if present],
+        "independent_evidence_count": independent_evidence_count,
+        "independent_evidence_families": [name for name, present in independent_families.items() if present],
+        "high_confidence_reversal": high_confidence_reversal,
         "trend_hierarchy": {
             "weekly": trend_1w or "unknown",
             "daily_primary": trend_1d or "unknown",
@@ -1407,7 +1431,7 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     # Removed legacy 70-100 score: floor and near-constant TP bonuses were misleading.
     return {"symbol":symbol,"price_last_closed_1h":price,"score":score,
       "potential_score_excluding_market_regime":potential_score,"risk_score_heuristic_0_100":risk_score,"alert_phase":alert_phase,
-      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_data_quality_caution":spot_phase["data_quality_caution"],"spot_daily_base_compression":spot_phase["daily_base_compression"],"spot_double_bottom_candidate":spot_phase["double_bottom"],"spot_double_bottom_4h":double_bottom_4h,"spot_double_bottom_1d":double_bottom_1d,"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],"spot_structural_target_scenarios":spot_target_scenarios,"spot_target_confidence_note":"Structural target scenarios only; hit probabilities and time-to-target remain uncalibrated until point-in-time replay evidence is sufficient.",
+      "spot_market_phase":spot_phase["phase"],"spot_bottoming_candidate":spot_phase["bottoming_candidate"],"spot_bottoming_data_quality_caution":spot_phase["data_quality_caution"],"spot_daily_base_compression":spot_phase["daily_base_compression"],"spot_double_bottom_candidate":spot_phase["double_bottom"],"spot_double_bottom_4h":double_bottom_4h,"spot_double_bottom_1d":double_bottom_1d,"spot_bottoming_evidence_count":spot_phase["evidence_count"],"spot_bottoming_evidence_families":spot_phase["evidence_families"],"spot_bottoming_independent_evidence_count":spot_phase["independent_evidence_count"],"spot_bottoming_independent_evidence_families":spot_phase["independent_evidence_families"],"spot_high_confidence_reversal":spot_phase["high_confidence_reversal"],"spot_trend_hierarchy":spot_phase["trend_hierarchy"],"spot_phase_note":spot_phase["note"],"spot_structural_target_scenarios":spot_target_scenarios,"spot_target_confidence_note":"Structural target scenarios only; hit probabilities and time-to-target remain uncalibrated until point-in-time replay evidence is sufficient.",
       "take_profit_plan":tp_plan,"structure_health":structure_health,
       "rising_lows":rising_lows["rising_lows"],"rising_lows_count":rising_lows["rising_lows_count"],"rising_lows_strength_pct":rising_lows["rising_lows_strength_pct"],"rising_highs":rising_highs["rising_highs"],"rising_highs_count":rising_highs["rising_highs_count"],"rising_highs_strength_pct":rising_highs["rising_highs_strength_pct"],"rising_lows_4h":rising_lows_4h["rising_lows"],"rising_highs_4h":rising_highs_4h["rising_highs"],"rising_lows_1d":rising_lows_1d["rising_lows"],"rising_highs_1d":rising_highs_1d["rising_highs"],"preparation_stage_ready":preparation_ready,"preparation_evidence_count":preparation_evidence_count,"preparation_evidence_families":preparation_evidence_families,"breakout_stage_confirmed":breakout_confirmed,"entry_ready_prebreakout":entry_ready_prebreakout,"early_entry_ready":early_entry_ready,"momentum_ignition":momentum_ignition,"breakout_detected_within_bars":breakout.get("age_bars"),"breakout_confirmation_volume_ratio":round(float(breakout_vr),2) if ok(breakout_vr) else None,"breakout_confirmation_return_1h_pct":round(float(breakout_ret1),2) if ok(breakout_ret1) else None,
       "setup_tier":tier,"status":"watch_candidate" if eligible else "monitor_or_reject",
