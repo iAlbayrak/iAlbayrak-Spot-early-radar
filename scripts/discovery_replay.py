@@ -189,12 +189,34 @@ def forward_outcome(hourly: pd.DataFrame, decision_ms: int, entry_price: float,
         return {"observations": 0, "close_return_pct": None, "mfe_pct": None, "mae_pct": None}
     entry = float(entry_price)
     last_close = float(future.iloc[-1]["close"])
-    return {
+    result = {
         "observations": int(len(future)),
         "close_return_pct": round((last_close / entry - 1) * 100, 4),
         "mfe_pct": round((float(future["high"].max()) / entry - 1) * 100, 4),
         "mae_pct": round((float(future["low"].min()) / entry - 1) * 100, 4),
     }
+    # Label each upside objective separately and record how early it was reached.
+    # The adverse excursion is measured only up to the first target-touch candle.
+    ordered = future.sort_values("ts", kind="stable")
+    for threshold in (20, 50, 100, 200):
+        target_price = entry * (1.0 + threshold / 100.0)
+        hits = ordered.loc[pd.to_numeric(ordered["high"], errors="coerce") >= target_price]
+        prefix = f"target_{threshold}"
+        if hits.empty:
+            result[f"{prefix}_hit"] = False
+            result[f"{prefix}_first_hit_hours"] = None
+            result[f"{prefix}_mae_before_hit_pct"] = None
+        else:
+            first = hits.iloc[0]
+            through_hit = ordered.loc[ordered["ts"] <= first["ts"]]
+            result[f"{prefix}_hit"] = True
+            result[f"{prefix}_first_hit_hours"] = max(
+                1, int((int(first["ts"]) + TF_MS["1h"] - int(decision_ms)) / TF_MS["1h"])
+            )
+            result[f"{prefix}_mae_before_hit_pct"] = round(
+                (float(through_hit["low"].min()) / entry - 1.0) * 100.0, 4
+            )
+    return result
 
 
 
@@ -334,6 +356,7 @@ def research_discovery_variants(result: Mapping) -> dict:
         and math.isfinite(room) and 2.0 <= room <= 15.0
     )
     return {
+        "research_gate_spot_bottoming": bool(result.get("spot_bottoming_candidate")),
         "research_gate_current_reconstructed": current_gate,
         "research_gate_daily_relaxed": daily_relaxed,
         "research_gate_wider_momentum": wider_momentum,
@@ -351,6 +374,7 @@ def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct
     as observations; callers should not interpret them as independent trades.
     """
     variants = (
+        "research_gate_spot_bottoming",
         "research_gate_current_reconstructed",
         "research_gate_daily_relaxed",
         "research_gate_wider_momentum",
@@ -390,7 +414,29 @@ def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct
                 "mfe_threshold_hit_rate_pct": round(100.0 * sum(v >= float(mfe_threshold_pct) for v in mfes) / count, 2) if count else None,
                 "no_mfe_threshold_hit_rate_pct": round(100.0 * sum(v < float(mfe_threshold_pct) for v in mfes) / count, 2) if count else None,
                 "mfe_threshold_pct": float(mfe_threshold_pct),
-                "interpretation_note": "Overlapping replay decisions are not independent trades; no-threshold-hit rate is a screening metric, not a calibrated false-positive rate.",
+                "target_hit_rates_pct": {
+                    str(target): round(100.0 * sum(bool(row.get(f"target_{target}_hit")) for row in selected
+                        if int(row.get(prefix + "observations") or 0) > 0) /
+                        sum(1 for row in selected if int(row.get(prefix + "observations") or 0) > 0), 2)
+                    if any(int(row.get(prefix + "observations") or 0) > 0 for row in selected) else None
+                    for target in (20, 50, 100, 200)
+                },
+                "median_target_first_hit_hours": {
+                    str(target): round(float(pd.Series([
+                        float(row[f"target_{target}_first_hit_hours"])
+                        for row in selected
+                        if int(row.get(prefix + "observations") or 0) > 0
+                        and row.get(f"target_{target}_hit")
+                        and row.get(f"target_{target}_first_hit_hours") is not None
+                    ]).median()), 2) if any(
+                        int(row.get(prefix + "observations") or 0) > 0
+                        and row.get(f"target_{target}_hit")
+                        and row.get(f"target_{target}_first_hit_hours") is not None
+                        for row in selected
+                    ) else None
+                    for target in (20, 50, 100, 200)
+                },
+                "interpretation_note": "Overlapping replay decisions are not independent trades. Target-hit rates are empirical historical frequencies, not forward probabilities until calibrated and validated out of sample.",
             })
     return summary
 
@@ -430,6 +476,12 @@ def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
                 "decision_price": price,
                 "status": result.get("status"),
                 "alert_phase": result.get("alert_phase"),
+                "spot_market_phase": result.get("spot_market_phase"),
+                "spot_bottoming_candidate": bool(result.get("spot_bottoming_candidate")),
+                "spot_bottoming_data_quality_caution": bool(result.get("spot_bottoming_data_quality_caution")),
+                "spot_bottoming_evidence_count": result.get("spot_bottoming_evidence_count"),
+                "spot_bottoming_evidence_families": result.get("spot_bottoming_evidence_families"),
+                "spot_structural_target_scenarios": result.get("spot_structural_target_scenarios"),
                 "early_watch_candidate": bool(result.get("early_watch_candidate")),
                 "early_discovery_watch": bool(result.get("early_discovery_watch")),
                 # Preserve the underlying point-in-time evidence so missed-mover
