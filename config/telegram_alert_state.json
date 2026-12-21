@@ -1,9 +1,15 @@
 {
-  "updated_at_utc": "2026-12-21T15:19:07.146651+00:00",
-  "last_scan_at_utc": "2026-12-21T15:19:06.725939+00:00",
+  "updated_at_utc": "2026-12-21T22:43:00.298519+00:00",
+  "last_scan_at_utc": "2026-12-21T22:42:59.735930+00:00",
   "symbols": {
-    "NIGHT/USDT": {
+    "BETH/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-21T22:43:00.298519+00:00",
+      "last_alert_utc": "2026-12-21T22:43:00.298519+00:00"
+    },
+    "NIGHT/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-21T15:19:07.146651+00:00",
       "last_alert_utc": "2026-12-21T15:19:07.146651+00:00"
