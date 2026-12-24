@@ -25,7 +25,7 @@ def confirmed(symbol="BTC/USDT", **overrides):
         "entry_reference_low": 9.8,
         "entry_reference_high": 10.2,
         "structural_invalidation_reference": 9.7,
-        "take_profit_plan": {"tp1_reference": 12.0},
+        "take_profit_plan": {"tp1_reference": 12.0, "tp1_status": "STRUCTURE_TARGET_CONFIRMED", "tp1_source": "RESISTANCE_4H"},
         "research_rank_percentile": 82.5,
         "top10_rank": 3,
     }
@@ -48,7 +48,7 @@ def early_watch(symbol="PROPS/USDT", **overrides):
         "structural_invalidation_reference": 9.0,
         "research_rank_percentile": 71.0,
         "target_20_potential_eligible": True,
-        "take_profit_plan": {"tp1_reference": 12.1, "tp1_upside_pct": 21.0, "tp1_status": "STRUCTURE_TARGET_CONFIRMED"},
+        "take_profit_plan": {"tp1_reference": 12.1, "tp1_upside_pct": 21.0, "tp1_status": "STRUCTURE_TARGET_CONFIRMED", "tp1_source": "RESISTANCE_4H"},
     }
     row.update(overrides)
     return row
@@ -169,10 +169,10 @@ def test_wrapped_gold_tokens_never_become_telegram_alerts():
 
 def test_confirmed_breakout_requires_supported_tp1_and_minimum_1_5r():
     weak_target = confirmed("WEAK_TP/USDT", take_profit_plan={"tp1_reference": None})
-    weak_rr = confirmed("WEAK_RR/USDT", take_profit_plan={"tp1_reference": 11.0},
+    weak_rr = confirmed("WEAK_RR/USDT", take_profit_plan={"tp1_reference": 11.0, "tp1_status": "STRUCTURE_TARGET_CONFIRMED", "tp1_source": "RESISTANCE_4H"},
                         structural_risk_pct=6.0)
-    good = confirmed("GOOD_RR/USDT", take_profit_plan={"tp1_reference": 11.0})
-    poor_rr = confirmed("POOR_RR/USDT", take_profit_plan={"tp1_reference": 10.3})
+    good = confirmed("GOOD_RR/USDT", take_profit_plan={"tp1_reference": 11.0, "tp1_status": "STRUCTURE_TARGET_CONFIRMED", "tp1_source": "RESISTANCE_4H"})
+    poor_rr = confirmed("POOR_RR/USDT", take_profit_plan={"tp1_reference": 10.3, "tp1_status": "STRUCTURE_TARGET_CONFIRMED", "tp1_source": "RESISTANCE_4H"})
     selected = NOTIFIER.build_alert_rows({"candidates": [weak_target, weak_rr, good, poor_rr], "all_results": []}, {})
     assert set(selected) == {"WEAK_RR/USDT", "GOOD_RR/USDT"}
 
@@ -183,6 +183,34 @@ def test_confirmed_setup_no_longer_requires_arbitrary_twenty_percent_target():
         {"confirmed_min_tp1_upside_pct": 8, "confirmed_min_reward_risk": 2})
     assert selected["REALISTIC_TP/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
 
+
+
+def test_tp1_must_offer_at_least_ten_percent_from_observed_structural_resistance():
+    nine_pct = confirmed("NINE/USDT", take_profit_plan={
+        "tp1_reference": 10.9, "tp1_status": "STRUCTURE_TARGET_CONFIRMED",
+        "tp1_source": "RESISTANCE_4H",
+    })
+    ten_pct = confirmed("TEN/USDT", take_profit_plan={
+        "tp1_reference": 11.0, "tp1_status": "STRUCTURE_TARGET_CONFIRMED",
+        "tp1_source": "RESISTANCE_4H",
+    })
+    selected = NOTIFIER.build_alert_rows(
+        {"candidates": [nine_pct, ten_pct], "regimes": {}}, {}
+    )
+    assert set(selected) == {"TEN/USDT"}
+    assert selected["TEN/USDT"]["_tp1_upside_pct"] == 10.0
+
+
+def test_fixed_or_atr_target_cannot_be_promoted_to_structural_tp1():
+    fixed = confirmed("FIXED/USDT", take_profit_plan={
+        "tp1_reference": 12.0, "tp1_status": "STRUCTURE_TARGET_CONFIRMED",
+        "tp1_source": "FIXED_PERCENTAGE_RESEARCH_REFERENCE",
+    })
+    atr = confirmed("ATR/USDT", take_profit_plan={
+        "tp1_reference": 12.0, "tp1_status": "ATR_BREAKOUT_EXTENSION",
+        "tp1_source": "ATR_BREAKOUT_EXTENSION",
+    })
+    assert NOTIFIER.build_alert_rows({"candidates": [fixed, atr], "regimes": {}}, {}) == {}
 
 
 def test_confirmed_breakout_cannot_create_second_card_after_entry_plan():
