@@ -88,7 +88,8 @@
     "Rolling 7-day discovery metrics use closed daily candles already fetched by the bounded scan, persist per exchange/symbol, require at least five days of coverage, and never infer low/high ordering inside the same daily candle.",
     "The fixed 250-symbol OHLCV budget is allocated as 100 core + 60 execution-quality priority + 20 research discovery + 70 rotating. Research discovery slots do not reduce execution-priority slots.",
     "Spot discovery redesign: a dedicated 50-symbol research slice now prioritizes liquid, relatively quiet 24h/7d bases rather than already-risen 24h gainers; active movers remain covered by the separate priority lane. This is a coverage heuristic, not a buy signal, and must be validated out of sample.",
-    "Spot regime classification separates weekly context, daily primary trend and 4h tactical movement. A 4h bounce while daily trend is bearish is labelled separately from a genuine daily-led base/bottom candidate."
+    "Spot regime classification separates weekly context, daily primary trend and 4h tactical movement. A 4h bounce while daily trend is bearish is labelled separately from a genuine daily-led base/bottom candidate.",
+    "Telegram TP1 minimum is 10% only when the level is an observed 1h/4h/1d structural resistance target; fixed percentage scenarios and ATR extensions cannot qualify. Reward/risk, stop, spread, data quality, trend and relative-strength checks remain mandatory."
   ],
   "research_watchlist_size": 20,
   "backtest_max_symbols": 15,
@@ -124,5 +125,6 @@
   "discovery_base_min_quote_volume_usdt": 100000,
   "discovery_base_max_abs_change_24h_pct": 8,
   "discovery_base_max_abs_change_7d_pct": 22,
-  "discovery_base_max_peak_from_trough_7d_pct": 28
+  "discovery_base_max_peak_from_trough_7d_pct": 28,
+  "telegram_min_tp1_upside_pct": 10
 }
