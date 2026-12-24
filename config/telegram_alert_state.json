@@ -1,9 +1,9 @@
 {
-  "updated_at_utc": "2026-12-24T07:58:21.536718+00:00",
-  "last_scan_at_utc": "2026-12-24T07:58:20.921114+00:00",
+  "updated_at_utc": "2026-12-24T10:23:57.651730+00:00",
+  "last_scan_at_utc": "2026-12-24T10:23:56.935536+00:00",
   "symbols": {
     "PIEVERSE/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-24T07:58:21.536718+00:00",
       "last_alert_utc": "2026-12-24T07:58:21.536718+00:00"
