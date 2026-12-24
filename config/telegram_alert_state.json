@@ -1,9 +1,27 @@
 {
-  "updated_at_utc": "2026-12-24T18:47:52.263331+00:00",
-  "last_scan_at_utc": "2026-12-24T18:47:51.546909+00:00",
+  "updated_at_utc": "2026-12-24T21:41:19.474551+00:00",
+  "last_scan_at_utc": "2026-12-24T21:41:18.767280+00:00",
   "symbols": {
-    "BIGTIME/USDT": {
+    "CFX/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-24T21:41:19.474551+00:00",
+      "last_alert_utc": "2026-12-24T21:41:19.474551+00:00"
+    },
+    "UNI/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-24T21:41:19.474551+00:00",
+      "last_alert_utc": "2026-12-24T21:41:19.474551+00:00"
+    },
+    "CC/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-24T21:41:19.474551+00:00",
+      "last_alert_utc": "2026-12-24T21:41:19.474551+00:00"
+    },
+    "BIGTIME/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-24T18:47:52.263331+00:00",
       "last_alert_utc": "2026-12-24T18:47:52.263331+00:00"
@@ -91,12 +109,6 @@
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-21T05:42:13.636318+00:00",
       "last_alert_utc": null
-    },
-    "UNI/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-21T05:42:13.636318+00:00",
-      "last_alert_utc": "2026-12-21T05:42:13.636318+00:00"
     },
     "WPAY/USDT": {
       "active": false,
@@ -876,13 +888,6 @@
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-21T17:37:19.363084+00:00",
       "last_alert_utc": "2026-10-20T23:32:12.236847+00:00"
-    },
-    "CFX/USDT": {
-      "score": 69,
-      "active": false,
-      "alert_kind": "CONFIRMED_ENTRY_SETUP",
-      "last_seen_utc": "2026-10-21T16:37:05.409082+00:00",
-      "last_alert_utc": "2026-10-21T08:40:58.126882+00:00"
     },
     "XPL/USDT": {
       "score": 54,
