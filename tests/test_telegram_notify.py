@@ -178,7 +178,7 @@ def test_confirmed_breakout_requires_supported_tp1_and_minimum_1_5r():
 
 
 def test_confirmed_setup_no_longer_requires_arbitrary_twenty_percent_target():
-    row = confirmed("REALISTIC_TP/USDT", take_profit_plan={"tp1_reference": 11.0})
+    row = confirmed("REALISTIC_TP/USDT", take_profit_plan={"tp1_reference": 11.0, "tp1_status": "STRUCTURE_TARGET_CONFIRMED", "tp1_source": "RESISTANCE_4H"})
     selected = NOTIFIER.build_alert_rows({"candidates": [row], "all_results": []},
         {"confirmed_min_tp1_upside_pct": 8, "confirmed_min_reward_risk": 2})
     assert selected["REALISTIC_TP/USDT"]["_alert_kind"] == "SPOT_ENTRY_PLAN"
