@@ -1391,8 +1391,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
         quality_class=qclass,
     )
     reversal_discovery = early_reversal_discovery_assessment(
-        compression=bool(compression or long_consolidation),
-        swing_structure=swing_structure_any_tf,
+        # Daily base compression and confirmed double-bottom structure are
+        # independent higher-timeframe clues; include them in early discovery
+        # instead of limiting the lane to short compression / generic pivots.
+        compression=bool(compression or long_consolidation or daily_base_compression),
+        swing_structure=bool(swing_structure_any_tf or double_bottom_any_tf),
         obv_watch=obv_accumulation_watch,
         volume_ratio=vr,
         relative_4h=rel.get("4h"),
