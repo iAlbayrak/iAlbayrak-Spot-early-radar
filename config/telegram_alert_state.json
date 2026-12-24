@@ -1,15 +1,21 @@
 {
-  "updated_at_utc": "2026-12-23T20:19:02.788651+00:00",
-  "last_scan_at_utc": "2026-12-23T20:19:02.247232+00:00",
+  "updated_at_utc": "2026-12-24T00:59:23.527983+00:00",
+  "last_scan_at_utc": "2026-12-24T00:59:21.939513+00:00",
   "symbols": {
-    "BETH/USDT": {
+    "XDC/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-24T00:59:23.527983+00:00",
+      "last_alert_utc": "2026-12-24T00:59:23.527983+00:00"
+    },
+    "BETH/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-23T20:19:02.788651+00:00",
       "last_alert_utc": "2026-12-23T06:03:01.274084+00:00"
     },
     "DASH/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-23T20:19:02.788651+00:00",
       "last_alert_utc": "2026-12-23T20:19:02.788651+00:00"
@@ -832,13 +838,6 @@
     },
     "CAPINFRA/USDT": {
       "score": 5,
-      "active": false,
-      "alert_kind": "MOMENTUM_IGNITION",
-      "last_seen_utc": "2026-10-21T19:35:34.331521+00:00",
-      "last_alert_utc": null
-    },
-    "XDC/USDT": {
-      "score": 6,
       "active": false,
       "alert_kind": "MOMENTUM_IGNITION",
       "last_seen_utc": "2026-10-21T19:35:34.331521+00:00",
