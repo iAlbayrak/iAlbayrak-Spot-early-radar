@@ -69,3 +69,11 @@ def test_replay_does_not_call_incomplete_week_a_completed_horizon():
     } for i in range(48)]
     result = REPLAY.forward_outcome(pd.DataFrame(rows), decision, 100.0, 168)
     assert result["horizon_complete"] is False
+
+
+def test_scan_and_replay_preserve_structural_tp1_evidence_fields():
+    scan_source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    replay_source = (ROOT / "scripts" / "discovery_replay.py").read_text(encoding="utf-8")
+    assert '"tp1_upside_pct":tp_plan.get("tp1_upside_pct")' in scan_source
+    assert '"tp1_status": result.get("tp1_status")' in replay_source
+    assert '"tp1_source": result.get("tp1_source")' in replay_source
