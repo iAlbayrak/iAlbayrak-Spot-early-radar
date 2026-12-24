@@ -1056,3 +1056,8 @@ def test_unknown_quality_cannot_enter_high_confidence_bottoming_tier():
     assert result["bottoming_candidate"] is True
     assert result["high_confidence_reversal"] is False
     assert result["phase"] != "HIGH_CONFIDENCE_REVERSAL_RESEARCH"
+
+def test_reversal_discovery_uses_daily_base_and_double_bottom_as_independent_clues():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert "compression=bool(compression or long_consolidation or daily_base_compression)" in source
+    assert "swing_structure=bool(swing_structure_any_tf or double_bottom_any_tf)" in source
