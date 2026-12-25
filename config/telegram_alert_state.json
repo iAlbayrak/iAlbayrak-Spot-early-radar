@@ -1,21 +1,39 @@
 {
-  "updated_at_utc": "2026-12-25T01:23:59.209109+00:00",
-  "last_scan_at_utc": "2026-12-25T01:23:57.323736+00:00",
+  "updated_at_utc": "2026-12-25T09:37:43.823050+00:00",
+  "last_scan_at_utc": "2026-12-25T09:37:43.103453+00:00",
   "symbols": {
-    "WET/USDT": {
+    "AR/USDT": {
       "active": true,
       "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-25T01:23:59.209109+00:00",
-      "last_alert_utc": "2026-12-25T01:23:59.209109+00:00"
+      "last_seen_utc": "2026-12-25T09:37:43.823050+00:00",
+      "last_alert_utc": "2026-12-25T09:37:43.823050+00:00"
+    },
+    "SENT/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-25T09:37:43.823050+00:00",
+      "last_alert_utc": "2026-12-25T09:37:43.823050+00:00"
     },
     "JTO/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-25T09:37:43.823050+00:00",
+      "last_alert_utc": "2026-12-25T01:23:59.209109+00:00"
+    },
+    "MON/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-25T09:37:43.823050+00:00",
+      "last_alert_utc": "2026-12-25T09:37:43.823050+00:00"
+    },
+    "WET/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-25T01:23:59.209109+00:00",
       "last_alert_utc": "2026-12-25T01:23:59.209109+00:00"
     },
     "PIEVERSE/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-25T01:23:59.209109+00:00",
       "last_alert_utc": "2026-12-24T07:58:21.536718+00:00"
@@ -506,12 +524,6 @@
       "last_seen_utc": "2026-12-08T04:26:14.182913+00:00",
       "last_alert_utc": "2026-12-08T04:26:14.182913+00:00"
     },
-    "SENT/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-08T04:26:14.182913+00:00",
-      "last_alert_utc": "2026-12-08T04:26:14.182913+00:00"
-    },
     "H/USDT": {
       "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
@@ -929,22 +941,8 @@
       "last_seen_utc": "2026-10-21T16:37:05.409082+00:00",
       "last_alert_utc": "2026-10-21T06:43:26.202061+00:00"
     },
-    "MON/USDT": {
-      "score": 63,
-      "active": false,
-      "alert_kind": "CONFIRMED_ENTRY_SETUP",
-      "last_seen_utc": "2026-10-21T16:37:05.409082+00:00",
-      "last_alert_utc": null
-    },
     "CNPY/USDT": {
       "score": 31,
-      "active": false,
-      "alert_kind": "EARLY_WATCH",
-      "last_seen_utc": "2026-10-21T16:37:05.409082+00:00",
-      "last_alert_utc": null
-    },
-    "AR/USDT": {
-      "score": 37,
       "active": false,
       "alert_kind": "EARLY_WATCH",
       "last_seen_utc": "2026-10-21T16:37:05.409082+00:00",
