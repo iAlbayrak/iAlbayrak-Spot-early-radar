@@ -1,9 +1,27 @@
 {
-  "updated_at_utc": "2026-12-26T15:59:25.057605+00:00",
-  "last_scan_at_utc": "2026-12-26T15:59:24.404932+00:00",
+  "updated_at_utc": "2026-12-26T20:33:20.063158+00:00",
+  "last_scan_at_utc": "2026-12-26T20:33:19.449191+00:00",
   "symbols": {
-    "LIGHT/USDT": {
+    "BETH/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-26T20:33:20.063158+00:00",
+      "last_alert_utc": "2026-12-26T20:33:20.063158+00:00"
+    },
+    "ADA/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-26T20:33:20.063158+00:00",
+      "last_alert_utc": "2026-12-26T20:33:20.063158+00:00"
+    },
+    "SPK/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-26T20:33:20.063158+00:00",
+      "last_alert_utc": "2026-12-26T20:33:20.063158+00:00"
+    },
+    "LIGHT/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-26T15:59:25.057605+00:00",
       "last_alert_utc": "2026-12-26T15:59:25.057605+00:00"
@@ -67,12 +85,6 @@
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-25T22:16:50.736303+00:00",
       "last_alert_utc": "2026-12-25T22:16:50.736303+00:00"
-    },
-    "SPK/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-25T18:46:32.896543+00:00",
-      "last_alert_utc": "2026-12-25T16:56:50.107234+00:00"
     },
     "MEME/USDT": {
       "active": false,
@@ -200,12 +212,6 @@
       "last_seen_utc": "2026-12-24T00:59:23.527983+00:00",
       "last_alert_utc": "2026-12-24T00:59:23.527983+00:00"
     },
-    "BETH/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-23T20:19:02.788651+00:00",
-      "last_alert_utc": "2026-12-23T06:03:01.274084+00:00"
-    },
     "DASH/USDT": {
       "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
@@ -307,12 +313,6 @@
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-20T12:16:51.448802+00:00",
       "last_alert_utc": "2026-12-20T12:16:51.448802+00:00"
-    },
-    "ADA/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-20T11:17:38.176063+00:00",
-      "last_alert_utc": "2026-12-20T11:17:38.176063+00:00"
     },
     "FARTCOIN/USDT": {
       "active": false,

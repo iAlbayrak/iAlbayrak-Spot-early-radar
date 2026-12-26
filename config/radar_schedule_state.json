@@ -1,7 +1,7 @@
 {
-  "last_successful_scan_at_utc": "2026-12-26T15:59:24.620046+00:00",
-  "last_successful_scan_slot": 166509,
-  "scan_rotation_counter": 187,
+  "last_successful_scan_at_utc": "2026-12-26T20:33:19.685163+00:00",
+  "last_successful_scan_slot": 166510,
+  "scan_rotation_counter": 188,
   "symbols_scanned": 248,
   "symbols_attempted": 250,
   "symbols_completed_or_history_skipped": 250,
@@ -11060,6 +11060,12 @@
         "close": 13.413,
         "high": 13.453,
         "low": 12.99
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 13.322,
+        "high": 13.435,
+        "low": 13.216
       }
     ],
     "okx:TURBO/USDT": [
@@ -14636,6 +14642,12 @@
         "close": 0.003405,
         "high": 0.003462,
         "low": 0.003253
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.003384,
+        "high": 0.00345,
+        "low": 0.00336
       }
     ],
     "gateio:NXPC/USDT": [
@@ -21702,6 +21714,12 @@
         "close": 0.012563,
         "high": 0.012847,
         "low": 0.012519
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.013205,
+        "high": 0.0137,
+        "low": 0.012642
       }
     ],
     "gateio:BUCK/USDT": [
@@ -23758,6 +23776,12 @@
         "close": 0.02924,
         "high": 0.02929,
         "low": 0.02854
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.02921,
+        "high": 0.02974,
+        "low": 0.0289
       }
     ],
     "gateio:BLUAI/USDT": [
@@ -24466,6 +24490,12 @@
         "close": 0.001006,
         "high": 0.001055,
         "low": 0.000974
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.000972,
+        "high": 0.001018,
+        "low": 0.000957
       }
     ],
     "gateio:DFDVX/USDT": [
@@ -27078,6 +27108,12 @@
         "close": 24.57,
         "high": 24.75,
         "low": 23.34
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 24.61,
+        "high": 24.7,
+        "low": 24.48
       }
     ],
     "gateio:MITO/USDT": [
@@ -27166,6 +27202,12 @@
         "close": 0.194,
         "high": 0.1944,
         "low": 0.1838
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.1852,
+        "high": 0.1943,
+        "low": 0.1843
       }
     ],
     "gateio:FOREST/USDT": [
@@ -30512,6 +30554,12 @@
         "close": 0.0002203,
         "high": 0.00036,
         "low": 0.0002203
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.0002066,
+        "high": 0.0002722,
+        "low": 0.0002023
       }
     ],
     "gateio:BIRB/USDT": [
@@ -33362,6 +33410,18 @@
         "close": 0.1437,
         "high": 0.1509,
         "low": 0.1391
+      },
+      {
+        "timestamp_ms": 1798070400000,
+        "close": 0.1485,
+        "high": 0.149,
+        "low": 0.1423
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.1478,
+        "high": 0.1508,
+        "low": 0.1456
       }
     ],
     "okx:AXS/USDT": [
@@ -35070,6 +35130,12 @@
         "close": 46.15,
         "high": 46.323,
         "low": 45.652
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 45.909,
+        "high": 46.217,
+        "low": 45.867
       }
     ],
     "okx:ONT/USDT": [
@@ -35948,6 +36014,12 @@
         "close": 122.23,
         "high": 127.73,
         "low": 122.23
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 121.62,
+        "high": 121.96,
+        "low": 121.62
       }
     ],
     "gateio:ARK/USDT": [
@@ -36634,6 +36706,12 @@
         "close": 0.0625,
         "high": 0.06311,
         "low": 0.06072
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.062,
+        "high": 0.0625,
+        "low": 0.06071
       }
     ],
     "gateio:NESS/USDT": [
@@ -36684,6 +36762,12 @@
         "close": 0.001411,
         "high": 0.001503,
         "low": 0.001411
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.001388,
+        "high": 0.001411,
+        "low": 0.001388
       }
     ],
     "gateio:STEEM/USDT": [
@@ -36902,6 +36986,12 @@
         "close": 0.5485,
         "high": 0.5769,
         "low": 0.5324
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.5709,
+        "high": 0.5723,
+        "low": 0.5468
       }
     ],
     "gateio:BID/USDT": [
@@ -37276,6 +37366,12 @@
         "close": 4.669,
         "high": 4.801,
         "low": 4.603
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 4.601,
+        "high": 4.676,
+        "low": 4.601
       }
     ],
     "okx:XPURR/USDT": [
@@ -37326,6 +37422,12 @@
         "close": 8.612,
         "high": 8.723,
         "low": 8.385
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 8.62,
+        "high": 8.677,
+        "low": 8.463
       }
     ],
     "okx:BAND/USDT": [
@@ -37656,6 +37758,12 @@
         "close": 0.0007704,
         "high": 0.0007955,
         "low": 0.0007614
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.0007563,
+        "high": 0.0007826,
+        "low": 0.0007563
       }
     ],
     "gateio:BITCOINFILE/USDT": [
@@ -38036,6 +38144,12 @@
         "close": 0.0001794,
         "high": 0.0001841,
         "low": 0.0001745
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.000183,
+        "high": 0.0001835,
+        "low": 0.0001742
       }
     ],
     "gateio:ZSC/USDT": [
@@ -38218,6 +38332,12 @@
         "close": 0.006,
         "high": 0.006191,
         "low": 0.005976
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.006036,
+        "high": 0.006141,
+        "low": 0.005985
       }
     ],
     "gateio:LWP/USDT": [
@@ -38374,6 +38494,12 @@
         "close": 1.1e-05,
         "high": 1.1899e-05,
         "low": 9.4e-06
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 1.1524e-05,
+        "high": 1.2147e-05,
+        "low": 1.0039e-05
       }
     ],
     "okx:XTWLO/USDT": [
@@ -38480,6 +38606,12 @@
         "close": 3.757e-05,
         "high": 3.931e-05,
         "low": 3.757e-05
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 3.647e-05,
+        "high": 3.829e-05,
+        "low": 3.479e-05
       }
     ],
     "gateio:XCV/USDT": [
@@ -38530,6 +38662,12 @@
         "close": 0.0001648,
         "high": 0.0001656,
         "low": 0.0001635
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.0001652,
+        "high": 0.0001654,
+        "low": 0.0001633
       }
     ],
     "okx:XINFQ/USDT": [
@@ -38580,6 +38718,12 @@
         "close": 9.261,
         "high": 9.516,
         "low": 9.18
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 9.321,
+        "high": 9.355,
+        "low": 9.239
       }
     ],
     "okx:XBSP/USDT": [
@@ -38742,6 +38886,12 @@
         "close": 4.044e-05,
         "high": 4.044e-05,
         "low": 3.819e-05
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 3.773e-05,
+        "high": 4.2e-05,
+        "low": 3.622e-05
       }
     ],
     "gateio:SHIB2/USDT": [
@@ -38792,6 +38942,12 @@
         "close": 4.92e-11,
         "high": 5.4e-11,
         "low": 3.99e-11
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 4.32e-11,
+        "high": 5.49e-11,
+        "low": 3.6e-11
       }
     ],
     "gateio:CEL/USDT": [
@@ -38842,6 +38998,12 @@
         "close": 0.004665,
         "high": 0.004732,
         "low": 0.003797
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.00397,
+        "high": 0.004732,
+        "low": 0.0037
       }
     ],
     "gateio:CODEX/USDT": [
@@ -38892,6 +39054,12 @@
         "close": 0.04507,
         "high": 0.04875,
         "low": 0.04167
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.04746,
+        "high": 0.04778,
+        "low": 0.04508
       }
     ],
     "okx:XTSEM/USDT": [
@@ -38992,6 +39160,12 @@
         "close": 234.83,
         "high": 234.83,
         "low": 230.37
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 234.3,
+        "high": 234.83,
+        "low": 231.85
       }
     ],
     "gateio:JFI/USDT": [
@@ -39042,6 +39216,12 @@
         "close": 0.4801,
         "high": 0.6922,
         "low": 0.4021
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.56,
+        "high": 0.96,
+        "low": 0.4801
       }
     ],
     "okx:KNC/USDT": [
@@ -39092,6 +39272,12 @@
         "close": 0.08328,
         "high": 0.08384,
         "low": 0.0812
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.08278,
+        "high": 0.08402,
+        "low": 0.08274
       }
     ],
     "okx:BNT/USDT": [
@@ -39142,6 +39328,12 @@
         "close": 0.1958,
         "high": 0.1968,
         "low": 0.1908
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.1963,
+        "high": 0.1974,
+        "low": 0.1924
       }
     ],
     "gateio:TDROP/USDT": [
@@ -39634,6 +39826,12 @@
         "close": 0.0001212,
         "high": 0.0001217,
         "low": 0.0001188
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.0001225,
+        "high": 0.0001244,
+        "low": 0.0001215
       }
     ],
     "gateio:MATCH/USDT": [
@@ -39740,6 +39938,12 @@
         "close": 0.07865,
         "high": 0.07865,
         "low": 0.0785
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.07813,
+        "high": 0.07926,
+        "low": 0.07813
       }
     ],
     "gateio:UNN/USDT": [
@@ -40549,6 +40753,12 @@
         "timestamp_ms": 1798070400000,
         "close": 0.1482,
         "high": 0.1609,
+        "low": 0.1482
+      },
+      {
+        "timestamp_ms": 1798156800000,
+        "close": 0.1634,
+        "high": 0.1634,
         "low": 0.1482
       }
     ],
