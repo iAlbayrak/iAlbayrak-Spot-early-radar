@@ -1,27 +1,63 @@
 {
-  "updated_at_utc": "2026-12-25T22:16:50.736303+00:00",
-  "last_scan_at_utc": "2026-12-25T22:16:50.176624+00:00",
+  "updated_at_utc": "2026-12-26T01:14:10.588771+00:00",
+  "last_scan_at_utc": "2026-12-26T01:14:09.243778+00:00",
   "symbols": {
-    "HBAR/USDT": {
+    "JTO/USDT": {
       "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-26T01:14:10.588771+00:00",
+      "last_alert_utc": "2026-12-25T01:23:59.209109+00:00"
+    },
+    "BREV/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-26T01:14:10.588771+00:00",
+      "last_alert_utc": "2026-12-26T01:14:10.588771+00:00"
+    },
+    "AAVE/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-26T01:14:10.588771+00:00",
+      "last_alert_utc": "2026-12-26T01:14:10.588771+00:00"
+    },
+    "FOGO/USDT": {
+      "active": false,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-26T01:14:10.588771+00:00",
+      "last_alert_utc": null
+    },
+    "CC/USDT": {
+      "active": false,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-26T01:14:10.588771+00:00",
+      "last_alert_utc": "2026-12-24T21:41:19.474551+00:00"
+    },
+    "BOME/USDT": {
+      "active": true,
+      "alert_kind": "SPOT_ENTRY_PLAN",
+      "last_seen_utc": "2026-12-26T01:14:10.588771+00:00",
+      "last_alert_utc": "2026-12-26T01:14:10.588771+00:00"
+    },
+    "HBAR/USDT": {
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-25T22:16:50.736303+00:00",
       "last_alert_utc": "2026-12-25T22:16:50.736303+00:00"
     },
     "BONK/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-25T22:16:50.736303+00:00",
       "last_alert_utc": "2026-12-25T22:16:50.736303+00:00"
     },
     "ALIGN/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-25T22:16:50.736303+00:00",
       "last_alert_utc": "2026-12-25T18:46:32.896543+00:00"
     },
     "ALGO/USDT": {
-      "active": true,
+      "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-25T22:16:50.736303+00:00",
       "last_alert_utc": "2026-12-25T22:16:50.736303+00:00"
@@ -104,12 +140,6 @@
       "last_seen_utc": "2026-12-25T09:37:43.823050+00:00",
       "last_alert_utc": "2026-12-25T09:37:43.823050+00:00"
     },
-    "JTO/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-25T09:37:43.823050+00:00",
-      "last_alert_utc": "2026-12-25T01:23:59.209109+00:00"
-    },
     "MON/USDT": {
       "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
@@ -135,12 +165,6 @@
       "last_alert_utc": "2026-12-24T21:41:19.474551+00:00"
     },
     "UNI/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-24T21:41:19.474551+00:00",
-      "last_alert_utc": "2026-12-24T21:41:19.474551+00:00"
-    },
-    "CC/USDT": {
       "active": false,
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-24T21:41:19.474551+00:00",
@@ -361,12 +385,6 @@
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-19T17:06:08.861333+00:00",
       "last_alert_utc": "2026-12-19T17:06:08.861333+00:00"
-    },
-    "AAVE/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-19T12:07:15.441768+00:00",
-      "last_alert_utc": "2026-12-19T12:07:15.441768+00:00"
     },
     "BAT/USDT": {
       "active": false,
@@ -637,12 +655,6 @@
       "alert_kind": "SPOT_ENTRY_PLAN",
       "last_seen_utc": "2026-12-04T08:45:32.478159+00:00",
       "last_alert_utc": "2026-12-04T08:45:32.478159+00:00"
-    },
-    "BOME/USDT": {
-      "active": false,
-      "alert_kind": "SPOT_ENTRY_PLAN",
-      "last_seen_utc": "2026-12-02T15:11:13.346947+00:00",
-      "last_alert_utc": "2026-12-02T15:11:13.346947+00:00"
     },
     "STONK/USDT": {
       "active": false,
