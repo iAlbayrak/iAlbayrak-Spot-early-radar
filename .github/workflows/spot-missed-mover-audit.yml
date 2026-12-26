@@ -11,10 +11,7 @@ on:
       - "scripts/quality_screen.py"
       - "config/early_radar_rules.json"
       - ".github/workflows/spot-missed-mover-audit.yml"
-  # Daily read-only replay of the strongest liquid movers. This workflow never
-  # calls the Telegram notifier and never changes live alert state.
-  schedule:
-    - cron: "37 1 * * *"
+  # Scheduled missed-mover audits paused; push and manual runs remain available.
   workflow_dispatch:
     inputs:
       symbols:
