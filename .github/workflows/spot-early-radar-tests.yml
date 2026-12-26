@@ -13,10 +13,7 @@ on:
       - "config/settings.json"
       - "requirements.txt"
       - ".github/workflows/spot-early-radar-tests.yml"
-  # Full regression suite is intentionally limited to once per day to conserve
-  # GitHub Actions minutes. Use workflow_dispatch for an explicit manual check.
-  schedule:
-    - cron: "37 2 * * *"
+  # Scheduled regression runs paused; push, pull_request and manual checks remain.
   workflow_dispatch:
   pull_request:
 
