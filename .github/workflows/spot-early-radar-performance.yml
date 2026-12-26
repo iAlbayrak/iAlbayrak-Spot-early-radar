@@ -1,9 +1,7 @@
 name: Spot Early Radar Performance Audit
 
 on:
-  schedule:
-    # Twice weekly: enough to refresh forward outcomes without material Actions cost.
-    - cron: "17 1 * * 1,4"
+  # Scheduled performance audits paused; manual dispatch remains available.
   workflow_dispatch:
 
 permissions:
