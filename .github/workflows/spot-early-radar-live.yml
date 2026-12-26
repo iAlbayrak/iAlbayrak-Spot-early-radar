@@ -1,12 +1,8 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # Fixed 3-hour primary cadence plus hourly lightweight due checks. The persisted
-  # UTC slot gate allows at most one full scan per 3-hour slot while recovering
-  # when GitHub delays or drops the primary scheduled event.
-  schedule:
-    - cron: "17 */3 * * *"
-    - cron: "47 * * * *"
+  # Paused on user request: no automatic live scans or Telegram alerts.
+  # Manual workflow_dispatch remains available for an explicitly requested run.
   workflow_dispatch:
     inputs:
       test_telegram:
