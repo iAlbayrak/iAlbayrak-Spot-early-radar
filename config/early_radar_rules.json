@@ -126,5 +126,218 @@
   "discovery_base_max_abs_change_24h_pct": 8,
   "discovery_base_max_abs_change_7d_pct": 22,
   "discovery_base_max_peak_from_trough_7d_pct": 28,
-  "telegram_min_tp1_upside_pct": 10
+  "telegram_min_tp1_upside_pct": 10,
+  "research_architecture_v2": {
+    "strategy": "Volume-led Early Accumulation",
+    "mode": "research_only_no_order_execution",
+    "scoring_policy": "Unintegrated or missing data is unknown, never positive evidence; no unvalidated hard gates or probability claims.",
+    "discovery_engines": [
+      "volume_anomaly",
+      "early_accumulation",
+      "structural_reversal",
+      "breakout_preparation",
+      "momentum_ignition"
+    ],
+    "layers": [
+      {
+        "id": "universe_liquidity",
+        "status": "partial",
+        "features": [
+          "spot_universe",
+          "quote_volume",
+          "spread",
+          "execution_quality"
+        ],
+        "missing": [
+          "orderbook_depth",
+          "slippage_curve"
+        ]
+      },
+      {
+        "id": "volume_anomaly",
+        "status": "partial",
+        "features": [
+          "relative_volume",
+          "volume_ratio",
+          "timeframe_volume"
+        ],
+        "missing": [
+          "time_of_day_normalized_rvol",
+          "trade_count_zscore"
+        ]
+      },
+      {
+        "id": "spot_demand_absorption",
+        "status": "not_integrated",
+        "features": [
+          "spot_cvd",
+          "taker_buy_sell_ratio",
+          "price_impact",
+          "volume_efficiency"
+        ],
+        "policy": "OBV is not a substitute for trade-derived Spot CVD."
+      },
+      {
+        "id": "tokenomics_unlocks",
+        "status": "not_integrated",
+        "features": [
+          "circulating_supply_pct",
+          "unlock_30d_pct_float",
+          "unlock_90d_pct_float",
+          "unlock_180d_pct_float",
+          "unlock_vs_daily_spot_volume",
+          "holder_concentration"
+        ],
+        "policy": "Do not apply universal 70/75/80 percent float cutoffs; measure unlock size relative to float and liquidity."
+      },
+      {
+        "id": "derivatives_context",
+        "status": "not_integrated",
+        "features": [
+          "open_interest_change",
+          "funding_rate",
+          "liquidations",
+          "spot_vs_perp_flow"
+        ],
+        "policy": "OI and funding are context, not directional proof."
+      },
+      {
+        "id": "orderbook_liquidity",
+        "status": "partial",
+        "features": [
+          "spread"
+        ],
+        "missing": [
+          "bid_ask_depth_1pct",
+          "bid_ask_depth_2pct",
+          "order_cancel_fill_ratio"
+        ],
+        "policy": "Displayed walls are not trusted without executed-flow confirmation."
+      },
+      {
+        "id": "technical_structure",
+        "status": "partial",
+        "features": [
+          "weekly_daily_4h_trend",
+          "ema200_context",
+          "higher_lows",
+          "compression",
+          "breakout_retest"
+        ],
+        "missing": [
+          "explicit_ath_price_discovery_state"
+        ]
+      },
+      {
+        "id": "fundamentals_development",
+        "status": "not_integrated",
+        "features": [
+          "github_active_developers",
+          "commit_continuity",
+          "protocol_revenue",
+          "token_value_accrual"
+        ],
+        "policy": "Raw commit counts are not developer quality; exclude bots, forks and empty commits where possible."
+      },
+      {
+        "id": "market_sector_regime",
+        "status": "partial",
+        "features": [
+          "btc_eth_market_context",
+          "coin_relative_strength_vs_btc"
+        ],
+        "missing": [
+          "btc_dominance",
+          "eth_btc",
+          "sector_breadth",
+          "sector_relative_strength"
+        ]
+      },
+      {
+        "id": "dex_discovery",
+        "status": "not_integrated",
+        "features": [
+          "pool_liquidity_change",
+          "new_holder_growth",
+          "organic_trade_activity",
+          "contract_risk"
+        ],
+        "policy": "DEX candidates remain a separate universe and score scale."
+      },
+      {
+        "id": "liquidation_liquidity_sweeps",
+        "status": "not_integrated",
+        "features": [
+          "liquidation_clusters",
+          "support_sweep_reclaim"
+        ],
+        "policy": "Heatmaps are optional context; no claims about market-maker intent."
+      },
+      {
+        "id": "valuation_onchain_validation",
+        "status": "not_integrated",
+        "features": [
+          "tvl_change",
+          "market_cap_to_tvl",
+          "exchange_netflow",
+          "mvrv",
+          "sopr"
+        ],
+        "policy": "TVL/market-cap is not a standalone valuation signal; assess token value capture and data quality."
+      },
+      {
+        "id": "outcome_validation",
+        "status": "partial",
+        "features": [
+          "forward_targets_18_20_45_50_100",
+          "mfe_mae",
+          "time_to_target"
+        ],
+        "missing": [
+          "unified_point_in_time_live_backtest_function",
+          "delisted_universe",
+          "walk_forward_calibration"
+        ]
+      }
+    ],
+    "accumulation_features": [
+      "base_duration_hours",
+      "base_range_width_pct",
+      "accumulated_quote_volume",
+      "support_test_count",
+      "sell_pressure_absorbed",
+      "spot_cvd_slope",
+      "price_hold_vs_vwap"
+    ],
+    "research_only_candidate_context": {
+      "float_ratio_thresholds": "feature_not_hard_gate",
+      "unlock_horizons_days": [
+        30,
+        90,
+        180
+      ],
+      "relative_strength_windows": [
+        "1d",
+        "4h",
+        "7d"
+      ],
+      "higher_timeframe_windows": [
+        "1w",
+        "1d"
+      ],
+      "ema_period_days": 200,
+      "ath_breakout": "price_discovery_context_not_automatic_entry"
+    },
+    "validation_requirements": [
+      "point_in_time_features_only",
+      "closed_candles_and_next_executable_entry",
+      "broad_historical_universe_including_delisted_when_available",
+      "walk_forward_and_out_of_sample",
+      "conservative_same_bar_stop_target_resolution",
+      "fees_slippage_and_market_impact",
+      "ablation_per_feature_and_per_engine",
+      "precision_recall_lift_capture_rate_false_positive_cost",
+      "no_probability_display_without_calibration"
+    ]
+  }
 }
