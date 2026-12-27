@@ -13,7 +13,7 @@ python -m pip install -r requirements.txt
 ```bash
 python scripts/spot_radar_historical_collector_v2.py \
   --start 2024-01-01T00:00:00Z --end 2024-02-01T00:00:00Z \
-  --top 100 --min-quote-volume 1000000 --timeframes 1h 4h
+  --top 100 --min-quote-volume 1000000 --timeframes 1h
 ```
 
 The end is exclusive. The collector removes incomplete candles, audits duplicate/gap conditions and writes CSVs plus a manifest. It only discovers the currently active universe; historical OHLCV for today's active symbols remains survivorship-biased.
