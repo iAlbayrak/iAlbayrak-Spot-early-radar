@@ -209,7 +209,7 @@
     },
     {
       "id": "legacy_v2_integration",
-      "status": "bridge_only_not_live_integrated",
+      "status": "partial_readonly_bridge_and_offline_exact_timestamp_comparator_no_live_shadow_capture",
       "fields": [
         "closed_ohlcv_frame",
         "v2_snapshot",
@@ -217,7 +217,8 @@
         "candidate_engines"
       ],
       "source_candidates": [
-        "scripts/spot_radar_legacy_bridge_v2.py"
+        "scripts/spot_radar_legacy_bridge_v2.py",
+        "scripts/spot_radar_shadow_compare_v2.py: offline exact symbol/timeframe/decision-time comparator for normalized legacy and v2 exports"
       ],
       "identity": "legacy scanner venue plus exact symbol and timeframe",
       "pit_requirements": [
@@ -229,7 +230,7 @@
         "live alert rollout before validation",
         "legacy score mixed with v2 score without explicit version"
       ],
-      "validation": "shadow-mode parity, output diff, latency/error/missing-data audit, explicit release approval"
+      "validation": "Exact timestamp joins, duplicate/missing input audit, output agreement and latency/error review; live shadow capture remains a separately approved release gate"
     }
   ],
   "release_gates": [
