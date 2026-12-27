@@ -603,7 +603,7 @@
     {
       "id": "dexscreener_public_pool_context",
       "status": "implemented_research_only",
-      "path": "scripts/spot_radar_dex_adapter_v2.py",
+      "path": "scripts/spot_radar_dex_research_v2.py",
       "auth_required": false,
       "endpoint": "DexScreener token-pairs API",
       "identity_required": [
@@ -617,14 +617,20 @@
         "buy_sell_txn_counts",
         "top_pool_liquidity_share",
         "pool_age",
-        "fdv_market_cap"
+        "fdv_market_cap",
+        "public_evm_contract_risk_flags"
       ],
       "limitations": [
         "separate_dex_universe",
         "holders_and_holder_distribution_unknown",
         "organic_user_quality_unknown",
         "contract_and_deployer_security_unknown",
-        "ticker_only_mapping_not_allowed"
+        "ticker_only_mapping_not_allowed",
+        "pool_and_contract_provider_failures_are_reported_independently"
+      ],
+      "components": [
+        "scripts/spot_radar_dex_adapter_v2.py",
+        "scripts/spot_radar_contract_risk_adapter_v2.py"
       ]
     },
     {
