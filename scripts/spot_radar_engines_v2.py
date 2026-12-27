@@ -148,17 +148,19 @@ def apply_shared_qualification(engine_result: dict, quality: dict) -> dict:
         veto_reasons.append("invalid_data_quality")
     if manipulation == "high_risk":
         veto_reasons.append("high_manipulation_risk")
-    eligible = bool(engine_result.get("has_research_candidate")) and not veto_reasons
+    unknowns = [
+        key for key, value in (("liquidity", liquidity), ("data_quality", data_quality),
+                               ("manipulation", manipulation))
+        if value == "unknown"
+    ]
+    eligible = bool(engine_result.get("has_research_candidate")) and not veto_reasons and not unknowns
+    status = "vetoed" if veto_reasons else ("unknown" if unknowns else "qualified")
     return {
         **engine_result,
         "qualification": {
             "eligible_for_research_watch": eligible,
-            "status": "qualified" if eligible else ("vetoed" if veto_reasons else "not_qualified"),
+            "status": status,
             "veto_reasons": veto_reasons,
-            "unknowns": [
-                key for key, value in (("liquidity", liquidity), ("data_quality", data_quality),
-                                       ("manipulation", manipulation))
-                if value == "unknown"
-            ],
+            "unknowns": unknowns,
         },
     }
