@@ -196,3 +196,12 @@ Files: `scripts/spot_radar_catalyst_feed_v2.py` and `config/spot_radar_catalyst_
 The manual ingester supports RSS and Atom feeds only after a source is explicitly configured with an HTTPS URL, exact trusted hostname, official source class, project ID and canonical chain/venue asset identity. It preserves provider publication time separately from first-seen time, deduplicates repeated items, and leaves every event pending review (`verified=false`). Missing publication times are not replaced with collection time. The source registry is intentionally empty until official feed URLs and project-to-token mappings are verified.
 
 This does not implement social listening, bot detection, broad catalyst discovery, or a complete historical news archive. No unverified feed is treated as a signal.
+
+
+## Free Coin Metrics Community API adapter (limited on-chain coverage)
+
+Files: `scripts/spot_radar_onchain_metrics_v2.py` and `config/spot_radar_onchain_assets_v2.json`.
+
+The adapter requests `CapMrktCurUSD`, `CapRealUSD`, `SplyCur` and `PriceUSD` from the free Community API for exact configured provider asset IDs. It derives only the plain MVRV ratio (`CapMrktCurUSD / CapRealUSD`) when both inputs are returned. The configuration is intentionally empty until provider asset IDs and canonical chain identities are verified.
+
+It does **not** claim MVRV Z-score, SOPR, whale balances, labeled exchange flows or broad altcoin coverage. Historical rows fetched today are marked `historical_pit_eligible=false` because the endpoint does not provide an archived publication/revision timestamp; they must not enter historical backtests as if known at the historical date. Provider coverage errors are isolated per asset.
