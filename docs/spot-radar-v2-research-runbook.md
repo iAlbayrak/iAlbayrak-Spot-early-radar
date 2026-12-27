@@ -195,3 +195,11 @@ python scripts/spot_radar_current_universe_archive_plan_v2.py \
 ```
 
 The selection snapshot records its observation time, exact selected symbols, rolling 24h quote volume, exchange trading/Spot eligibility and any supplied onboard date. The plan keeps the archive manifest fields at the top level, so it can be passed directly to `spot_radar_binance_archive_downloader_v2.py --index reports/spot_radar_v2_current_universe_archive_plan.json`. The generated archive URLs are still unverified candidates; the downloader must verify each official `.CHECKSUM` file. This selection is deliberately bounded, but **today's top-volume universe creates survivorship and liquidity-selection bias**. It must not be used as proof of a survivorship-free backtest universe or as a substitute for archived historical exchange membership.
+
+## 15. Bounded public archive sample workflow
+
+A one-off, push-triggered research workflow requests five explicit Binance Spot symbols (BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT), monthly 1h archives for 2025, and each archive's official SHA-256 sidecar. It uploads the plan, CSVs and audit manifest as a 14-day GitHub Actions artifact. It has no schedule and does not contact Telegram or any trading endpoint.
+
+This is a representative, deliberately bounded sample—not a point-in-time historical universe. The symbols are fixed in the workflow and their 2025 exchange membership must not be assumed from today's status. Missing files are recorded as failures/unknown; they are not treated as delisting evidence.
+
+The separate current-universe planner queries Binance `exchangeInfo` and `ticker/24hr`. Some hosted runner regions may receive HTTP 451 from Binance API endpoints. If that happens, do not silently substitute a proxy or fabricate a universe: use an explicitly documented symbol list for a bounded archive sample, or run the current-universe planner from a permitted environment and preserve its observation timestamp.
