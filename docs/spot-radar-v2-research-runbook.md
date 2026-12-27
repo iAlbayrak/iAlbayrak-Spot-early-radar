@@ -1,0 +1,129 @@
+# Spot Radar v2 — Manual Research Runbook
+
+All commands below are manual, read-only research operations. They do not enable trading, Telegram, the legacy scanner or scheduled collection.
+
+## 1. Install dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+## 2. Collect public OHLCV for currently active USDT spot markets
+
+```bash
+python scripts/spot_radar_historical_collector_v2.py \
+  --start 2024-01-01T00:00:00Z --end 2024-02-01T00:00:00Z \
+  --top 100 --min-quote-volume 1000000 --timeframes 1h 4h
+```
+
+The end is exclusive. The collector removes incomplete candles, audits duplicate/gap conditions and writes CSVs plus a manifest. It only discovers the currently active universe; historical OHLCV for today's active symbols remains survivorship-biased.
+
+## 3. Begin a point-in-time universe archive
+
+```bash
+python scripts/spot_radar_universe_archive_v2.py
+```
+
+Run manually at repeated intervals and retain the resulting JSONL snapshots. They establish observed membership only from the first archived run onward. Missing symbols are not automatically delistings.
+
+## 4. Capture sequenced spot depth and trades
+
+```bash
+python scripts/spot_radar_market_stream_v2.py --symbol BTCUSDT --duration-seconds 900
+```
+
+To capture the matching public USD-M forceOrder stream concurrently:
+
+```bash
+python scripts/spot_radar_market_stream_v2.py --symbol BTCUSDT --duration-seconds 900 --include-liquidations
+```
+
+A disconnect is recorded as a coverage gap. The recorder reconnects and resnapshots, but does not fill missing intervals. Binance forceOrder is not a complete historical liquidation tape.
+
+## 5. Optional free on-chain sources
+
+### Coin Metrics Community API
+
+Configure `config/spot_radar_onchain_assets_v2.json` only after verifying the exact provider asset ID and canonical chain identity. Then:
+
+```bash
+python scripts/spot_radar_onchain_metrics_v2.py --start 2026-01-01 --end 2026-02-01
+```
+
+Only plain MVRV ratio is derived, and only if both market-cap and realized-cap metrics are returned. Historical rows fetched today are not PIT-backtest-safe.
+
+### EVM holder concentration
+
+Create a private local JSON config with:
+- `rpc_url`: public HTTPS JSON-RPC endpoint
+- `chain_id`: numeric chain ID
+- `asset_identity`: `chain:<id>:contract:<lowercase-address>`
+- `contract_address`: exact 20-byte token contract
+- `deployment_block`: verified deployment block
+
+Then run:
+
+```bash
+python scripts/spot_radar_evm_holder_snapshot_v2.py --config /path/to/token-rpc.json --end-block 12345678
+```
+
+The collector requires complete standard ERC-20 Transfer history from deployment and a matching on-chain `totalSupply()`. Unsupported/rebasing/reflection tokens or RPC-limited history must not be used.
+
+## 6. Official catalysts and public social posts
+
+The registries `config/spot_radar_catalyst_sources_v2.json` and `config/spot_radar_social_queries_v2.json` are intentionally empty. Add only verified official HTTPS domains, project IDs and exact asset identities.
+
+```bash
+python scripts/spot_radar_catalyst_feed_v2.py
+python scripts/spot_radar_social_bluesky_v2.py
+```
+
+RSS/Atom events remain pending review. Bluesky is one public platform, not total social attention. Bot likelihood remains unknown.
+
+## 7. Token unlock assessment
+
+Provide manually reviewed official schedule records and separately observed historical float snapshots in a JSON file with `unlock_records` and `float_snapshots` arrays:
+
+```bash
+python scripts/spot_radar_unlock_schedule_v2.py \
+  --records /path/to/reviewed-tokenomics.json \
+  --decision-time-ms 1798761600000
+```
+
+The float denominator must have been observed no later than the decision time. No source schedule is preconfigured.
+
+## 8. Walk-forward evaluation
+
+Prepare one CSV per symbol with `timestamp,open,high,low,close,volume`, using consistent UTC millisecond candle timestamps. Select boundaries before inspecting results:
+
+```bash
+python scripts/spot_radar_walk_forward_v2.py \
+  --input-dir data/spot_radar_v2_history \
+  --timeframe 1h \
+  --train-end 2025-01-01T00:00:00Z \
+  --validation-end 2026-01-01T00:00:00Z \
+  --test-end 2027-01-01T00:00:00Z
+```
+
+Forward labels crossing segment boundaries are purged. This evaluator does not repair survivorship bias or calibrate probabilities.
+
+## 9. Offline legacy/v2 comparison
+
+Provide normalized JSONL exports with exact `symbol`, `timeframe`, `decision_time_ms` keys:
+
+```bash
+python scripts/spot_radar_shadow_compare_v2.py \
+  --legacy-jsonl data/legacy_decisions.jsonl \
+  --v2-jsonl data/v2_decisions.jsonl
+```
+
+The comparator performs exact timestamp joins only. It does not connect to the live scanner or send alerts.
+
+## Data integrity rules
+
+- Unknown is not zero.
+- No current metric or current token mapping is backfilled into historical decisions.
+- No price proxy is substituted for MVRV/SOPR, whale flows, liquidations or token unlocks.
+- Every source retains asset identity and timestamps.
+- Unit tests validate code paths, not live endpoint availability or strategy performance.
+- Keep all outputs in research storage until point-in-time coverage, survivorship and out-of-sample validation are demonstrated.
