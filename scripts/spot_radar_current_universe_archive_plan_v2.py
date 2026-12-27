@@ -184,7 +184,7 @@ def main() -> None:
         "output": str(output),
         "observed_at_ms": observed_at_ms,
         "selected_symbols": result["universe_snapshot"]["selected_symbol_count"],
-        "candidate_archives": result["archive_manifest"]["candidate_archive_count"],
+        "candidate_archives": result["candidate_archive_count"],
         "warning": "Current-universe sample only; archive candidates still require SHA-256 verification.",
     }, indent=2))
 
