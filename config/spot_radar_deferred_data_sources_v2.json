@@ -82,7 +82,7 @@
     },
     {
       "id": "social_attention_bots_catalysts",
-      "status": "partial_official_rss_atom_ingestion_framework_no_feeds_curated_social_and_bot_detection_missing",
+      "status": "partial_official_rss_atom_and_bluesky_public_post_collectors_empty_source_registries_no_validated_bot_filter",
       "fields": [
         "unique_authors",
         "unique_posts",
@@ -97,7 +97,8 @@
       "source_candidates": [
         "public platform APIs within terms",
         "official project/exchange/regulator/governance announcement feeds",
-        "scripts/spot_radar_catalyst_feed_v2.py plus config/spot_radar_catalyst_sources_v2.json: manually curated official RSS/Atom feeds only"
+        "scripts/spot_radar_catalyst_feed_v2.py plus config/spot_radar_catalyst_sources_v2.json: manually curated official RSS/Atom feeds only",
+        "scripts/spot_radar_social_bluesky_v2.py: public Bluesky AppView search; exact project terms and canonical asset mapping required"
       ],
       "identity": "canonical project and token mapping with source URL",
       "pit_requirements": [
@@ -105,14 +106,15 @@
         "collection time",
         "author deduplication key",
         "source and content hash",
-        "exact trusted hostname and canonical chain/contract or venue instrument mapping"
+        "exact trusted hostname and canonical chain/contract or venue instrument mapping",
+        "post creation timestamp, first-seen timestamp, stable post URI and author DID"
       ],
       "never_substitute": [
         "raw follower count",
         "duplicate reposts as independent interest",
         "unverified rumor as catalyst"
       ],
-      "validation": "Official domain ownership review, publication timestamp checks, asset mapping audit, cross-feed duplicate precision and manual verification; social bot detection remains unavailable"
+      "validation": "Cross-query post deduplication, author concentration, repeated-text analysis, platform coverage report; bot labels remain unknown without reviewed ground truth"
     },
     {
       "id": "perpetual_liquidations",
