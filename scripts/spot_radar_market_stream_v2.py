@@ -93,6 +93,41 @@ class BinanceDepthBook:
         }
 
 
+def compare_book_levels(before: dict, after: dict) -> dict:
+    """Measure displayed depth additions/reductions; reductions are NOT labeled cancellations."""
+    result = {}
+    for side in ("bids", "asks"):
+        old = {float(price): float(quantity) for price, quantity in before.get(side, [])}
+        new = {float(price): float(quantity) for price, quantity in after.get(side, [])}
+        changes = []
+        added_qty = removed_qty = added_quote = removed_quote = 0.0
+        for price in sorted(set(old) | set(new)):
+            old_qty, new_qty = old.get(price, 0.0), new.get(price, 0.0)
+            add = max(0.0, new_qty - old_qty)
+            remove = max(0.0, old_qty - new_qty)
+            if add or remove:
+                changes.append({
+                    "price": price,
+                    "added_quantity": add,
+                    "reduced_quantity": remove,
+                    "added_quote": add * price,
+                    "reduced_quote": remove * price,
+                })
+            added_qty += add
+            removed_qty += remove
+            added_quote += add * price
+            removed_quote += remove * price
+        result[side] = {
+            "level_changes": changes,
+            "added_quantity": added_qty,
+            "reduced_quantity": removed_qty,
+            "added_quote": added_quote,
+            "reduced_quote": removed_quote,
+        }
+    result["interpretation_limit"] = "Displayed quantity reductions combine executions, cancellations and other venue effects; not a cancellation/fill label."
+    return result
+
+
 def normalize_depth_message(message: dict, symbol: str, received_ms: int | None = None) -> dict:
     data = message.get("data", message)
     return {
@@ -212,6 +247,7 @@ def record_spot_stream(symbol: str, duration_seconds: int, output_path: Path) ->
                     continue
                 if "@depth" in stream_name:
                     record = normalize_depth_message(message, symbol, received)
+                    before_book = book.snapshot_payload()
                     try:
                         state = book.apply_event(data)
                     except SequenceGap as exc:
@@ -241,6 +277,8 @@ def record_spot_stream(symbol: str, duration_seconds: int, output_path: Path) ->
                     if state == "stale_ignored":
                         counts["stale_depth_events"] += 1
                     else:
+                        after_book = book.snapshot_payload()
+                        record["book_change_metrics"] = compare_book_levels(before_book, after_book)
                         record["book_after_update"] = book.best_levels()
                     _write_jsonl(handle, record)
                     counts["depth_events"] += 1
