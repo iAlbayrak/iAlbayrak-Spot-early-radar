@@ -1,0 +1,98 @@
+"""Shared point-in-time Spot Radar v2 research pipeline.
+
+The same entry point can be called by a future live adapter and historical replay.
+It is intentionally isolated from the legacy scanner/notifier until validation gates pass.
+"""
+from __future__ import annotations
+
+from typing import Optional
+
+import pandas as pd
+
+from spot_radar_features_v2 import (
+    build_ohlcv_features,
+    build_trade_flow_features,
+    feature_availability,
+)
+from spot_radar_engines_v2 import evaluate_discovery_engines, apply_shared_qualification
+
+
+def build_research_snapshot(
+    candles: pd.DataFrame,
+    trades: Optional[pd.DataFrame] = None,
+    context: Optional[dict] = None,
+    thresholds: Optional[dict] = None,
+) -> dict:
+    """Build one symbol/decision-time snapshot from closed OHLCV and optional trades.
+
+    The caller is responsible for removing the currently open candle and for
+    aligning candles, trades and context to the same as-of timestamp.
+    """
+    context = dict(context or {})
+    features = build_ohlcv_features(candles)
+    if features.empty:
+        raise ValueError("no valid closed candles supplied")
+    latest = features.iloc[-1]
+    flow = build_trade_flow_features(trades) if trades is not None and not trades.empty else None
+
+    def value(name):
+        raw = latest.get(name)
+        return None if pd.isna(raw) else float(raw)
+
+    cvd_change = None
+    if flow is not None and len(flow) >= 2:
+        raw = flow.iloc[-1].get("cvd_change_100")
+        cvd_change = None if pd.isna(raw) else float(raw)
+    prior_high = value("prior_high_20")
+    close = value("close")
+    extension = (
+        (close / prior_high - 1.0) * 100.0
+        if close is not None and prior_high is not None and prior_high > 0 else None
+    )
+    near_resistance = context.get("near_resistance")
+    if near_resistance is None and extension is not None:
+        near_resistance = -2.0 <= extension <= 2.0
+    breakout_confirmed = context.get("breakout_confirmed")
+    if breakout_confirmed is None and prior_high is not None and close is not None:
+        breakout_confirmed = bool(
+            close > prior_high
+            and (value("rvol20") or 0) >= float((thresholds or {}).get("breakout_rvol_min", 1.5))
+            and (value("return_1bar_pct") or 0) > 0
+        )
+
+    engine_input = {
+        "rvol": value("rvol20"),
+        "volume_z": value("quote_volume_z50"),
+        "price_return_pct": value("return_1bar_pct"),
+        "spot_cvd_change": cvd_change,
+        "close": close,
+        "vwap": value("vwap24"),
+        "support_defended": context.get("support_defended"),
+        "higher_lows": context.get("higher_lows"),
+        "spring_reclaim": context.get("spring_reclaim"),
+        "bbw_percentile": value("bbw_percentile100"),
+        "near_resistance": near_resistance,
+        "breakout_confirmed": breakout_confirmed,
+        "relative_strength_pct": context.get("relative_strength_pct"),
+        "extension_pct": extension if extension is not None else context.get("extension_pct"),
+    }
+    engines = evaluate_discovery_engines(engine_input, thresholds)
+    qualification = apply_shared_qualification(engines, context.get("quality", {}))
+    availability = feature_availability(features, flow)
+    feature_row = {}
+    for key, raw in latest.items():
+        if pd.isna(raw):
+            feature_row[key] = None
+        elif hasattr(raw, "item"):
+            feature_row[key] = raw.item()
+        else:
+            feature_row[key] = raw
+    return {
+        "as_of": str(latest["timestamp"]),
+        "features": feature_row,
+        "feature_availability": availability,
+        "engine_input": engine_input,
+        "discovery": qualification,
+        "mode": "research_only_no_order_execution",
+        "probability": None,
+    }
