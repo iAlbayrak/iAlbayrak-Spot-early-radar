@@ -49,3 +49,14 @@ def test_validation_requires_point_in_time_walk_forward_and_ablation():
     assert "walk_forward_and_out_of_sample" in required
     assert "ablation_per_feature_and_per_engine" in required
     assert "no_probability_display_without_calibration" in required
+
+
+
+def test_v2_inventory_contracts_and_research_modules_are_registered_without_live_wiring():
+    cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
+    arch = cfg["research_architecture_v2"]
+    assert arch["source_inventory"] == "docs/spot-radar-recommendation-matrix-v2.md"
+    assert arch["feature_contracts"] == "config/spot_radar_feature_contracts_v2.json"
+    assert arch["research_feature_module"] == "scripts/spot_radar_features_v2.py"
+    assert arch["discovery_engine_module"] == "scripts/spot_radar_engines_v2.py"
+    assert arch["production_integration_status"] == "not_connected_research_only"
