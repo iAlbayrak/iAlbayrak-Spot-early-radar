@@ -20,14 +20,19 @@ def test_unintegrated_metrics_are_explicitly_unknown_not_assumed_positive():
     by_id = {layer["id"]: layer for layer in arch["layers"]}
     assert len(by_id) == 12
     for layer_id in (
-        "spot_demand_absorption",
         "onchain_tokenomics_holders",
-        "derivatives_context",
         "fundamentals_development",
-        "dex_discovery",
         "risk_manipulation",
     ):
         assert by_id[layer_id]["status"] == "not_integrated"
+    for layer_id in (
+        "spot_demand_absorption",
+        "derivatives_context",
+        "orderbook_liquidity",
+        "dex_discovery",
+        "outcome_validation",
+    ):
+        assert by_id[layer_id]["status"] == "partial"
 
 
 def test_supply_and_unlock_rules_do_not_create_unvalidated_hard_float_cutoff():
@@ -74,3 +79,21 @@ def test_shared_research_pipeline_is_registered_but_not_wired_to_live_scanner():
 def test_v2_outcome_evaluator_is_registered_for_conservative_forward_measurement():
     cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
     assert cfg["research_architecture_v2"]["outcome_evaluator"] == "scripts/spot_radar_v2_outcomes.py"
+
+
+
+def test_public_adapters_and_replay_are_registered_as_research_only():
+    cfg = json.loads((ROOT / "config" / "spot_radar_feature_contracts_v2.json").read_text())
+    adapters = {item["id"]: item for item in cfg["data_adapters"]}
+    assert adapters["ccxt_public_spot"]["status"] == "implemented_research_only"
+    assert adapters["ccxt_public_perpetual_context"]["auth_required"] is False
+    assert adapters["dexscreener_public_pool_context"]["status"] == "implemented_research_only"
+    assert adapters["shared_point_in_time_ohlcv_replay"]["status"] == "implemented_research_primitive"
+    assert adapters["shared_point_in_time_ohlcv_replay"]["limitations"]
+
+
+def test_architecture_status_keeps_live_and_paid_data_disabled():
+    cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
+    status = cfg["research_architecture_v2"]["implementation_status"]
+    assert status["live_scanner_integration"] == "not_integrated"
+    assert status["onchain_social_tokenomics_fundamentals"] == "deferred_data_source_validation"
