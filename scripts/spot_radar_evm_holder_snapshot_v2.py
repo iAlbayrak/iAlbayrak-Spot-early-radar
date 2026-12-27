@@ -152,8 +152,18 @@ def collect_transfer_logs(
     }
 
 
-def build_snapshot(config: dict, logs: list[dict], block_number: int, block_timestamp_ms: int, observed_at_ms: int) -> dict:
+def fetch_total_supply(rpc_url: str, contract: str, block_number: int) -> int:
+    result = rpc_call(rpc_url, "eth_call", [{"to": contract, "data": "0x18160ddd"}, hex(int(block_number))])
+    if not isinstance(result, str) or not result.startswith("0x"):
+        raise RuntimeError("totalSupply eth_call returned an invalid result")
+    return int(result, 16)
+
+
+def build_snapshot(config: dict, logs: list[dict], block_number: int, block_timestamp_ms: int, observed_at_ms: int, total_supply_raw: int) -> dict:
     balances = replay_holder_balances(logs)
+    reconstructed_supply = sum(balances.values())
+    if reconstructed_supply != int(total_supply_raw):
+        raise ValueError(f"Transfer replay supply mismatch reconstructed={reconstructed_supply} onchain={total_supply_raw}; incomplete history or unsupported token mechanics")
     return {
         "schema_version": "1.0.0",
         "source": "public_evm_json_rpc_transfer_logs",
@@ -166,6 +176,11 @@ def build_snapshot(config: dict, logs: list[dict], block_number: int, block_time
         "observed_at_ms": int(observed_at_ms),
         "methodology_version": "erc20_transfer_replay_v1",
         "metrics": concentration_metrics(balances),
+        "supply_reconciliation": {
+            "status": "matched",
+            "reconstructed_supply_raw": str(reconstructed_supply),
+            "onchain_total_supply_raw": str(int(total_supply_raw)),
+        },
         "holder_addresses": [
             {"address": address, "balance_raw": str(value)}
             for address, value in sorted(balances.items(), key=lambda x: x[1], reverse=True)[:100]
@@ -197,8 +212,9 @@ def main() -> None:
     block = rpc_call(config["rpc_url"], "eth_getBlockByNumber", [hex(args.end_block), False])
     if not block:
         raise RuntimeError("snapshot block not found")
+    total_supply = fetch_total_supply(config["rpc_url"], config["contract_address"], args.end_block)
     snapshot = build_snapshot(
-        config, logs, args.end_block, int(block["timestamp"], 16) * 1000, int(time.time() * 1000)
+        config, logs, args.end_block, int(block["timestamp"], 16) * 1000, int(time.time() * 1000), total_supply
     )
     snapshot["collection_audit"] = audit
     output = root / args.output
