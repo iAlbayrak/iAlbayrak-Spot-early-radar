@@ -59,3 +59,37 @@ def test_invalid_stop_and_negative_costs_fail_closed():
         MODULE.evaluate_forward_path(frame([[100, 110, 90, 105]]), 100, 100)
     with pytest.raises(ValueError):
         MODULE.evaluate_forward_path(frame([[100, 110, 90, 105]]), 100, 95, fee_pct_per_side=-1)
+
+
+def test_dynamic_atr_trail_uses_prior_bar_information_and_ratchets_up():
+    past = frame([[100, 101, 99, 100] for _ in range(30)])
+    future = frame([
+        [100, 110, 99, 108],
+        [108, 109, 103, 105],
+    ])
+    result = MODULE.evaluate_dynamic_atr_trail(
+        past, future, entry_price=100, atr_multiple=2.0,
+        target_returns_pct=(10, 20), fee_pct_per_side=0, slippage_pct_per_side=0,
+    )
+    assert result["targets"]["10"]["state"] == "target_hit"
+    assert result["targets"]["20"]["state"] == "stop_hit"
+    assert result["targets"]["20"]["final_or_exit_trailing_stop"] > 96
+    assert result["stop_update_policy"] == "prior_bar_atr_and_prior_high_watermark_only"
+
+
+def test_dynamic_atr_same_bar_stop_target_collision_is_stop_first():
+    past = frame([[100, 101, 99, 100] for _ in range(30)])
+    future = frame([[100, 110, 95, 105]])
+    result = MODULE.evaluate_dynamic_atr_trail(
+        past, future, entry_price=100, atr_multiple=2.0,
+        target_returns_pct=(10,), fee_pct_per_side=0, slippage_pct_per_side=0,
+    )
+    assert result["targets"]["10"]["state"] == "stop_first_same_bar_ambiguous"
+
+
+def test_dynamic_atr_trail_fails_closed_without_decision_atr():
+    past = frame([[100, 100, 100, 100] for _ in range(30)])
+    future = frame([[100, 102, 99, 101]])
+    result = MODULE.evaluate_dynamic_atr_trail(past, future, 100, atr_multiple=2.0)
+    assert result["status"] == "unmeasured"
+    assert result["reason"] == "decision_atr_unavailable"
