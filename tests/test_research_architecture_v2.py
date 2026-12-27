@@ -18,14 +18,14 @@ def test_unintegrated_metrics_are_explicitly_unknown_not_assumed_positive():
     arch = cfg["research_architecture_v2"]
     assert "unknown, never positive evidence" in arch["scoring_policy"]
     by_id = {layer["id"]: layer for layer in arch["layers"]}
+    assert len(by_id) == 12
     for layer_id in (
         "spot_demand_absorption",
-        "tokenomics_unlocks",
+        "onchain_tokenomics_holders",
         "derivatives_context",
         "fundamentals_development",
         "dex_discovery",
-        "liquidation_liquidity_sweeps",
-        "valuation_onchain_validation",
+        "risk_manipulation",
     ):
         assert by_id[layer_id]["status"] == "not_integrated"
 
@@ -34,9 +34,9 @@ def test_supply_and_unlock_rules_do_not_create_unvalidated_hard_float_cutoff():
     cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
     tokenomics = next(
         layer for layer in cfg["research_architecture_v2"]["layers"]
-        if layer["id"] == "tokenomics_unlocks"
+        if layer["id"] == "onchain_tokenomics_holders"
     )
-    assert "Do not apply universal 70/75/80 percent float cutoffs" in tokenomics["policy"]
+    assert "No universal 70/75/80 percent float cutoff" in tokenomics["policy"]
     assert cfg["research_architecture_v2"]["research_only_candidate_context"][
         "float_ratio_thresholds"
     ] == "feature_not_hard_gate"
