@@ -68,3 +68,16 @@ def test_force_order_normalizer_reports_side_and_notional():
 
 def test_invalid_force_order_is_unknown_not_zero():
     assert MODULE.normalize_force_order({"E": 1, "o": {"s": "BTCUSDT", "S": "SELL", "q": "0", "ap": "100"}}) is None
+
+
+def test_snapshot_payload_contains_full_sorted_book_for_deterministic_replay():
+    book = MODULE.BinanceDepthBook()
+    book.load_snapshot({
+        "lastUpdateId": 5,
+        "bids": [["9", "1"], ["10", "2"]],
+        "asks": [["12", "1"], ["11", "3"]],
+    })
+    snapshot = book.snapshot_payload()
+    assert snapshot["last_update_id"] == 5
+    assert snapshot["bids"] == [[10.0, 2.0], [9.0, 1.0]]
+    assert snapshot["asks"] == [[11.0, 3.0], [12.0, 1.0]]
