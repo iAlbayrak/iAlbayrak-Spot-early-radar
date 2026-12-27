@@ -155,9 +155,11 @@
         "id": "volume_anomaly",
         "status": "partial",
         "features": [
-          "relative_volume",
-          "volume_ratio",
-          "timeframe_volume"
+          "rvol",
+          "volume_zscore",
+          "utc_time_of_day_rvol",
+          "estimated_quote_volume",
+          "trade_count_anomaly_unknown_when_unavailable"
         ],
         "missing": [
           "time_of_day_normalized_rvol",
@@ -166,14 +168,20 @@
       },
       {
         "id": "spot_demand_absorption",
-        "status": "not_integrated",
+        "status": "partial",
         "features": [
-          "spot_cvd",
-          "taker_buy_sell_ratio",
-          "price_impact",
-          "volume_efficiency"
+          "verified_aggressor_side_recent_spot_cvd",
+          "recent_taker_buy_sell_ratio",
+          "support_defended_20",
+          "spring_reclaim_20",
+          "price_volume_efficiency"
         ],
-        "policy": "OBV is not a substitute for trade-derived Spot CVD."
+        "policy": "OBV is not a substitute for trade-derived Spot CVD.",
+        "limitations": [
+          "recent_trade_sample_not_historical_flow",
+          "price_impact_not_yet_calibrated",
+          "support_absorption_not_yet_oos_validated"
+        ]
       },
       {
         "id": "onchain_tokenomics_holders",
@@ -197,39 +205,55 @@
       },
       {
         "id": "derivatives_context",
-        "status": "not_integrated",
+        "status": "partial",
         "features": [
-          "open_interest_change",
-          "funding_rate",
-          "liquidations",
-          "spot_vs_perp_flow",
-          "liquidation_clusters",
-          "support_sweep_reclaim"
+          "public_open_interest_snapshot",
+          "public_funding_rate",
+          "optional_long_short_ratio",
+          "optional_open_interest_history"
         ],
-        "policy": "OI/funding/liquidations are context, not directional proof. Heatmaps do not establish market-maker intent; a sweep requires spot-flow confirmation."
+        "policy": "OI/funding/liquidations are context, not directional proof. Heatmaps do not establish market-maker intent; a sweep requires spot-flow confirmation.",
+        "limitations": [
+          "liquidations_not_integrated",
+          "historical_point_in_time_coverage_not_validated",
+          "exact_perpetual_mapping_required"
+        ]
       },
       {
         "id": "orderbook_liquidity",
         "status": "partial",
         "features": [
-          "spread"
+          "best_bid_ask_spread_bps",
+          "bid_ask_depth_within_1pct",
+          "bid_ask_depth_within_2pct",
+          "depth_imbalance",
+          "spread_and_depth_snapshot"
         ],
         "missing": [
           "bid_ask_depth_1pct",
           "bid_ask_depth_2pct",
           "order_cancel_fill_ratio"
         ],
-        "policy": "Displayed walls are not trusted without executed-flow confirmation."
+        "policy": "Displayed walls are not trusted without executed-flow confirmation.",
+        "limitations": [
+          "snapshot_only",
+          "cancel_fill_and_replenishment_not_integrated",
+          "impact_curve_not_calibrated"
+        ]
       },
       {
         "id": "technical_structure",
         "status": "partial",
         "features": [
-          "weekly_daily_4h_trend",
-          "ema200_context",
-          "higher_lows",
-          "compression",
-          "breakout_retest"
+          "bbw_squeeze",
+          "adx_di",
+          "vwap24",
+          "ema50_ema200",
+          "support_defense",
+          "spring_reclaim",
+          "confirmed_higher_lows",
+          "breakout_20_48_96",
+          "atr_exit_comparisons"
         ],
         "missing": [
           "explicit_ath_price_discovery_state"
@@ -250,8 +274,10 @@
         "id": "market_sector_regime",
         "status": "partial",
         "features": [
-          "btc_eth_market_context",
-          "coin_relative_strength_vs_btc"
+          "btc_close_vs_ema50_ema200",
+          "asset_relative_strength_vs_btc",
+          "eth_relative_strength_vs_btc",
+          "sector_breadth_unknown_without_versioned_map"
         ],
         "missing": [
           "btc_dominance",
@@ -262,14 +288,21 @@
       },
       {
         "id": "dex_discovery",
-        "status": "not_integrated",
+        "status": "partial",
         "features": [
-          "pool_liquidity_change",
-          "new_holder_growth",
-          "organic_trade_activity",
-          "contract_risk"
+          "dex_pool_count",
+          "pool_liquidity_snapshot",
+          "volume_24h",
+          "buy_sell_txn_counts",
+          "top_pool_liquidity_share",
+          "pool_age"
         ],
-        "policy": "DEX candidates remain a separate universe and score scale."
+        "policy": "DEX candidates remain a separate universe and score scale.",
+        "limitations": [
+          "holder_distribution_unknown",
+          "organic_user_quality_unknown",
+          "contract_and_deployer_risk_unknown"
+        ]
       },
       {
         "id": "risk_manipulation",
@@ -290,14 +323,23 @@
         "id": "outcome_validation",
         "status": "partial",
         "features": [
-          "forward_targets_18_20_45_50_100",
-          "mfe_mae",
-          "time_to_target"
+          "next_bar_open_entry",
+          "target_before_stop_10_20_30",
+          "mfe_mae_until_exit",
+          "time_to_target",
+          "fees_slippage",
+          "structural_stop_comparison",
+          "dynamic_atr_trailing_grid"
         ],
         "missing": [
           "unified_point_in_time_live_backtest_function",
           "delisted_universe",
           "walk_forward_calibration"
+        ],
+        "limitations": [
+          "single_symbol_csv_replay",
+          "broad_point_in_time_universe_not_integrated",
+          "delisted_assets_and_historical_trade_l2_data_missing"
         ]
       }
     ],
@@ -350,6 +392,16 @@
     "contract_version": "2.0.0",
     "last_research_module": "scripts/spot_radar_v2_pipeline.py",
     "outcome_evaluator": "scripts/spot_radar_v2_outcomes.py",
-    "layer_count": 12
+    "layer_count": 12,
+    "implementation_status": {
+      "public_spot_adapter": "implemented_research_only",
+      "public_perpetual_context": "implemented_partial_research_only",
+      "public_dex_pool_context": "implemented_partial_research_only",
+      "shared_point_in_time_pipeline": "implemented_research_only",
+      "single_symbol_replay": "implemented_research_only",
+      "live_scanner_integration": "not_integrated",
+      "broad_historical_universe_validation": "not_integrated",
+      "onchain_social_tokenomics_fundamentals": "deferred_data_source_validation"
+    }
   }
 }
