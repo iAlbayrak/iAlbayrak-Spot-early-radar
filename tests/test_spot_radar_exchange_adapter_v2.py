@@ -58,3 +58,14 @@ def test_orderbook_empty_or_crossed_book_fails_closed():
     assert MODULE.orderbook_metrics({
         "bids": [[101, 1]], "asks": [[100, 1]]
     })["status"] == "invalid"
+
+
+def test_trade_flow_is_clipped_at_last_closed_candle_decision_time():
+    import pandas as pd
+    closed = pd.DataFrame({"timestamp": [300_000]})
+    trades = pd.DataFrame({
+        "timestamp": [359_999, 360_000, 360_001],
+        "price": [10, 10, 10], "amount": [1, 1, 1], "side": ["buy"] * 3,
+    })
+    clipped = MODULE.clip_trades_to_closed_bar(trades, closed, 60_000)
+    assert clipped["timestamp"].tolist() == [359_999, 360_000]
