@@ -344,6 +344,7 @@
     "research_feature_module": "scripts/spot_radar_features_v2.py",
     "discovery_engine_module": "scripts/spot_radar_engines_v2.py",
     "production_integration_status": "not_connected_research_only",
-    "note": "The new v2 feature and engine modules are isolated research primitives; they do not alter live scanner ranking or Telegram eligibility."
+    "note": "The new v2 feature and engine modules are isolated research primitives; they do not alter live scanner ranking or Telegram eligibility.",
+    "shared_research_pipeline": "scripts/spot_radar_v2_pipeline.py"
   }
 }
