@@ -70,7 +70,8 @@ def test_momentum_ignition_requires_volume_relative_strength_and_extension_contr
 def test_unknown_quality_never_becomes_an_implicit_pass_and_veto_preserves_discovery():
     discovery = MODULE.evaluate_discovery_engines({"rvol": 2.0})
     qualified = MODULE.apply_shared_qualification(discovery, {})
-    assert qualified["qualification"]["eligible_for_research_watch"] is True
+    assert qualified["qualification"]["eligible_for_research_watch"] is False
+    assert qualified["qualification"]["status"] == "unknown"
     assert set(qualified["qualification"]["unknowns"]) == {"liquidity", "data_quality", "manipulation"}
     vetoed = MODULE.apply_shared_qualification(
         discovery, {"liquidity_status": "high_risk"}
