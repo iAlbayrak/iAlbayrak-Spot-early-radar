@@ -214,3 +214,12 @@ File: `scripts/spot_radar_evm_holder_snapshot_v2.py`.
 For an explicitly configured EVM chain, contract address, deployment block and HTTPS public JSON-RPC endpoint, the collector replays standard ERC-20 `Transfer` logs from deployment to a requested snapshot block. It reconstructs raw-unit balances, computes holder count/top-holder shares/HHI, and requires the reconstructed sum to match the contract's on-chain `totalSupply()` at that block before accepting the snapshot.
 
 This is **not** whale or exchange attribution: addresses remain unlabeled. It does not support rebasing/reflection/fee tokens, proxy migrations without a verified mapping, incomplete log history, or non-standard Transfer semantics. Provider log-range limits may require smaller chunks. No RPC endpoint or token is preconfigured; users must supply an accessible free/public HTTPS endpoint and exact contract identity. No historical snapshots exist until the collector is manually run and archived.
+
+
+## Token unlock schedule and point-in-time float assessment
+
+File: `scripts/spot_radar_unlock_schedule_v2.py`.
+
+This is a strict ingestion/assessment layer for manually reviewed official unlock records and separate circulating-float snapshots. It binds records to chain ID + exact EVM contract identity, validates source URL/domain and publication/observation times, preserves schedule revisions, and calculates unlock percentage of float only from a same-asset float snapshot both dated and observed by the decision time. Future announcements or later-observed float snapshots are excluded.
+
+No unlock schedule or float source is preconfigured. The module does not discover vesting contracts, convert raw token units to USD, estimate unlock percentage of daily volume, or certify source authenticity. Those require verified official schedules, token decimals, and point-in-time price/volume data.
