@@ -35,6 +35,27 @@ jobs:
             --start 2025-01-01T00:00:00Z \
             --end 2026-01-01T00:00:00Z \
             --output-dir data/spot_radar_v2_bounded_history
+      - name: Install replay dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Run descriptive multi-symbol baseline and candidate replay
+        run: |
+          python scripts/spot_radar_v2_batch_replay.py \
+            --input-dir data/spot_radar_v2_bounded_history \
+            --timeframe 1h --minimum-history 260 --lookahead-bars 168 \
+            --fee-pct-per-side 0.1 --slippage-pct-per-side 0.1 \
+            --output reports/spot_radar_v2_batch_replay_2025.json \
+            --events-csv reports/spot_radar_v2_batch_events_2025.csv
+      - name: Run time-purged 2025 train-validation-test evaluation
+        run: |
+          python scripts/spot_radar_walk_forward_v2.py \
+            --input-dir data/spot_radar_v2_bounded_history \
+            --timeframe 1h \
+            --train-end 2025-05-01T00:00:00Z \
+            --validation-end 2025-09-01T00:00:00Z \
+            --test-end 2026-01-01T00:00:00Z \
+            --minimum-history 260 --lookahead-bars 168 \
+            --fee-pct-per-side 0.1 --slippage-pct-per-side 0.1 \
+            --output reports/spot_radar_v2_walk_forward_2025.json
       - name: Print bounded collection audit
         if: always()
         run: |
@@ -51,5 +72,8 @@ jobs:
           path: |
             reports/spot_radar_v2_bounded_history_manifest.json
             data/spot_radar_v2_bounded_history/
+            reports/spot_radar_v2_batch_replay_2025.json
+            reports/spot_radar_v2_batch_events_2025.csv
+            reports/spot_radar_v2_walk_forward_2025.json
           if-no-files-found: warn
           retention-days: 14
