@@ -585,6 +585,19 @@
         "historical_point_in_time_coverage_not_yet_validated",
         "context_only_not_directional_proof"
       ]
+    },
+    {
+      "id": "shared_point_in_time_ohlcv_replay",
+      "status": "implemented_research_primitive",
+      "path": "scripts/spot_radar_v2_replay.py",
+      "input": "timestamped_single_symbol_ohlcv_csv",
+      "entry": "next_bar_open_after_decision_close",
+      "outcome": "target_before_stop_mfe_mae_time_to_target_net_after_costs",
+      "limitations": [
+        "single_symbol_file_not_broad_universe",
+        "historical_trades_l2_onchain_social_and_news_not_yet_joined",
+        "experimental_atr_stop_not_production_validated"
+      ]
     }
   ]
 }
