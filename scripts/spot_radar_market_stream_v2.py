@@ -191,7 +191,8 @@ def record_spot_stream(symbol: str, duration_seconds: int, output_path: Path) ->
                 "venue": "binance",
                 "symbol": symbol,
                 "received_at_ms": int(time.time() * 1000),
-                "snapshot": book.snapshot_payload(),\n                "book_summary": book.best_levels(),
+                "snapshot": book.snapshot_payload(),
+                "book_summary": book.best_levels(),
             })
             while time.time() - started < duration_seconds:
                 try:
@@ -232,7 +233,8 @@ def record_spot_stream(symbol: str, duration_seconds: int, output_path: Path) ->
                             "venue": "binance",
                             "symbol": symbol,
                             "received_at_ms": int(time.time() * 1000),
-                            "snapshot": book.snapshot_payload(),\n                            "book_summary": book.best_levels(),
+                            "snapshot": book.snapshot_payload(),
+                            "book_summary": book.best_levels(),
                         })
                         continue
                     record["book_state"] = state
