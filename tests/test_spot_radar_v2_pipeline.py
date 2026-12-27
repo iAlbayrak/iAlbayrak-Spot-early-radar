@@ -60,3 +60,18 @@ def test_pipeline_fails_closed_on_empty_or_invalid_candle_input():
         MODULE.build_research_snapshot(pd.DataFrame(columns=[
             "timestamp", "open", "high", "low", "close", "volume"
         ]))
+
+
+def test_pipeline_uses_derived_support_and_confirmed_structure_when_context_absent():
+    frame = candles()
+    frame.loc[259, "low"] = frame.loc[258, "low"] * 0.995
+    frame.loc[259, "close"] = frame.loc[258, "close"] * 1.002
+    result = MODULE.build_research_snapshot(frame, context={"quality": {
+        "liquidity_status": "unknown", "data_quality_status": "valid",
+        "manipulation_status": "unknown"
+    }})
+    features = result["features"]
+    assert result["engine_input"]["support_defended"] == bool(features["support_defended_20"])
+    assert result["engine_input"]["higher_lows"] == bool(features["higher_lows_confirmed"])
+    assert result["engine_input"]["spring_reclaim"] == bool(features["spring_reclaim_20"])
+    assert result["engine_input"]["adx14"] is not None
