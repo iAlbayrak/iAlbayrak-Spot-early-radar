@@ -149,7 +149,12 @@ def normalize_agg_trade(message: dict, symbol: str, received_ms: int | None = No
     data = message.get("data", message)
     # Binance aggTrade m=True means buyer is maker, hence seller is aggressor.
     buyer_is_maker = data.get("m")
-    aggressor = None if buyer_is_maker is None else ("sell" if bool(buyer_is_maker) else "buy")
+    if buyer_is_maker is True or str(buyer_is_maker).lower() == "true":
+        aggressor = "sell"
+    elif buyer_is_maker is False or str(buyer_is_maker).lower() == "false":
+        aggressor = "buy"
+    else:
+        aggressor = None
     return {
         "type": "spot_agg_trade",
         "venue": "binance",
