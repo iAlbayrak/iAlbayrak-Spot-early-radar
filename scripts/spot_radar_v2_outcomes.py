@@ -105,3 +105,139 @@ def evaluate_forward_path(
         "same_bar_policy": "stop_first_conservative",
         "round_trip_cost_pct": fee_and_slippage_pct,
     }
+
+
+def _wilder_atr(frame: pd.DataFrame, period: int = 14) -> pd.Series:
+    previous_close = frame["close"].shift(1)
+    true_range = pd.concat([
+        frame["high"] - frame["low"],
+        (frame["high"] - previous_close).abs(),
+        (frame["low"] - previous_close).abs(),
+    ], axis=1).max(axis=1)
+    return true_range.ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+
+
+def evaluate_dynamic_atr_trail(
+    past_candles: pd.DataFrame,
+    future_candles: pd.DataFrame,
+    entry_price: float,
+    atr_multiple: float = 2.0,
+    target_returns_pct=(10.0, 20.0, 30.0),
+    fee_pct_per_side: float = 0.1,
+    slippage_pct_per_side: float = 0.1,
+    atr_period: int = 14,
+) -> dict:
+    """Evaluate a causal, ratcheting ATR trail using only prior-bar information.
+
+    Entry is assumed at the first future candle open. The stop applied to each
+    future candle uses the high-water mark and ATR known BEFORE that candle.
+    A candle touching both stop and target resolves stop-first. This is a
+    research comparison, not an executable order model.
+    """
+    required = {"open", "high", "low", "close"}
+    for label, frame in (("past", past_candles), ("future", future_candles)):
+        missing = required - set(frame.columns)
+        if missing:
+            raise ValueError(f"missing {label} OHLC columns: {sorted(missing)}")
+    entry = float(entry_price)
+    multiple = float(atr_multiple)
+    if entry <= 0 or multiple <= 0 or atr_period < 2:
+        raise ValueError("entry, ATR multiple and ATR period must be positive")
+    if fee_pct_per_side < 0 or slippage_pct_per_side < 0:
+        raise ValueError("fees and slippage cannot be negative")
+
+    past = past_candles.reset_index(drop=True).copy()
+    future = future_candles.reset_index(drop=True).copy()
+    combined = pd.concat([past, future], ignore_index=True)
+    for col in required:
+        combined[col] = pd.to_numeric(combined[col], errors="coerce")
+    combined = combined.dropna(subset=list(required)).reset_index(drop=True)
+    if len(combined) <= len(past) or future.empty:
+        return {"status": "unmeasured", "reason": "missing_past_or_future_data",
+                "mfe_pct": None, "mae_pct": None, "targets": {}}
+
+    # Preserve the boundary after cleaning; malformed rows must not silently
+    # shift the decision/entry boundary.
+    if len(combined) != len(past) + len(future):
+        return {"status": "unmeasured", "reason": "invalid_ohlc_rows",
+                "mfe_pct": None, "mae_pct": None, "targets": {}}
+    atr = _wilder_atr(combined, atr_period)
+    initial_atr = atr.iloc[len(past) - 1]
+    if pd.isna(initial_atr) or float(initial_atr) <= 0:
+        return {"status": "unmeasured", "reason": "decision_atr_unavailable",
+                "mfe_pct": None, "mae_pct": None, "targets": {}}
+
+    future = combined.iloc[len(past):].reset_index(drop=True)
+    future_atr = atr.iloc[len(past):].reset_index(drop=True)
+    mfe = (float(future["high"].max()) / entry - 1.0) * 100.0
+    mae = (float(future["low"].min()) / entry - 1.0) * 100.0
+    cost_pct = 2.0 * (float(fee_pct_per_side) + float(slippage_pct_per_side))
+    targets = {}
+
+    for target_pct in target_returns_pct:
+        target_pct = float(target_pct)
+        if target_pct <= 0:
+            raise ValueError("target returns must be positive")
+        target_price = entry * (1.0 + target_pct / 100.0)
+        stop_price = entry - multiple * float(initial_atr)
+        if stop_price <= 0:
+            targets[str(target_pct)] = {"state": "unmeasured", "reason": "nonpositive_initial_stop"}
+            continue
+        high_water = entry
+        prior_atr = float(initial_atr)
+        state = "not_reached"
+        exit_price = float(future.iloc[-1]["close"])
+        bars_to_exit = None
+        stop_at_exit = None
+
+        for idx, row in future.iterrows():
+            # Stop only ratchets using information available before this bar.
+            stop_price = max(stop_price, high_water - multiple * prior_atr)
+            stop_touched = float(row["open"]) <= stop_price or float(row["low"]) <= stop_price
+            target_touched = float(row["high"]) >= target_price
+            if stop_touched and target_touched:
+                state = "stop_first_same_bar_ambiguous"
+                exit_price = float(row["open"]) if float(row["open"]) <= stop_price else stop_price
+                bars_to_exit = idx + 1
+                stop_at_exit = stop_price
+                break
+            if stop_touched:
+                state = "stop_hit"
+                exit_price = float(row["open"]) if float(row["open"]) <= stop_price else stop_price
+                bars_to_exit = idx + 1
+                stop_at_exit = stop_price
+                break
+            if target_touched:
+                state = "target_hit"
+                exit_price = target_price
+                bars_to_exit = idx + 1
+                stop_at_exit = stop_price
+                break
+
+            high_water = max(high_water, float(row["high"]))
+            current_atr = future_atr.iloc[idx]
+            if not pd.isna(current_atr) and float(current_atr) > 0:
+                prior_atr = float(current_atr)
+
+        gross_return = (exit_price / entry - 1.0) * 100.0
+        targets[str(int(target_pct) if target_pct.is_integer() else target_pct)] = {
+            "target_price": target_price,
+            "state": state,
+            "bars_to_exit": bars_to_exit,
+            "exit_price": exit_price,
+            "net_return_after_costs_pct": gross_return - cost_pct,
+            "final_or_exit_trailing_stop": stop_at_exit if stop_at_exit is not None else stop_price,
+        }
+
+    return {
+        "status": "measured",
+        "bars_observed": int(len(future)),
+        "mfe_pct": mfe,
+        "mae_pct": mae,
+        "atr_multiple": multiple,
+        "atr_period": atr_period,
+        "round_trip_cost_pct": cost_pct,
+        "stop_update_policy": "prior_bar_atr_and_prior_high_watermark_only",
+        "same_bar_policy": "stop_first_conservative",
+        "targets": targets,
+    }
