@@ -30,6 +30,34 @@ def parse_boundary(value: str) -> int:
     return int(dt.timestamp() * 1000)
 
 
+def audit_candle_spacing(timestamps: list[int], interval_ms: int) -> dict:
+    gaps = []
+    irregular = []
+    for previous, current in zip(timestamps, timestamps[1:]):
+        delta = int(current) - int(previous)
+        if delta == interval_ms:
+            continue
+        if delta > interval_ms and delta % interval_ms == 0:
+            gaps.append({
+                "after_timestamp": int(previous),
+                "before_timestamp": int(current),
+                "missing_candles": delta // interval_ms - 1,
+            })
+        else:
+            irregular.append({
+                "after_timestamp": int(previous),
+                "before_timestamp": int(current),
+                "delta_ms": delta,
+            })
+    return {
+        "gap_count": len(gaps),
+        "missing_candle_count": sum(x["missing_candles"] for x in gaps),
+        "irregular_interval_count": len(irregular),
+        "gaps": gaps,
+        "irregular_intervals": irregular,
+    }
+
+
 def assign_segment(decision_ts: int, outcome_end_ts: int, train_end: int, validation_end: int, test_end: int) -> str | None:
     if decision_ts < train_end and outcome_end_ts <= train_end:
         return "train"
@@ -121,6 +149,15 @@ def run_walk_forward(
         for col in required:
             data[col] = pd.to_numeric(data[col], errors="coerce")
         data = data.dropna(subset=required).sort_values("timestamp").drop_duplicates("timestamp").reset_index(drop=True)
+        spacing_audit = audit_candle_spacing(data["timestamp"].astype("int64").tolist(), interval)
+        if spacing_audit["gap_count"] or spacing_audit["irregular_interval_count"]:
+            audit.append({
+                "symbol": symbol,
+                "status": "skipped",
+                "reason": "candle_spacing_incomplete_or_irregular",
+                "spacing_audit": spacing_audit,
+            })
+            continue
         if len(data) < minimum_history + lookahead_bars + 1:
             audit.append({"symbol": symbol, "status": "skipped", "reason": "insufficient_history"})
             continue
