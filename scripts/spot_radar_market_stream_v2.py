@@ -211,106 +211,175 @@ def record_spot_stream(symbol: str, duration_seconds: int, output_path: Path) ->
     pair = symbol.replace("/", "").replace("-", "").lower()
     streams = f"{pair}@depth@100ms/{pair}@aggTrade"
     url = "wss://stream.binance.com:9443/stream?streams=" + streams
-    ws = websocket.create_connection(url, timeout=10, enable_multithread=True)
-    ws.settimeout(1)
     book = BinanceDepthBook()
     started = time.time()
-    counts = {"depth_events": 0, "trade_events": 0, "stale_depth_events": 0, "sequence_gaps": 0, "resnapshots": 0}
+    counts = {
+        "depth_events": 0, "trade_events": 0, "stale_depth_events": 0,
+        "sequence_gaps": 0, "resnapshots": 0, "connects": 0,
+        "disconnects": 0, "invalid_messages": 0,
+    }
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        # Connect first, then fetch snapshot so depth diffs can queue in the socket.
-        book.load_snapshot(fetch_spot_depth_snapshot(pair))
-        with output_path.open("a", encoding="utf-8") as handle:
-            _write_jsonl(handle, {
-                "type": "spot_depth_snapshot",
-                "venue": "binance",
-                "symbol": symbol,
-                "received_at_ms": int(time.time() * 1000),
-                "snapshot": book.snapshot_payload(),
-                "book_summary": book.best_levels(),
-            })
-            while time.time() - started < duration_seconds:
-                try:
-                    raw = ws.recv()
-                except websocket.WebSocketTimeoutException:
-                    continue
-                if not raw:
-                    continue
-                message = json.loads(raw)
-                stream_name = message.get("stream", "")
-                data = message.get("data", {})
-                received = int(time.time() * 1000)
-                if "@aggTrade" in stream_name:
-                    trade = normalize_agg_trade(message, symbol, received)
-                    _write_jsonl(handle, trade)
-                    counts["trade_events"] += 1
-                    continue
-                if "@depth" in stream_name:
-                    record = normalize_depth_message(message, symbol, received)
-                    before_book = book.snapshot_payload()
+    with output_path.open("a", encoding="utf-8") as handle:
+        while time.time() - started < duration_seconds:
+            ws = None
+            try:
+                ws = websocket.create_connection(url, timeout=10, enable_multithread=True)
+                ws.settimeout(1)
+                counts["connects"] += 1
+                # Connect first, then fetch snapshot so diffs can queue in the socket.
+                book.load_snapshot(fetch_spot_depth_snapshot(pair))
+                _write_jsonl(handle, {
+                    "type": "spot_depth_snapshot" if counts["resnapshots"] == 0 and counts["connects"] == 1 else "spot_depth_resnapshot",
+                    "venue": "binance",
+                    "symbol": symbol,
+                    "received_at_ms": int(time.time() * 1000),
+                    "snapshot": book.snapshot_payload(),
+                    "book_summary": book.best_levels(),
+                    "reason": "initial_snapshot" if counts["connects"] == 1 else "websocket_reconnect",
+                })
+                while time.time() - started < duration_seconds:
                     try:
-                        state = book.apply_event(data)
-                    except SequenceGap as exc:
-                        counts["sequence_gaps"] += 1
+                        raw = ws.recv()
+                    except websocket.WebSocketTimeoutException:
+                        continue
+                    if not raw:
+                        continue
+                    received = int(time.time() * 1000)
+                    try:
+                        message = json.loads(raw)
+                    except (TypeError, json.JSONDecodeError) as exc:
+                        counts["invalid_messages"] += 1
                         _write_jsonl(handle, {
-                            "type": "depth_sequence_gap",
+                            "type": "invalid_stream_message",
                             "venue": "binance",
                             "symbol": symbol,
                             "received_at_ms": received,
-                            "reason": str(exc),
-                            "last_good_update_id": book.last_update_id,
-                            "event_first_update_id": data.get("U"),
-                            "event_final_update_id": data.get("u"),
-                        })
-                        book.load_snapshot(fetch_spot_depth_snapshot(pair))
-                        counts["resnapshots"] += 1
-                        _write_jsonl(handle, {
-                            "type": "spot_depth_resnapshot",
-                            "venue": "binance",
-                            "symbol": symbol,
-                            "received_at_ms": int(time.time() * 1000),
-                            "snapshot": book.snapshot_payload(),
-                            "book_summary": book.best_levels(),
+                            "error": str(exc),
                         })
                         continue
-                    record["book_state"] = state
-                    if state == "stale_ignored":
-                        counts["stale_depth_events"] += 1
-                    else:
-                        after_book = book.snapshot_payload()
-                        record["book_change_metrics"] = compare_book_levels(before_book, after_book)
-                        record["book_after_update"] = book.best_levels()
-                    _write_jsonl(handle, record)
-                    counts["depth_events"] += 1
-    finally:
-        ws.close()
+                    stream_name = message.get("stream", "")
+                    data = message.get("data", {})
+                    if "@aggTrade" in stream_name:
+                        trade = normalize_agg_trade(message, symbol, received)
+                        _write_jsonl(handle, trade)
+                        counts["trade_events"] += 1
+                        continue
+                    if "@depth" in stream_name:
+                        record = normalize_depth_message(message, symbol, received)
+                        before_book = book.snapshot_payload()
+                        try:
+                            state = book.apply_event(data)
+                        except SequenceGap as exc:
+                            counts["sequence_gaps"] += 1
+                            _write_jsonl(handle, {
+                                "type": "depth_sequence_gap",
+                                "venue": "binance",
+                                "symbol": symbol,
+                                "received_at_ms": received,
+                                "reason": str(exc),
+                                "last_good_update_id": book.last_update_id,
+                                "event_first_update_id": data.get("U"),
+                                "event_final_update_id": data.get("u"),
+                            })
+                            book.load_snapshot(fetch_spot_depth_snapshot(pair))
+                            counts["resnapshots"] += 1
+                            _write_jsonl(handle, {
+                                "type": "spot_depth_resnapshot",
+                                "venue": "binance",
+                                "symbol": symbol,
+                                "received_at_ms": int(time.time() * 1000),
+                                "snapshot": book.snapshot_payload(),
+                                "book_summary": book.best_levels(),
+                                "reason": "sequence_gap",
+                            })
+                            continue
+                        record["book_state"] = state
+                        if state == "stale_ignored":
+                            counts["stale_depth_events"] += 1
+                        else:
+                            after_book = book.snapshot_payload()
+                            record["book_change_metrics"] = compare_book_levels(before_book, after_book)
+                            record["book_after_update"] = book.best_levels()
+                        _write_jsonl(handle, record)
+                        counts["depth_events"] += 1
+            except KeyboardInterrupt:
+                raise
+            except Exception as exc:
+                counts["disconnects"] += 1
+                _write_jsonl(handle, {
+                    "type": "stream_disconnect_or_capture_error",
+                    "venue": "binance",
+                    "symbol": symbol,
+                    "received_at_ms": int(time.time() * 1000),
+                    "error": str(exc),
+                    "last_good_update_id": book.last_update_id,
+                })
+                remaining = duration_seconds - (time.time() - started)
+                if remaining > 0:
+                    time.sleep(min(2.0, remaining))
+            finally:
+                if ws is not None:
+                    try:
+                        ws.close()
+                    except Exception:
+                        pass
     return {"symbol": symbol, "duration_seconds": int(time.time() - started), **counts, "output": str(output_path)}
 
 
 def record_liquidations(symbol: str, duration_seconds: int, output_path: Path) -> dict:
     pair = symbol.replace("/", "").replace("-", "").lower()
     url = f"wss://fstream.binance.com/ws/{pair}@forceOrder"
-    ws = websocket.create_connection(url, timeout=10, enable_multithread=True)
-    ws.settimeout(1)
     started = time.time()
     count = 0
+    connects = 0
+    disconnects = 0
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        with output_path.open("a", encoding="utf-8") as handle:
-            while time.time() - started < duration_seconds:
-                try:
-                    raw = ws.recv()
-                except websocket.WebSocketTimeoutException:
-                    continue
-                if not raw:
-                    continue
-                event = normalize_force_order(json.loads(raw))
-                if event is not None:
-                    _write_jsonl(handle, event)
-                    count += 1
-    finally:
-        ws.close()
-    return {"contract": symbol, "duration_seconds": int(time.time() - started), "force_order_events": count, "output": str(output_path)}
+    with output_path.open("a", encoding="utf-8") as handle:
+        while time.time() - started < duration_seconds:
+            ws = None
+            try:
+                ws = websocket.create_connection(url, timeout=10, enable_multithread=True)
+                ws.settimeout(1)
+                connects += 1
+                while time.time() - started < duration_seconds:
+                    try:
+                        raw = ws.recv()
+                    except websocket.WebSocketTimeoutException:
+                        continue
+                    if not raw:
+                        continue
+                    event = normalize_force_order(json.loads(raw))
+                    if event is not None:
+                        _write_jsonl(handle, event)
+                        count += 1
+            except KeyboardInterrupt:
+                raise
+            except Exception as exc:
+                disconnects += 1
+                _write_jsonl(handle, {
+                    "type": "liquidation_stream_disconnect_or_capture_error",
+                    "venue": "binance_usdm",
+                    "contract_id": symbol,
+                    "received_at_ms": int(time.time() * 1000),
+                    "error": str(exc),
+                })
+                remaining = duration_seconds - (time.time() - started)
+                if remaining > 0:
+                    time.sleep(min(2.0, remaining))
+            finally:
+                if ws is not None:
+                    try:
+                        ws.close()
+                    except Exception:
+                        pass
+    return {
+        "contract": symbol,
+        "duration_seconds": int(time.time() - started),
+        "force_order_events": count,
+        "connects": connects,
+        "disconnects": disconnects,
+        "output": str(output_path),
+    }
 
 
 def main() -> None:
