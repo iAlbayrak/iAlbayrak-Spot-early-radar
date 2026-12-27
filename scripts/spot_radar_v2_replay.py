@@ -71,6 +71,12 @@ def run_symbol_replay(
         entry_row = data.iloc[decision_index + 1]
         entry_price = float(entry_row["open"])
         atr = snapshot["features"].get("atr14")
+        stop_price = 0.0
+        dynamic_atr_outcomes = {}
+        structural_outcome = {
+            "status": "unmeasured", "reason": "entry_or_stop_unavailable",
+            "mfe_pct": None, "mae_pct": None, "targets": {},
+        }
         if atr is None or float(atr) <= 0 or entry_price <= 0:
             outcome = {
                 "status": "unmeasured",
