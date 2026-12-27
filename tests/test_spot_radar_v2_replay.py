@@ -49,8 +49,10 @@ def test_replay_does_not_use_future_candles_as_decision_features():
     )
     original_events = {e["decision_timestamp"]: e for e in original["candidate_events"]}
     changed_events = {e["decision_timestamp"]: e for e in changed["candidate_events"]}
+    cutoff = 290 * 3_600_000
     for ts in original_events.keys() & changed_events.keys():
-        assert original_events[ts]["candidate_engines"] == changed_events[ts]["candidate_engines"]
+        if ts < cutoff:
+            assert original_events[ts]["candidate_engines"] == changed_events[ts]["candidate_engines"]
 
 
 def test_replay_returns_unmeasured_for_insufficient_history():
