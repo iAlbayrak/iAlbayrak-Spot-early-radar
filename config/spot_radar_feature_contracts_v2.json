@@ -599,6 +599,33 @@
         "experimental_atr_stop_not_production_validated",
         "dynamic_trail_uses_prior_bar_atr_and_prior_high_watermark"
       ]
+    },
+    {
+      "id": "dexscreener_public_pool_context",
+      "status": "implemented_research_only",
+      "path": "scripts/spot_radar_dex_adapter_v2.py",
+      "auth_required": false,
+      "endpoint": "DexScreener token-pairs API",
+      "identity_required": [
+        "chain_id",
+        "token_contract_address"
+      ],
+      "fields": [
+        "pool_count",
+        "liquidity_usd",
+        "volume_24h_usd",
+        "buy_sell_txn_counts",
+        "top_pool_liquidity_share",
+        "pool_age",
+        "fdv_market_cap"
+      ],
+      "limitations": [
+        "separate_dex_universe",
+        "holders_and_holder_distribution_unknown",
+        "organic_user_quality_unknown",
+        "contract_and_deployer_security_unknown",
+        "ticker_only_mapping_not_allowed"
+      ]
     }
   ]
 }
