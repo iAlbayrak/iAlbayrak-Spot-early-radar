@@ -5,6 +5,10 @@ on:
     branches: [research/spot-radar-v2-clean-2026-12]
     paths:
       - ".github/workflows/spot-radar-v2-bounded-history-sample.yml"
+      - "scripts/spot_radar_v2_*.py"
+      - "scripts/spot_radar_features_v2.py"
+      - "scripts/spot_radar_engines_v2.py"
+      - "scripts/spot_radar_exchange_adapter_v2.py"
 
 permissions:
   contents: read
