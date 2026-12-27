@@ -16,7 +16,7 @@ def record(**overrides):
     value = {
         "asset_identity": "chain:1:contract:0xabc",
         "chain_id": 1,
-        "contract_address": "0xabc",
+        "contract_address": "0x" + "a" * 40,
         "event_id": "unlock-1",
         "effective_at_ms": 500,
         "published_at_ms": 100,
