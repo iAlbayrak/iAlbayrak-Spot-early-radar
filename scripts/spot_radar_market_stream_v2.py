@@ -18,6 +18,8 @@ from typing import Any
 
 import websocket
 
+ROOT = Path(__file__).resolve().parents[1]
+
 
 class SequenceGap(RuntimeError):
     pass
@@ -71,6 +73,13 @@ class BinanceDepthBook:
         self._apply_side(self.asks, event.get("a", []))
         self.last_update_id = final
         return "applied"
+
+    def snapshot_payload(self) -> dict:
+        return {
+            "last_update_id": self.last_update_id,
+            "bids": [[price, quantity] for price, quantity in sorted(self.bids.items(), reverse=True)],
+            "asks": [[price, quantity] for price, quantity in sorted(self.asks.items())],
+        }
 
     def best_levels(self) -> dict:
         bid = max(self.bids) if self.bids else None
@@ -182,7 +191,7 @@ def record_spot_stream(symbol: str, duration_seconds: int, output_path: Path) ->
                 "venue": "binance",
                 "symbol": symbol,
                 "received_at_ms": int(time.time() * 1000),
-                "snapshot": book.best_levels(),
+                "snapshot": book.snapshot_payload(),\n                "book_summary": book.best_levels(),
             })
             while time.time() - started < duration_seconds:
                 try:
@@ -223,7 +232,7 @@ def record_spot_stream(symbol: str, duration_seconds: int, output_path: Path) ->
                             "venue": "binance",
                             "symbol": symbol,
                             "received_at_ms": int(time.time() * 1000),
-                            "snapshot": book.best_levels(),
+                            "snapshot": book.snapshot_payload(),\n                            "book_summary": book.best_levels(),
                         })
                         continue
                     record["book_state"] = state
