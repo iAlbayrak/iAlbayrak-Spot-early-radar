@@ -69,3 +69,18 @@ def test_trade_flow_is_clipped_at_last_closed_candle_decision_time():
     })
     clipped = MODULE.clip_trades_to_closed_bar(trades, closed, 60_000)
     assert clipped["timestamp"].tolist() == [359_999, 360_000]
+
+
+def test_market_context_compares_asset_with_btc_and_reports_btc_regime():
+    import pandas as pd
+    closes = [100 + i for i in range(220)]
+    asset = pd.DataFrame({"timestamp": range(220), "close": closes})
+    btc = pd.DataFrame({"timestamp": range(220), "close": [100 + i * 0.5 for i in range(220)]})
+    eth = pd.DataFrame({"timestamp": range(220), "close": [100 + i * 0.7 for i in range(220)]})
+    context = MODULE.build_market_context(asset, "1h", {
+        "1h": {"BTC/USDT": btc, "ETH/USDT": eth}
+    })
+    assert context["relative_strength_vs_btc_pct"] > 0
+    assert context["btc_regime"]["status"] == "available"
+    assert context["btc_regime"]["close_above_ema50"] is True
+    assert context["sector_breadth"]["status"] == "unknown"
