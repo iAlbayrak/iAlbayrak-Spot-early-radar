@@ -239,10 +239,16 @@ def feature_availability(features: pd.DataFrame, trade_flow: Optional[pd.DataFra
     for name in ("rvol20", "time_of_day_rvol", "quote_volume_z50", "trade_count_z50", "bbw20",
                  "bbw_percentile100", "adx14", "plus_di14", "minus_di14",
                  "vwap24", "ema50", "ema200", "rsi14", "macd_histogram",
-                 "base_range_width_48_pct", "support_test_count_48", "bbw_squeeze_duration_bars"):
+                 "base_range_width_48_pct", "base_range_percentile100", "base_duration_48_bars",
+                 "support_test_count_48", "bbw_squeeze_duration_bars", "breakout_retest_20",
+                 "ath_price_discovery"):
         result[name] = "available" if name in features and features[name].notna().any() else "unknown"
     result["spot_cvd"] = (
-        "available" if trade_flow is not None and "cvd" in trade_flow and trade_flow["cvd"].notna().any()
-        else "unknown"
+        "available" if trade_flow is not None and "cvd_change_100" in trade_flow
+        and trade_flow["cvd_change_100"].notna().any() else "unknown"
+    )
+    result["taker_buy_sell_ratio"] = (
+        "available" if trade_flow is not None and "taker_buy_sell_ratio_100" in trade_flow
+        and trade_flow["taker_buy_sell_ratio_100"].notna().any() else "unknown"
     )
     return result
