@@ -65,8 +65,10 @@ def _aggressor_side(trade: dict, exchange_id: str) -> str | None:
     info = trade.get("info") or {}
     if exchange_id == "binance":
         maker = info.get("m", info.get("isBuyerMaker"))
-        if maker is not None:
-            return "sell" if maker is True or str(maker).lower() == "true" else "buy"
+        if maker is True or str(maker).lower() in {"true", "1"}:
+            return "sell"
+        if maker is False or str(maker).lower() in {"false", "0"}:
+            return "buy"
     aggressor = info.get("aggressorSide", info.get("takerSide"))
     if isinstance(aggressor, str) and aggressor.lower() in {"buy", "sell"}:
         return aggressor.lower()
@@ -162,19 +164,38 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
     ticker = exchange.fetch_ticker(symbol)
     last = ticker.get("last")
     timeframe_results = {}
+    # Fetch the recent trade sample once per symbol. It is only used for the
+    # shortest timeframe and is clipped to that timeframe's last closed bar.
+    shortest_duration = _timeframe_ms(exchange, timeframes[0])
+    shortest_raw = exchange.fetch_ohlcv(
+        symbol, timeframe=timeframes[0], limit=limit
+    )
+    shortest_closed = _closed_ohlcv(shortest_raw, shortest_duration, now_ms)
+    raw_trades = exchange.fetch_trades(symbol, limit=trade_limit)
+    normalized_trades = normalize_trades(raw_trades, exchange_id)
+    if normalized_trades is not None and not shortest_closed.empty:
+        decision_time_ms = int(shortest_closed.iloc[-1]["timestamp"]) + shortest_duration
+        normalized_trades = normalized_trades[
+            normalized_trades["timestamp"] <= decision_time_ms
+        ].reset_index(drop=True)
+        if normalized_trades.empty:
+            normalized_trades = None
+
     for timeframe in timeframes:
         duration = _timeframe_ms(exchange, timeframe)
-        raw = exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
-        candles = _closed_ohlcv(raw, duration, now_ms)
+        if timeframe == timeframes[0]:
+            candles = shortest_closed
+        else:
+            raw = exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
+            candles = _closed_ohlcv(raw, duration, now_ms)
         if candles.empty:
             timeframe_results[timeframe] = {
                 "status": "unknown", "reason": "no_closed_candles"
             }
             continue
-        raw_trades = exchange.fetch_trades(symbol, limit=trade_limit)
-        trades = normalize_trades(raw_trades, exchange_id)
         # CVD is attached only to the shortest requested timeframe; the trade
-        # sample is a recent snapshot, not a historical cumulative series.
+        # sample is clipped to that candle's close and is not a historical series.
+        trades = normalized_trades if timeframe == timeframes[0] else None
         context = {
             "quality": {
                 "liquidity_status": "unknown",
@@ -189,6 +210,8 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
                 "trade_side_semantics": (
                     "verified_aggressor_side" if trades is not None else "unavailable"
                 ),
+                "quote_volume_semantics": "close_times_base_volume_estimate",
+                "trade_history_semantics": "recent_exchange_sample_only",
             },
         }
         if timeframe == timeframes[0] and last is not None:
