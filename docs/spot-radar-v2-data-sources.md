@@ -266,3 +266,17 @@ When `--include-liquidations` is supplied, the spot depth/trade stream and match
 
 
 The walk-forward evaluator also skips any symbol file with missing or irregular candle intervals rather than treating a fixed number of rows as a fixed elapsed-time horizon. The skipped symbol and spacing audit are included in the report.
+
+
+## Binance public historical archive index (new research utility)
+
+File: `scripts/spot_radar_binance_archive_index_v2.py`.
+
+The utility paginates the public Binance Data Vision bucket listing under `data/spot/{daily,monthly}/klines/`, parses dated spot-kline ZIP object keys, and writes a symbol/interval archive inventory with object counts, date bounds, sizes and listing completeness. It uses no API key and does not download ZIP contents.
+
+Example (manual, public read-only request):
+```bash
+python scripts/spot_radar_binance_archive_index_v2.py --kinds monthly daily --intervals 1h 4h
+```
+
+The index is an archive-discovery aid, **not** a historical listing/delisting database. A listed archive object proves only that the dated file is present in the public archive. Missing objects do not prove a market was delisted or never listed; archive date bounds do not establish tradability or exact effective lifecycle dates. Daily/monthly objects can overlap and must not be double-counted. Before using any series in replay, download the selected ZIPs, verify checksums where available, inspect schemas, deduplicate candle timestamps, audit gaps and build a point-in-time membership source independently. The live endpoint was not smoke-tested in CI; fixture tests validate XML parsing and pagination only.
