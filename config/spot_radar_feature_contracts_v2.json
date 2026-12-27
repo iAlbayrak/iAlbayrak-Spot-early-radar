@@ -555,6 +555,25 @@
       "status": "deferred_data_source_validation",
       "paid_dependency": false,
       "missing_data_policy": "unknown_not_positive_not_automatic_pass"
+    },
+    {
+      "id": "ccxt_public_perpetual_context",
+      "status": "implemented_optional_research_only",
+      "path": "scripts/spot_radar_derivatives_adapter_v2.py",
+      "default_exchange": "binanceusdm",
+      "auth_required": false,
+      "fields": [
+        "open_interest",
+        "funding_rate",
+        "optional_long_short_ratio",
+        "optional_open_interest_history"
+      ],
+      "limitations": [
+        "contract_mapping_must_be_exact_and_unique",
+        "liquidations_not_implemented",
+        "historical_point_in_time_coverage_not_yet_validated",
+        "context_only_not_directional_proof"
+      ]
     }
   ]
 }
