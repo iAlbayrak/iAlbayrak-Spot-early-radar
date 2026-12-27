@@ -75,3 +75,8 @@ Manual example:
 ```bash
 python scripts/spot_radar_exchange_adapter_v2.py --symbol BTC/USDT --with-derivatives
 ```
+
+
+## BTC/ETH regime and relative strength
+
+The spot adapter now fetches closed BTC/USDT and ETH/USDT benchmark candles once per requested timeframe and reuses them across the selected universe. It reports each asset's 24-bar return relative to BTC, BTC close vs EMA50/EMA200 when enough history exists, and ETH relative strength vs BTC. Sector breadth remains explicitly unknown until a versioned point-in-time sector mapping is available. These are context fields, not hard eligibility gates.
