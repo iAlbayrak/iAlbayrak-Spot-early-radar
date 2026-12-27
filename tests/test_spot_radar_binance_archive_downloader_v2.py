@@ -55,7 +55,7 @@ def test_kline_zip_parses_quote_volume_and_trade_count_and_audits_duplicates():
 def test_kline_zip_normalizes_binance_microsecond_timestamps_to_milliseconds():
     ts_ms = 1735689600000
     ts_us = ts_ms * 1000
-    close_us = ts_us + 3_599_999_000
+    close_us = ts_us + 3_599_999_999
     payload = _zip_with_csv(_row(ts_us, close_us))
     rows, audit = MODULE.read_kline_zip(
         payload, "AAAUSDT", "1h", ts_ms, ts_ms + 3_600_000
