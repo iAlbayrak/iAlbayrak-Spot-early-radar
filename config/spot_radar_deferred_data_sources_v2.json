@@ -192,7 +192,8 @@
         "exchange historical klines and exchangeInfo snapshots",
         "archived listing/delisting announcements and historical metadata snapshots",
         "scripts/spot_radar_historical_collector_v2.py: public CCXT OHLCV pagination plus collection-time active-universe snapshots",
-        "scripts/spot_radar_universe_archive_v2.py: manual Binance exchangeInfo snapshot archive and official lifecycle-event validator"
+        "scripts/spot_radar_universe_archive_v2.py: manual Binance exchangeInfo snapshot archive and official lifecycle-event validator",
+        "scripts/spot_radar_walk_forward_v2.py: time-purged train/validation/test evaluator for supplied historical CSVs"
       ],
       "identity": "venue instrument id with symbol aliases and effective intervals",
       "pit_requirements": [
@@ -207,7 +208,7 @@
         "today's active universe for past universe",
         "current token mappings for old tickers"
       ],
-      "validation": "Survivorship audit, repeated snapshot coverage, instrument identity continuity, verified listing/delisting announcement review, missing-snapshot unknown behavior"
+      "validation": "Boundary label maturity and purging tests; broad survivorship-aware universe remains required before OOS claims"
     },
     {
       "id": "legacy_v2_integration",
