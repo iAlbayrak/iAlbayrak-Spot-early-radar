@@ -18,17 +18,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build a bounded current-universe archive plan
+      - name: Build explicit representative Spot archive manifest
         run: |
-          python scripts/spot_radar_current_universe_archive_plan_v2.py \
+          python scripts/spot_radar_binance_archive_index_v2.py \
+            --symbols BTCUSDT,ETHUSDT,BNBUSDT,SOLUSDT,XRPUSDT \
+            --intervals 1h \
             --start 2025-01-01T00:00:00Z \
             --end 2026-01-01T00:00:00Z \
-            --intervals 1h --top 5 --min-quote-volume 1000000 \
-            --output reports/spot_radar_v2_current_universe_archive_plan.json
+            --kind monthly \
+            --output reports/spot_radar_v2_bounded_history_manifest.json
       - name: Download monthly 1h archives and verify official SHA-256 sidecars
         run: |
           python scripts/spot_radar_binance_archive_downloader_v2.py \
-            --index reports/spot_radar_v2_current_universe_archive_plan.json \
+            --index reports/spot_radar_v2_bounded_history_manifest.json \
             --intervals 1h --kind monthly \
             --start 2025-01-01T00:00:00Z \
             --end 2026-01-01T00:00:00Z \
@@ -37,19 +39,7 @@ jobs:
         if: always()
         run: |
           if [ -f data/spot_radar_v2_bounded_history/manifest.json ]; then
-            python - <<'PY'
-            import json
-            from pathlib import Path
-            p = Path("data/spot_radar_v2_bounded_history/manifest.json")
-            m = json.loads(p.read_text())
-            print(json.dumps({
-                "selected_archives": m.get("selected_archive_count"),
-                "verified_archives": m.get("verified_archive_count"),
-                "failed_archives": m.get("failed_archive_count"),
-                "symbols_with_data": [x.get("symbol") for x in m.get("series", [])],
-                "failures": m.get("failures", []),
-            }, indent=2))
-            PY
+            python -c 'import json; from pathlib import Path; m=json.loads(Path("data/spot_radar_v2_bounded_history/manifest.json").read_text()); print(json.dumps({"selected_archives":m.get("selected_archive_count"),"verified_archives":m.get("verified_archive_count"),"failed_archives":m.get("failed_archive_count"),"symbols_with_data":[x.get("symbol") for x in m.get("series",[])],"failures":m.get("failures",[])},indent=2))'
           else
             echo "Collection manifest was not produced."
           fi
@@ -59,7 +49,7 @@ jobs:
         with:
           name: spot-radar-v2-bounded-binance-history-2025
           path: |
-            reports/spot_radar_v2_current_universe_archive_plan.json
+            reports/spot_radar_v2_bounded_history_manifest.json
             data/spot_radar_v2_bounded_history/
           if-no-files-found: warn
           retention-days: 14
