@@ -149,3 +149,13 @@ def test_base_duration_is_separate_from_bollinger_squeeze_duration():
     assert "base_range_percentile100" in result.columns
     assert "base_duration_48_bars" in result.columns
     assert result["base_duration_48_bars"].ge(0).all()
+
+
+def test_feature_availability_describes_latest_decision_row_not_any_historical_row():
+    frame = MODULE.build_ohlcv_features(sample_candles(260))
+    frame.loc[frame.index[-1], "rvol20"] = np.nan
+    availability = MODULE.feature_availability(frame)
+    assert availability["rvol20"] == "unknown"
+    frame.loc[frame.index[-1], "rvol20"] = 2.0
+    availability = MODULE.feature_availability(frame)
+    assert availability["rvol20"] == "available"
