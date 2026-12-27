@@ -39,6 +39,8 @@ def test_archive_index_keeps_delisting_and_membership_unknown():
     index = MODULE.build_archive_index([
         {"key": "data/spot/monthly/klines/OLDUSDT/1h/OLDUSDT-1h-2020-01.zip", "size_bytes": 123},
         {"key": "data/spot/monthly/klines/OLDUSDT/1h/OLDUSDT-1h-2020-02.zip", "size_bytes": 456},
+        {"key": "data/spot/monthly/klines/OLDUSDT/1h/OLDUSDT-1h-2020-02.zip.CHECKSUM", "size_bytes": 80},
+        {"key": "data/spot/monthly/klines/OLDUSDT/1h/", "size_bytes": 0},
     ], 999)
     assert index["symbol_count"] == 1
     row = index["series"][0]
@@ -47,6 +49,7 @@ def test_archive_index_keeps_delisting_and_membership_unknown():
     assert row["delisting_status"] == "unknown"
     assert row["archive_object_count"] == 2
     assert index["total_listed_object_bytes"] == 579
+    assert index["invalid_or_unrecognized_keys"] == []
 
 
 def test_parse_s3_list_objects_page_and_continuation_token():
