@@ -59,6 +59,14 @@ def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -
     breakout = snapshot.get("breakout_confirmed")
     relative_strength = _number(snapshot.get("relative_strength_pct"))
     extension = _number(snapshot.get("extension_pct"))
+    adx = _number(snapshot.get("adx14"))
+    plus_di = _number(snapshot.get("plus_di14"))
+    minus_di = _number(snapshot.get("minus_di14"))
+    adx_trend_min = float(t.get("adx_trend_min", 20.0))
+    adx_di_bullish = (
+        adx is not None and plus_di is not None and minus_di is not None
+        and adx >= adx_trend_min and plus_di > minus_di
+    )
 
     engines = {}
 
@@ -117,9 +125,15 @@ def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -
         )
     elif (breakout is True and rvol >= t["momentum_rvol_min"]
           and relative_strength > 0 and extension <= t["momentum_max_extension_pct"]):
+        momentum_reasons = [
+            "confirmed_breakout_with_volume_relative_strength_and_extension_control"
+        ]
+        momentum_families = ["price_structure", "volume", "relative_strength"]
+        if adx_di_bullish:
+            momentum_reasons.append("optional_adx_di_trend_confirmation")
+            momentum_families.append("trend_strength")
         engines["momentum_ignition"] = _result(
-            "candidate", ["confirmed_breakout_with_volume_relative_strength_and_extension_control"],
-            ["price_structure", "volume", "relative_strength"]
+            "candidate", momentum_reasons, momentum_families
         )
     else:
         engines["momentum_ignition"] = _result(
