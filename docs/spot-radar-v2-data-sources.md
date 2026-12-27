@@ -205,3 +205,12 @@ Files: `scripts/spot_radar_onchain_metrics_v2.py` and `config/spot_radar_onchain
 The adapter requests `CapMrktCurUSD`, `CapRealUSD`, `SplyCur` and `PriceUSD` from the free Community API for exact configured provider asset IDs. It derives only the plain MVRV ratio (`CapMrktCurUSD / CapRealUSD`) when both inputs are returned. The configuration is intentionally empty until provider asset IDs and canonical chain identities are verified.
 
 It does **not** claim MVRV Z-score, SOPR, whale balances, labeled exchange flows or broad altcoin coverage. Historical rows fetched today are marked `historical_pit_eligible=false` because the endpoint does not provide an archived publication/revision timestamp; they must not enter historical backtests as if known at the historical date. Provider coverage errors are isolated per asset.
+
+
+## EVM ERC-20 holder concentration from public Transfer logs
+
+File: `scripts/spot_radar_evm_holder_snapshot_v2.py`.
+
+For an explicitly configured EVM chain, contract address, deployment block and HTTPS public JSON-RPC endpoint, the collector replays standard ERC-20 `Transfer` logs from deployment to a requested snapshot block. It reconstructs raw-unit balances, computes holder count/top-holder shares/HHI, and requires the reconstructed sum to match the contract's on-chain `totalSupply()` at that block before accepting the snapshot.
+
+This is **not** whale or exchange attribution: addresses remain unlabeled. It does not support rebasing/reflection/fee tokens, proxy migrations without a verified mapping, incomplete log history, or non-standard Transfer semantics. Provider log-range limits may require smaller chunks. No RPC endpoint or token is preconfigured; users must supply an accessible free/public HTTPS endpoint and exact contract identity. No historical snapshots exist until the collector is manually run and archived.
