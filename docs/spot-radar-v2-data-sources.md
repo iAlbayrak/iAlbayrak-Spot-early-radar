@@ -80,3 +80,17 @@ python scripts/spot_radar_exchange_adapter_v2.py --symbol BTC/USDT --with-deriva
 ## BTC/ETH regime and relative strength
 
 The spot adapter now fetches closed BTC/USDT and ETH/USDT benchmark candles once per requested timeframe and reuses them across the selected universe. It reports each asset's 24-bar return relative to BTC, BTC close vs EMA50/EMA200 when enough history exists, and ETH relative strength vs BTC. Sector breadth remains explicitly unknown until a versioned point-in-time sector mapping is available. These are context fields, not hard eligibility gates.
+
+
+## Shared point-in-time historical replay
+
+File: `scripts/spot_radar_v2_replay.py`
+
+The replay iterates decision candles and passes only the historical prefix through the same `build_research_snapshot` function used by the public adapter. It enters at the next candle open, then measures +10/+20/+30 outcomes with stop-first same-bar handling and fees/slippage. The stop is an explicitly experimental ATR multiple; it is not a validated production stop.
+
+Example:
+```bash
+python scripts/spot_radar_v2_replay.py --input data/BTC_USDT_1h.csv --symbol BTC/USDT --timeframe 1h --lookahead-bars 168 --stop-atr-multiple 2.0
+```
+
+This is a single-file/single-symbol replay primitive, not yet a broad point-in-time exchange-universe backtest. It does not yet inject historical trades, historical L2, tokenomics or news snapshots; those features remain unknown in replay rather than being backfilled from today's data.
