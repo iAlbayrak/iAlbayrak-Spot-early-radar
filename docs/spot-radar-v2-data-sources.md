@@ -153,3 +153,21 @@ python scripts/spot_radar_historical_collector_v2.py \
 ```
 
 Important limitation: a current active-universe snapshot does not establish which instruments were listed at an earlier historical date and cannot recover delisted coins. Fetching old OHLCV for today's active symbols remains survivorship-biased. The manifest states this explicitly; no historical universe or delisted-asset coverage claim is made. For a defensible universe backtest, dated membership snapshots and delisting effective times must be collected/verified independently and replayed as-of each historical date.
+
+
+## Manual sequenced market-stream recorder (research-only)
+
+File: `scripts/spot_radar_market_stream_v2.py`.
+
+- Records Binance Spot `@depth@100ms` diff-depth updates and `@aggTrade` executions to JSONL.
+- Captures a REST depth snapshot after the websocket connection opens, then applies updates with update-ID continuity checks. Stale updates are ignored; sequence gaps are recorded and trigger a fresh snapshot.
+- Persists the full sorted snapshot and raw depth deltas so a later deterministic book replay is possible.
+- Optionally records the Binance USD-M `@forceOrder` stream for the exact supplied contract. This is a live observation stream only, not historical liquidation backfill; Binance's public stream is sampled/aggregated and must not be treated as a complete liquidation tape.
+- Every event retains exchange event time and local receive time. A recorder outage means no data exists for that interval.
+
+Manual example (not scheduled or activated):
+```bash
+python scripts/spot_radar_market_stream_v2.py --symbol BTCUSDT --duration-seconds 900 --include-liquidations
+```
+
+The recorder requires the free `websocket-client` dependency and public network access. No API key, private endpoint, order execution, Telegram or automated service is used. Unit tests validate the sequence reducer and event normalization; they do not prove that a live websocket session has been run or that historical coverage exists.
