@@ -103,9 +103,13 @@ def build_archive_index(objects: list[dict], observed_at_ms: int) -> dict:
     invalid_keys = []
     total_bytes = 0
     for obj in objects:
-        parsed = parse_kline_archive_key(str(obj.get("key", "")))
+        object_key = str(obj.get("key", ""))
+        # S3 listings also include checksum sidecars and optional folder markers.
+        if object_key.endswith(".zip.CHECKSUM") or object_key.endswith("/"):
+            continue
+        parsed = parse_kline_archive_key(object_key)
         if parsed is None:
-            invalid_keys.append(str(obj.get("key", "")))
+            invalid_keys.append(object_key)
             continue
         parsed["size_bytes"] = int(obj.get("size_bytes") or 0)
         parsed["last_modified"] = obj.get("last_modified")
