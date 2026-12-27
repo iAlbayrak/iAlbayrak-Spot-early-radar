@@ -60,3 +60,11 @@ def test_v2_inventory_contracts_and_research_modules_are_registered_without_live
     assert arch["research_feature_module"] == "scripts/spot_radar_features_v2.py"
     assert arch["discovery_engine_module"] == "scripts/spot_radar_engines_v2.py"
     assert arch["production_integration_status"] == "not_connected_research_only"
+
+
+
+def test_shared_research_pipeline_is_registered_but_not_wired_to_live_scanner():
+    cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
+    arch = cfg["research_architecture_v2"]
+    assert arch["shared_research_pipeline"] == "scripts/spot_radar_v2_pipeline.py"
+    assert arch["production_integration_status"] == "not_connected_research_only"
