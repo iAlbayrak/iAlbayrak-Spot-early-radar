@@ -1,0 +1,65 @@
+name: Spot Radar v2 Bounded Binance Historical Sample
+
+on:
+  push:
+    branches: [research/spot-radar-v2-clean-2026-12]
+    paths:
+      - ".github/workflows/spot-radar-v2-bounded-history-sample.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-history-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build a bounded current-universe archive plan
+        run: |
+          python scripts/spot_radar_current_universe_archive_plan_v2.py \
+            --start 2025-01-01T00:00:00Z \
+            --end 2026-01-01T00:00:00Z \
+            --intervals 1h --top 5 --min-quote-volume 1000000 \
+            --output reports/spot_radar_v2_current_universe_archive_plan.json
+      - name: Download monthly 1h archives and verify official SHA-256 sidecars
+        run: |
+          python scripts/spot_radar_binance_archive_downloader_v2.py \
+            --index reports/spot_radar_v2_current_universe_archive_plan.json \
+            --intervals 1h --kind monthly \
+            --start 2025-01-01T00:00:00Z \
+            --end 2026-01-01T00:00:00Z \
+            --output-dir data/spot_radar_v2_bounded_history
+      - name: Print bounded collection audit
+        if: always()
+        run: |
+          if [ -f data/spot_radar_v2_bounded_history/manifest.json ]; then
+            python - <<'PY'
+            import json
+            from pathlib import Path
+            p = Path("data/spot_radar_v2_bounded_history/manifest.json")
+            m = json.loads(p.read_text())
+            print(json.dumps({
+                "selected_archives": m.get("selected_archive_count"),
+                "verified_archives": m.get("verified_archive_count"),
+                "failed_archives": m.get("failed_archive_count"),
+                "symbols_with_data": [x.get("symbol") for x in m.get("series", [])],
+                "failures": m.get("failures", []),
+            }, indent=2))
+            PY
+          else
+            echo "Collection manifest was not produced."
+          fi
+      - name: Upload research-only data and audit artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spot-radar-v2-bounded-binance-history-2025
+          path: |
+            reports/spot_radar_v2_current_universe_archive_plan.json
+            data/spot_radar_v2_bounded_history/
+          if-no-files-found: warn
+          retention-days: 14
