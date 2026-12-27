@@ -87,3 +87,14 @@ Before any feature affects production ranking or Telegram eligibility:
 8. Do not display probabilities until calibrated on sufficient independent out-of-sample observations.
 
 No external paid data dependency is introduced by this architecture. Any unavailable public metric remains explicitly unavailable rather than being fabricated.
+
+
+## Exhaustive recommendation mapping and feature implementation
+
+The source-by-source disposition, full feature calculation contracts, threshold experiment grid, evidence-family conflict rules and explicit rejected forms are maintained in:
+- `docs/spot-radar-recommendation-matrix-v2.md`
+- `config/spot_radar_feature_contracts_v2.json`
+
+Research-only OHLCV/trade primitives are in `scripts/spot_radar_features_v2.py`. They calculate past-only volume baselines, BBW, ADX/DI, VWAP, EMA50/200, prior 20/48/96-bar levels, ATR comparison levels and signed executed-trade CVD when aggressor-side semantics are verified. They do not rank candidates or affect Telegram.
+
+**Integration status:** feature contracts and deterministic primitives exist; external feeds (on-chain, social, tokenomics, derivatives, L2 orderbook, DEX and fundamentals) are not connected. The new primitives are not yet the shared live/replay scoring path. This architecture is not production-complete until that shared path, point-in-time data adapters, broad historical replay and out-of-sample validation are implemented and pass.
