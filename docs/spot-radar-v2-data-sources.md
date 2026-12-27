@@ -187,3 +187,12 @@ python scripts/spot_radar_universe_archive_v2.py
 ```
 
 Repeated manual runs create the dated archive needed for future point-in-time universe membership. This cannot reconstruct snapshots from before collection began. Delisted-asset coverage remains incomplete until verified historical snapshots or official event records are imported.
+
+
+## Official catalyst RSS/Atom ingestion (source registry required)
+
+Files: `scripts/spot_radar_catalyst_feed_v2.py` and `config/spot_radar_catalyst_sources_v2.json`.
+
+The manual ingester supports RSS and Atom feeds only after a source is explicitly configured with an HTTPS URL, exact trusted hostname, official source class, project ID and canonical chain/venue asset identity. It preserves provider publication time separately from first-seen time, deduplicates repeated items, and leaves every event pending review (`verified=false`). Missing publication times are not replaced with collection time. The source registry is intentionally empty until official feed URLs and project-to-token mappings are verified.
+
+This does not implement social listening, bot detection, broad catalyst discovery, or a complete historical news archive. No unverified feed is treated as a signal.
