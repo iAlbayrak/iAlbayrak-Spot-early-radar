@@ -56,7 +56,7 @@ def parse_list_objects_xml(payload: bytes) -> dict:
 def parse_kline_archive_key(key: str) -> dict | None:
     """Accept only dated Binance spot kline ZIP object keys."""
     parts = key.split("/")
-    # data/spot/{daily|monthly}/klines/{symbol}/{interval}/{date}.zip
+    # data/spot/{daily|monthly}/klines/{symbol}/{interval}/{symbol}-{interval}-{date}.zip
     if len(parts) != 7 or parts[0] != "data" or parts[1] != ALLOWED_MARKET:
         return None
     kind, data_type, symbol, interval, filename = parts[2:]
@@ -64,7 +64,11 @@ def parse_kline_archive_key(key: str) -> dict | None:
         return None
     if not symbol or not interval or not filename.endswith(".zip"):
         return None
-    date_part = filename[:-4]
+    filename_stem = filename[:-4]
+    expected_prefix = f"{symbol}-{interval}-"
+    if not filename_stem.startswith(expected_prefix):
+        return None
+    date_part = filename_stem[len(expected_prefix):]
     try:
         if kind == "monthly":
             parsed = datetime.strptime(date_part, "%Y-%m").replace(tzinfo=timezone.utc)
