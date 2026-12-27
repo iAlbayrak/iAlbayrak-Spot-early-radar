@@ -71,12 +71,23 @@ def evaluate_forward_path(
                 break
         if same_bar_ambiguous:
             state = "stop_first_same_bar_ambiguous"
+            path_end_index = next(
+                idx for idx, row in d.iterrows()
+                if (float(row["open"]) <= stop or float(row["low"]) <= stop)
+                and float(row["high"]) >= target_price
+            )
         elif hit_index is not None and (stop_index is None or hit_index < stop_index):
             state = "target_hit"
+            path_end_index = hit_index
         elif stop_index is not None:
             state = "stop_hit_first"
+            path_end_index = stop_index
         else:
             state = "not_reached"
+            path_end_index = len(d) - 1
+        path = d.iloc[:path_end_index + 1]
+        path_mfe = (float(path["high"].max()) / entry - 1.0) * 100.0
+        path_mae = (float(path["low"].min()) / entry - 1.0) * 100.0
         targets[str(int(target_pct) if target_pct.is_integer() else target_pct)] = {
             "target_price": target_price,
             "state": state,
@@ -85,6 +96,9 @@ def evaluate_forward_path(
             "net_target_return_after_costs_pct": (
                 target_pct - fee_and_slippage_pct if state == "target_hit" else None
             ),
+            "mfe_until_exit_pct": path_mfe,
+            "mae_until_exit_pct": path_mae,
+            "bars_observed_until_exit": int(path_end_index + 1),
         }
 
     stop_net_return = None
@@ -220,6 +234,10 @@ def evaluate_dynamic_atr_trail(
                 prior_atr = float(current_atr)
 
         gross_return = (exit_price / entry - 1.0) * 100.0
+        path_end = bars_to_exit if bars_to_exit is not None else len(future)
+        path = future.iloc[:path_end]
+        path_mfe = (float(path["high"].max()) / entry - 1.0) * 100.0
+        path_mae = (float(path["low"].min()) / entry - 1.0) * 100.0
         targets[str(int(target_pct) if target_pct.is_integer() else target_pct)] = {
             "target_price": target_price,
             "state": state,
@@ -227,6 +245,9 @@ def evaluate_dynamic_atr_trail(
             "exit_price": exit_price,
             "net_return_after_costs_pct": gross_return - cost_pct,
             "final_or_exit_trailing_stop": stop_at_exit if stop_at_exit is not None else stop_price,
+            "mfe_until_exit_pct": path_mfe,
+            "mae_until_exit_pct": path_mae,
+            "bars_observed_until_exit": int(path_end),
         }
 
     return {
