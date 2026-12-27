@@ -1,0 +1,62 @@
+import importlib.util
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+SPEC = importlib.util.spec_from_file_location(
+    "spot_radar_v2_pipeline", ROOT / "scripts" / "spot_radar_v2_pipeline.py"
+)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def candles(n=260):
+    close = 100 + np.arange(n) * 0.05 + np.sin(np.arange(n) / 6)
+    return pd.DataFrame({
+        "timestamp": np.arange(n, dtype=np.int64) * 3_600_000,
+        "open": close - 0.1, "high": close + 0.6, "low": close - 0.6,
+        "close": close, "volume": np.full(n, 1000.0),
+    })
+
+
+def test_pipeline_uses_shared_feature_and_engine_path_and_keeps_missing_flow_unknown():
+    result = MODULE.build_research_snapshot(
+        candles(),
+        context={"quality": {"liquidity_status": "acceptable",
+                             "data_quality_status": "valid",
+                             "manipulation_status": "clear"}}
+    )
+    assert result["mode"] == "research_only_no_order_execution"
+    assert result["discovery"]["engines"]["early_accumulation"]["state"] == "unknown"
+    assert result["feature_availability"]["spot_cvd"] == "unknown"
+    assert result["probability"] is None
+
+
+def test_pipeline_can_use_verified_trade_flow_but_still_needs_support_defense():
+    trades = pd.DataFrame({
+        "timestamp": np.arange(120),
+        "price": np.full(120, 100.0),
+        "amount": np.ones(120),
+        "side": ["buy"] * 120,
+    })
+    result = MODULE.build_research_snapshot(
+        candles(), trades=trades,
+        context={"support_defended": True, "quality": {
+            "liquidity_status": "acceptable", "data_quality_status": "valid",
+            "manipulation_status": "clear"
+        }}
+    )
+    assert result["feature_availability"]["spot_cvd"] == "available"
+    assert result["engine_input"]["spot_cvd_change"] is not None
+
+
+def test_pipeline_fails_closed_on_empty_or_invalid_candle_input():
+    import pytest
+    with pytest.raises(ValueError):
+        MODULE.build_research_snapshot(pd.DataFrame(columns=[
+            "timestamp", "open", "high", "low", "close", "volume"
+        ]))
