@@ -163,7 +163,7 @@
     },
     {
       "id": "historical_universe_and_delistings",
-      "status": "partial_user_supplied_csv_only",
+      "status": "partial_current_active_universe_snapshot_and_ohlcv_collector_no_delisted_history",
       "fields": [
         "symbol_listing_start",
         "symbol_delisting_time",
@@ -175,14 +175,16 @@
       ],
       "source_candidates": [
         "exchange historical klines and exchangeInfo snapshots",
-        "archived listing/delisting announcements and historical metadata snapshots"
+        "archived listing/delisting announcements and historical metadata snapshots",
+        "scripts/spot_radar_historical_collector_v2.py: public CCXT OHLCV pagination plus collection-time active-universe snapshots"
       ],
       "identity": "venue instrument id with symbol aliases and effective intervals",
       "pit_requirements": [
         "universe snapshot date",
         "listing/delisting effective time",
         "historical symbol mapping",
-        "survivorship audit"
+        "survivorship audit",
+        "collector run timestamp and explicit warning that current active universe is not historical membership"
       ],
       "never_substitute": [
         "today's active universe for past universe",
