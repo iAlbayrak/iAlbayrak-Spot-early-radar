@@ -79,3 +79,18 @@ def test_rpc_requires_https_and_exact_contract():
         MODULE.collect_transfer_logs("http://rpc.example", "0x" + "a" * 40, 1, 2)
     with pytest.raises(ValueError):
         MODULE.collect_transfer_logs("https://rpc.example", "0x123", 1, 2)
+
+
+def test_snapshot_requires_total_supply_reconciliation():
+    a = "0x" + "1" * 40
+    logs = [transfer(1, 0, MODULE.ZERO_ADDRESS, a, 100)]
+    config = {
+        "chain_id": 1,
+        "asset_identity": "chain:1:contract:0x" + "a" * 40,
+        "contract_address": "0x" + "a" * 40,
+        "deployment_block": 1,
+    }
+    snapshot = MODULE.build_snapshot(config, logs, 10, 1000, 2000, 100)
+    assert snapshot["supply_reconciliation"]["status"] == "matched"
+    with pytest.raises(ValueError, match="supply mismatch"):
+        MODULE.build_snapshot(config, logs, 10, 1000, 2000, 101)
