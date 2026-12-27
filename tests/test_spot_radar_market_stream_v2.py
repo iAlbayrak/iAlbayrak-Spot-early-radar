@@ -92,3 +92,9 @@ def test_book_change_metrics_call_reductions_reductions_not_cancellations():
     assert result["asks"]["added_quantity"] == pytest.approx(2)
     assert result["interpretation_limit"].startswith("Displayed quantity reductions combine")
     assert "cancellation" not in result["bids"]
+
+
+def test_agg_trade_side_handles_explicit_string_booleans_and_unknown():
+    assert MODULE.normalize_agg_trade({"m": "false"}, "BTCUSDT")["aggressor_side"] == "buy"
+    assert MODULE.normalize_agg_trade({"m": "true"}, "BTCUSDT")["aggressor_side"] == "sell"
+    assert MODULE.normalize_agg_trade({}, "BTCUSDT")["aggressor_side"] is None
