@@ -46,7 +46,7 @@
     },
     {
       "id": "tokenomics_unlock_float_holders",
-      "status": "partial_erc20_holder_concentration_collector_only_no_unlock_schedule_or_historical_float",
+      "status": "partial_erc20_holder_concentration_and_unlock_float_assessment_framework_no_curated_schedule_or_historical_float_feeds",
       "fields": [
         "circulating_supply",
         "total_supply",
@@ -61,7 +61,8 @@
         "official tokenomics and vesting disclosures",
         "verified vesting contract events",
         "chain holder snapshots/indexer with historical block support",
-        "scripts/spot_radar_evm_holder_snapshot_v2.py: reconstructs holder concentration from standard ERC-20 Transfer logs; does not infer vesting/unlocks"
+        "scripts/spot_radar_evm_holder_snapshot_v2.py: reconstructs holder concentration from standard ERC-20 Transfer logs; does not infer vesting/unlocks",
+        "scripts/spot_radar_unlock_schedule_v2.py: validates manually reviewed official unlock schedule revisions against separately observed point-in-time float snapshots"
       ],
       "identity": "chain_id plus contract_address; native assets need chain-native identity",
       "pit_requirements": [
@@ -69,14 +70,15 @@
         "schedule publication time",
         "schedule revision history",
         "wallet category confidence",
-        "chain ID, contract address, deployment block, snapshot block and verified totalSupply reconciliation"
+        "chain ID, contract address, deployment block, snapshot block and verified totalSupply reconciliation",
+        "schedule publication and first-observed timestamps; exact chain/contract; same-asset float snapshot observed no later than decision time"
       ],
       "never_substitute": [
         "today's circulating supply for historical float",
         "ticker-only contract matching",
         "unverified holder labels"
       ],
-      "validation": "Transfer replay reconciliation and token-mechanics eligibility; vesting schedules and circulating float remain unimplemented"
+      "validation": "Official source review, schedule revision history, float denominator audit, contract identity and no future-observed inputs"
     },
     {
       "id": "social_attention_bots_catalysts",
