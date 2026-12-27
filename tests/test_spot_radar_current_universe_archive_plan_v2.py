@@ -112,3 +112,32 @@ def test_archive_plan_preserves_current_snapshot_bias_and_unverified_status():
     assert archive["candidate_archive_count"] == 1
     assert archive["series"][0]["objects"][0]["archive_status"] == "candidate_unverified"
     assert archive["listing_method"] == "explicit_documented_file_url_construction_no_bucket_listing"
+
+
+def test_cli_writes_downloader_compatible_manifest_and_summary(monkeypatch, tmp_path, capsys):
+    import json
+    import sys
+
+    from spot_radar_current_universe_archive_plan_v2 import main
+
+    def fake_get_json(url):
+        if url.endswith("exchangeInfo"):
+            return {"symbols": [_exchange("AAAUSDT")]}
+        return [_ticker("AAAUSDT", 4_000_000)]
+
+    monkeypatch.setattr(
+        "spot_radar_current_universe_archive_plan_v2._get_json", fake_get_json
+    )
+    output = tmp_path / "plan.json"
+    monkeypatch.setattr(sys, "argv", [
+        "planner", "--start", "2024-01-01T00:00:00Z",
+        "--end", "2024-02-01T00:00:00Z",
+        "--intervals", "1h", "--top", "5",
+        "--min-quote-volume", "1000000", "--output", str(output),
+    ])
+    main()
+    payload = json.loads(output.read_text())
+    summary = json.loads(capsys.readouterr().out)
+    assert payload["candidate_archive_count"] == 1
+    assert payload["series"][0]["symbol"] == "AAAUSDT"
+    assert summary["candidate_archives"] == 1
