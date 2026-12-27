@@ -108,7 +108,10 @@ def read_kline_zip(payload: bytes, symbol: str, interval: str, period_start_ms: 
             # Binance Spot public archives use microsecond timestamps for
             # newer data. Normalize to the repository's millisecond contract.
             if ts_raw >= 100_000_000_000_000:
-                if ts_raw % 1000 or close_time_raw % 1000:
+                # Open times are exact candle boundaries; close times may be
+                # the final microsecond of the interval (e.g. ...999), so floor
+                # the close timestamp instead of requiring exact alignment.
+                if ts_raw % 1000:
                     invalid_rows += 1
                     continue
                 ts = ts_raw // 1000
