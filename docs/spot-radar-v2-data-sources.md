@@ -298,3 +298,19 @@ python scripts/spot_radar_binance_archive_downloader_v2.py \
 ```
 
 The downloader intentionally processes one archive kind per run. Do not mix daily and monthly archives in one replay because their time ranges overlap. Monthly archives are suitable for broad historical backfills; daily archives can be selected separately for finer edge-period coverage. The downloader is not yet a verified live-data result: run it manually against the generated index, inspect the manifest and all failures, then run candle and membership audits before replay.
+
+
+## Conservative historical universe evidence builder
+
+File: `scripts/spot_radar_historical_universe_v2.py`.
+
+This creates a point-in-time evidence inventory from checksum-verified archive CSVs. A candle timestamp is positive evidence that the instrument had an observed spot candle at that exact decision time. A missing candle remains unknown and is never treated as a delisting. Optional lifecycle JSONL entries are accepted only when a human has marked them verified, supplied reviewer and review time, and linked an official Binance announcement URL with publication, observation and effective timestamps. Verified delisting events apply only from their effective timestamp onward.
+
+Example:
+```bash
+python scripts/spot_radar_historical_universe_v2.py \
+  --input-dir data/spot_radar_v2_binance_archive \
+  --interval 1h --lifecycle-jsonl config/spot_radar_reviewed_lifecycle_v2.jsonl
+```
+
+This deliberately reports positive activity evidence, not a complete historical active-market universe. First/last observed archive candles are not asserted to be exact listing/delisting times. No lifecycle registry is prepopulated; each event requires human source review.
