@@ -80,3 +80,11 @@ def test_schedule_revisions_choose_latest_published_version():
     result = MODULE.merge_schedule_revisions([older, newer])
     assert len(result) == 1
     assert result[0]["schedule_version"] == "v2"
+
+
+def test_unlock_already_effective_is_not_counted_as_upcoming():
+    event = MODULE.validate_unlock_record(record(effective_at_ms=150))
+    snapshot = MODULE.validate_float_snapshot(float_snapshot())
+    result = MODULE.assess_unlock_asof(event, [snapshot], 200)
+    assert result["status"] == "event_already_effective"
+    assert result["unlock_pct_float"] is None
