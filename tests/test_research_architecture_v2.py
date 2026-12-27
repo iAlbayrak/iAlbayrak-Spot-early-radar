@@ -88,6 +88,8 @@ def test_public_adapters_and_replay_are_registered_as_research_only():
     assert adapters["ccxt_public_spot"]["status"] == "implemented_research_only"
     assert adapters["ccxt_public_perpetual_context"]["auth_required"] is False
     assert adapters["dexscreener_public_pool_context"]["status"] == "implemented_research_only"
+    assert adapters["dexscreener_public_pool_context"]["path"] == "scripts/spot_radar_dex_research_v2.py"
+    assert adapters["goplus_public_contract_risk"]["auth_required"] is False
     assert adapters["shared_point_in_time_ohlcv_replay"]["status"] == "implemented_research_primitive"
     assert adapters["shared_point_in_time_ohlcv_replay"]["limitations"]
 
