@@ -59,3 +59,19 @@ The research config retains quote-volume experiments at $1m, $10m and $15m 24h U
 5. Run baseline, per-engine, combination and feature-family ablations.
 6. Walk-forward and untouched out-of-sample testing across multiple regimes.
 7. Do not display probabilities or enable production alerts until calibration and false-positive cost are demonstrated.
+
+
+## Optional public derivatives context adapter
+
+File: `scripts/spot_radar_derivatives_adapter_v2.py`
+
+- Uses a separate CCXT Binance USD-M perpetual public market instance.
+- Resolves a contract only when base, quote and settlement match exactly and the match is unique.
+- Fetches open interest and funding where the venue exposes the public endpoints; optional long/short ratio and OI history are reported only when supported.
+- Liquidations remain unknown in this adapter; no inferred liquidation feed is substituted.
+- Spot/perpetual mapping failures remain unknown. These values are contextual only and are not used as standalone directional signals.
+
+Manual example:
+```bash
+python scripts/spot_radar_exchange_adapter_v2.py --symbol BTC/USDT --with-derivatives
+```
