@@ -137,3 +137,19 @@ External observations must include feature, asset identity, source, observed tim
 File: `scripts/spot_radar_legacy_bridge_v2.py`.
 
 A read-only bridge maps the legacy scanner's `ts` OHLCV frame into the v2 shared pipeline. It rejects future candles and insufficient history. It does not change the legacy scanner, notifier, workflows or live behavior. Production/shadow integration remains a separate release gate requiring explicit approval.
+
+
+## Public historical OHLCV collector (research-only)
+
+File: `scripts/spot_radar_historical_collector_v2.py`.
+
+The collector paginates public CCXT OHLCV from an explicit UTC start to an exclusive end, removes still-open candles, deduplicates timestamps, detects missing intervals, and writes CSV series plus a JSON manifest. It also records a timestamped snapshot of the currently active USDT spot universe. It uses public market endpoints only and has no credentials, order execution, scheduler or Telegram integration.
+
+Example (manual run only):
+```bash
+python scripts/spot_radar_historical_collector_v2.py \
+  --start 2024-01-01T00:00:00Z --end 2024-02-01T00:00:00Z \
+  --top 100 --min-quote-volume 1000000 --timeframes 1h 4h
+```
+
+Important limitation: a current active-universe snapshot does not establish which instruments were listed at an earlier historical date and cannot recover delisted coins. Fetching old OHLCV for today's active symbols remains survivorship-biased. The manifest states this explicitly; no historical universe or delisted-asset coverage claim is made. For a defensible universe backtest, dated membership snapshots and delisting effective times must be collected/verified independently and replayed as-of each historical date.
