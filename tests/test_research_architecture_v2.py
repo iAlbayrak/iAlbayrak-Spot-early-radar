@@ -68,3 +68,9 @@ def test_shared_research_pipeline_is_registered_but_not_wired_to_live_scanner():
     arch = cfg["research_architecture_v2"]
     assert arch["shared_research_pipeline"] == "scripts/spot_radar_v2_pipeline.py"
     assert arch["production_integration_status"] == "not_connected_research_only"
+
+
+
+def test_v2_outcome_evaluator_is_registered_for_conservative_forward_measurement():
+    cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
+    assert cfg["research_architecture_v2"]["outcome_evaluator"] == "scripts/spot_radar_v2_outcomes.py"
