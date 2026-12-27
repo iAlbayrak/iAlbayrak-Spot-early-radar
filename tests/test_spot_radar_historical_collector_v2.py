@@ -25,6 +25,7 @@ class FakeExchange:
             "BBB/USDT": {"spot": True, "active": False, "quote": "USDT", "base": "BBB", "id": "BBBUSDT"},
             "CCC/BTC": {"spot": True, "active": True, "quote": "BTC", "base": "CCC", "id": "CCCBTC"},
             "DDD/USDT:USDT": {"spot": False, "active": True, "quote": "USDT", "settle": "USDT"},
+            "EEE/USDT": {"spot": True, "quote": "USDT", "base": "EEE", "id": "EEEUSDT"},
         }
 
     def fetch_tickers(self):
@@ -32,6 +33,7 @@ class FakeExchange:
             "AAA/USDT": {"quoteVolume": 2_000_000, "last": 1.2},
             "BBB/USDT": {"quoteVolume": 9_000_000, "last": 2},
             "CCC/BTC": {"quoteVolume": 9_000_000},
+            "EEE/USDT": {"quoteVolume": 9_000_000, "last": 3},
         }
 
     def __init__(self, pages):
