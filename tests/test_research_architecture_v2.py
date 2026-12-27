@@ -22,9 +22,9 @@ def test_unintegrated_metrics_are_explicitly_unknown_not_assumed_positive():
     for layer_id in (
         "onchain_tokenomics_holders",
         "fundamentals_development",
-        "risk_manipulation",
     ):
         assert by_id[layer_id]["status"] == "not_integrated"
+    assert by_id["risk_manipulation"]["status"] == "partial"
     for layer_id in (
         "spot_demand_absorption",
         "derivatives_context",
@@ -97,3 +97,11 @@ def test_architecture_status_keeps_live_and_paid_data_disabled():
     status = cfg["research_architecture_v2"]["implementation_status"]
     assert status["live_scanner_integration"] == "not_integrated"
     assert status["onchain_social_tokenomics_fundamentals"] == "deferred_data_source_validation"
+
+
+
+def test_goplus_contract_risk_adapter_is_public_and_fails_closed():
+    cfg = json.loads((ROOT / "config" / "spot_radar_feature_contracts_v2.json").read_text())
+    adapter = next(item for item in cfg["data_adapters"] if item["id"] == "goplus_public_contract_risk")
+    assert adapter["auth_required"] is False
+    assert "provider_flags_are_not_a_safety_guarantee" in adapter["limitations"]
