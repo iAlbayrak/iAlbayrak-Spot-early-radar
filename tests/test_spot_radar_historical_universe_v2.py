@@ -68,8 +68,8 @@ def test_build_universe_evidence_reads_archived_csv_and_lifecycle(tmp_path):
     csv_path = tmp_path / "AAAUSDT_1h.csv"
     csv_path.write_text(
         "timestamp,open,high,low,close,volume\n"
-        "1000,1,2,0.5,1.5,100\n"
-        "4600,1.5,2,1,1.8,120\n",
+        "1704067200000,1,2,0.5,1.5,100\n"
+        "1704070800000,1.5,2,1,1.8,120\n",
         encoding="utf-8",
     )
     events = tmp_path / "events.jsonl"
