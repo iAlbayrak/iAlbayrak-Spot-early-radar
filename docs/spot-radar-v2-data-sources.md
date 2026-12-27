@@ -223,3 +223,19 @@ File: `scripts/spot_radar_unlock_schedule_v2.py`.
 This is a strict ingestion/assessment layer for manually reviewed official unlock records and separate circulating-float snapshots. It binds records to chain ID + exact EVM contract identity, validates source URL/domain and publication/observation times, preserves schedule revisions, and calculates unlock percentage of float only from a same-asset float snapshot both dated and observed by the decision time. Future announcements or later-observed float snapshots are excluded.
 
 No unlock schedule or float source is preconfigured. The module does not discover vesting contracts, convert raw token units to USD, estimate unlock percentage of daily volume, or certify source authenticity. Those require verified official schedules, token decimals, and point-in-time price/volume data.
+
+
+## Offline legacy/v2 shadow comparison harness
+
+File: `scripts/spot_radar_shadow_compare_v2.py`.
+
+This tool consumes normalized JSONL exports from the legacy scanner and v2 research pipeline, then joins only on exact `symbol + timeframe + decision_time_ms`. It reports matched decisions, legacy-only/v2-only timestamps, candidate agreement and engine names. It deliberately does not nearest-time join, combine unlike score scales, send alerts or alter either scanner. Input records must be exported separately; no live shadow deployment is active.
+
+Example:
+```bash
+python scripts/spot_radar_shadow_compare_v2.py \
+  --legacy-jsonl data/legacy_decisions.jsonl \
+  --v2-jsonl data/v2_decisions.jsonl
+```
+
+Agreement is descriptive, not accuracy. Forward outcomes and an untouched test set are still required to determine which candidate decisions are useful.
