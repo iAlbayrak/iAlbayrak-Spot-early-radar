@@ -137,17 +137,16 @@ def build_current_archive_plan(
     archive_manifest = build_explicit_archive_manifest(
         symbols, intervals or ["1h"], start_ms, end_ms, "monthly"
     )
-    return {
-        "schema_version": "1.0.0",
-        "collector": "spot_radar_current_universe_archive_plan_v2",
-        "universe_snapshot": universe,
-        "archive_manifest": archive_manifest,
-        "warnings": [
-            "This plan selects today's liquid USDT markets; it is not survivorship-free.",
-            "Candidate archive objects are not confirmed until downloaded and checksum-verified.",
-            "Do not interpret missing archive objects or candles as proof of delisting.",
-        ],
-    }
+    # Keep the explicit archive manifest fields at the top level so the
+    # existing checksum downloader can consume this plan directly via --index.
+    archive_manifest["collector"] = "spot_radar_current_universe_archive_plan_v2"
+    archive_manifest["universe_snapshot"] = universe
+    archive_manifest["warnings"] = [
+        "This plan selects today's liquid USDT markets; it is not survivorship-free.",
+        "Candidate archive objects are not confirmed until downloaded and checksum-verified.",
+        "Do not interpret missing archive objects or candles as proof of delisting.",
+    ]
+    return archive_manifest
 
 
 def main() -> None:
