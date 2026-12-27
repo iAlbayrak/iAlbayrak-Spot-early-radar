@@ -180,7 +180,7 @@ def select_archive_objects(index: dict, symbols: list[str] | None = None,
 def download_and_audit(record: dict, fetch: Callable[[str], bytes] = _http_get,
                        max_bytes: int = 250_000_000) -> tuple[list[dict], dict, bytes]:
     key = str(record["key"])
-    filename = key.rsplit("/", 1)[-1]
+    filename = f"{record['symbol']}-{record['interval']}-{record['period_label']}.zip"
     archive = fetch(object_url(key))
     if len(archive) > max_bytes:
         raise ValueError("archive exceeds configured byte limit")
