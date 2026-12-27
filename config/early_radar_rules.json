@@ -347,6 +347,7 @@
     "note": "The new v2 feature and engine modules are isolated research primitives; they do not alter live scanner ranking or Telegram eligibility.",
     "shared_research_pipeline": "scripts/spot_radar_v2_pipeline.py",
     "contract_version": "2.0.0",
-    "last_research_module": "scripts/spot_radar_v2_pipeline.py"
+    "last_research_module": "scripts/spot_radar_v2_pipeline.py",
+    "outcome_evaluator": "scripts/spot_radar_v2_outcomes.py"
   }
 }
