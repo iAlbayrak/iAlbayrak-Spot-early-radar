@@ -132,10 +132,13 @@ The comparator performs exact timestamp joins only. It does not connect to the l
 ## 10. Inventory Binance public historical kline archives (manual)
 
 ```bash
-python scripts/spot_radar_binance_archive_index_v2.py --kinds monthly daily --intervals 1h 4h
+python scripts/spot_radar_binance_archive_index_v2.py \\
+  --symbols BTCUSDT,ETHUSDT --intervals 1h 4h \\
+  --start 2024-01-01T00:00:00Z --end 2026-01-01T00:00:00Z \\
+  --kind monthly --output reports/spot_radar_v2_binance_explicit_archive_manifest.json
 ```
 
-This lists public archive objects and writes `reports/spot_radar_v2_binance_archive_index.json`. It does not download candle ZIPs or prove historical market membership/delisting. Check `listing_complete`; if false, treat the inventory as partial. Daily and monthly files may overlap. Verify ZIP checksums, schema, timestamp continuity and duplicate candles before feeding any downloaded data to replay.
+This lists public archive objects and writes `reports/spot_radar_v2_binance_explicit_archive_manifest.json`. It does not download candle ZIPs or prove historical market membership/delisting. Check `listing_complete`; if false, treat the inventory as partial. Daily and monthly files may overlap. Verify ZIP checksums, schema, timestamp continuity and duplicate candles before feeding any downloaded data to replay.
 
 
 ## 11. Download and checksum-verify archive candles (manual)
@@ -173,3 +176,6 @@ The optional `--lifecycle-jsonl` argument can point to a locally maintained JSON
 ## 13. Live archive smoke-test result
 
 A one-off, bounded GitHub Actions check fetched the public BTCUSDT 1h January 2024 monthly archive and SHA-256 sidecar. Verified result: 744 candles, checksum passed, zero gaps and zero invalid rows. This is a single-symbol/source-format check only; it is not a broad historical download or performance validation.
+
+
+**Binance access-path note:** use only the documented `data.binance.vision` download URLs and Binance's official helper-script approach. The official Binance Public Data repository says direct S3 bucket listing is not a supported endpoint (issue #511); this research tool creates explicit file URL candidates and does not enumerate the bucket. Every candidate must be downloaded and SHA-256 verified before it can be used.
