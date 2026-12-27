@@ -115,3 +115,6 @@ File: `scripts/spot_radar_contract_risk_adapter_v2.py`
 - Returns provider-reported honeypot, open-source, proxy, mintability, owner-control and tax fields where present.
 - Unsupported chains or missing provider fields remain unknown.
 - A clean set of returned flags is **not** a safety guarantee, independent audit or proof that a token cannot be rugged. The DEX candidate must retain the provider/source and timestamp and still undergo independent review.
+
+
+Combined DEX orchestration: `scripts/spot_radar_dex_research_v2.py` calls the DexScreener pool adapter and GoPlus contract-risk adapter independently. A timeout or missing response from one provider does not erase the other provider's result; each side retains its own availability state.
