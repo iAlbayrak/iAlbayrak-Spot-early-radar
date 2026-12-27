@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import time
 import urllib.request
 from datetime import datetime, timezone
@@ -47,8 +48,10 @@ def select_current_usdt_universe(
     top_n: int = 20,
     min_quote_volume: float = 1_000_000,
 ) -> dict:
-    if top_n < 1 or min_quote_volume < 0:
-        raise ValueError("top_n must be positive and min_quote_volume nonnegative")
+    if top_n < 1 or not math.isfinite(min_quote_volume) or min_quote_volume < 0:
+        raise ValueError("top_n must be positive and min_quote_volume finite and nonnegative")
+    if int(observed_at_ms) < 0:
+        raise ValueError("observed_at_ms must be nonnegative")
     ticker_by_symbol = {
         str(row.get("symbol", "")): row for row in tickers if row.get("symbol")
     }
@@ -75,6 +78,9 @@ def select_current_usdt_universe(
         try:
             quote_volume = float(ticker["quoteVolume"])
         except (KeyError, TypeError, ValueError):
+            rejected["invalid_quote_volume"] += 1
+            continue
+        if not math.isfinite(quote_volume) or quote_volume < 0:
             rejected["invalid_quote_volume"] += 1
             continue
         if quote_volume < min_quote_volume:
