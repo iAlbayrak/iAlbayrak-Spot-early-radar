@@ -6,10 +6,19 @@ contract is safe. Unknown fields remain unknown; no audit certificate is inferre
 from __future__ import annotations
 
 import json
+import re
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from spot_radar_dex_adapter_v2 import _valid_address, _valid_chain_id
+
+def _valid_chain_id(chain_id: str) -> bool:
+    return bool(re.fullmatch(r"[a-zA-Z0-9_-]{2,40}", str(chain_id or "")))
+
+
+def _valid_address(address: str) -> bool:
+    value = str(address or "")
+    return bool(re.fullmatch(r"0x[a-fA-F0-9]{40}", value) or
+                re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,44}", value))
 
 
 GOPLUS_CHAIN_IDS = {
