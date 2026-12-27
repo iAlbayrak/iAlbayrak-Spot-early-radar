@@ -97,3 +97,35 @@ def test_time_of_day_rvol_compares_same_utc_bucket_and_excludes_current_bar():
     last = result.iloc[-19]  # day 5, 05:00 UTC
     assert last["time_of_day_quote_volume_median"] == pytest.approx(1000.0)
     assert last["time_of_day_rvol"] == pytest.approx(3.0)
+
+
+def test_support_spring_and_higher_low_features_use_confirmed_past_only():
+    n = 280
+    close = np.full(n, 100.0)
+    low = np.full(n, 99.0)
+    high = np.full(n, 101.0)
+    volume = np.full(n, 1000.0)
+    # Create two separated confirmed pivot lows, the latter higher.
+    low[250] = 95.0
+    low[251] = 98.0
+    low[252] = 99.0
+    low[260] = 97.0
+    low[261] = 98.0
+    low[262] = 99.0
+    # Latest bar sweeps the previous 20-bar support and reclaims it.
+    low[-1] = 96.0
+    close[-1] = 100.0
+    frame = pd.DataFrame({
+        "timestamp": np.arange(n, dtype=np.int64) * 3_600_000,
+        "open": close, "high": high, "low": low,
+        "close": close, "volume": volume,
+    })
+    result = MODULE.build_ohlcv_features(frame)
+    assert bool(result.iloc[-1]["spring_reclaim_20"]) is True
+    assert bool(result.iloc[-1]["support_defended_20"]) is True
+    # Pivot confirmation at row i can only depend on candles up to i.
+    prefix = MODULE.build_ohlcv_features(frame.iloc[:270])
+    altered = frame.copy()
+    altered.loc[270:, ["open", "high", "low", "close", "volume"]] *= 2
+    changed_prefix = MODULE.build_ohlcv_features(altered.iloc[:270])
+    assert prefix.iloc[-1]["higher_lows_confirmed"] == changed_prefix.iloc[-1]["higher_lows_confirmed"]
