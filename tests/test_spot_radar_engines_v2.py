@@ -78,3 +78,19 @@ def test_unknown_quality_never_becomes_an_implicit_pass_and_veto_preserves_disco
     )
     assert vetoed["has_research_candidate"] is True
     assert vetoed["qualification"]["eligible_for_research_watch"] is False
+
+
+def test_adx_di_is_optional_confirmation_not_a_momentum_hard_gate():
+    base = {
+        "rvol": 3.0, "relative_strength_pct": 2.0,
+        "extension_pct": 4.0, "breakout_confirmed": True,
+    }
+    without_adx = MODULE.evaluate_discovery_engines(base)
+    assert without_adx["engines"]["momentum_ignition"]["candidate"] is True
+    with_adx = MODULE.evaluate_discovery_engines({
+        **base, "adx14": 25, "plus_di14": 30, "minus_di14": 12,
+    })
+    result = with_adx["engines"]["momentum_ignition"]
+    assert result["candidate"] is True
+    assert "optional_adx_di_trend_confirmation" in result["reasons"]
+    assert "trend_strength" in result["evidence_families"]
