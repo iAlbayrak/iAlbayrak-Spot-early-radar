@@ -118,8 +118,9 @@ def build_ohlcv_features(candles: pd.DataFrame) -> pd.DataFrame:
         rolling_low = d["low"].rolling(window, min_periods=window).min()
         d[f"base_range_width_{window}_pct"] = (rolling_high - rolling_low) / d["close"] * 100.0
         d[f"accumulated_quote_volume_{window}"] = d["quote_volume"].rolling(window, min_periods=window).sum()
+    prior_support_48 = d["low"].shift(1).rolling(48, min_periods=48).min()
     support_test = (
-        (d["low"] <= d["prior_low_48"] * 1.01) & (d["close"] >= d["prior_low_48"])
+        (d["low"] <= prior_support_48 * 1.01) & (d["close"] >= prior_support_48)
     )
     d["support_test_count_48"] = support_test.fillna(False).rolling(48, min_periods=1).sum()
     d["base_duration_48_bars"] = d["bbw_squeeze_duration_bars"]

@@ -127,12 +127,13 @@ def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -
     else:
         engines["structural_reversal"] = _result("not_candidate", ["reversal_structure_not_confirmed"], [])
 
-    if bbw_pct is None or near_resistance is None:
+    if ((bbw_pct is None and base_width is None)
+        or (near_resistance is None and breakout_retest is None)):
         engines["breakout_preparation"] = _result(
             "unknown", ["compression_or_resistance_data_unavailable"], []
         )
-    elif ((bbw_pct <= t["bbw_squeeze_percentile_max"] or
-           (base_width is not None and base_width <= t["base_range_width_48_pct_max"]))
+    elif ((bbw_pct is not None and bbw_pct <= t["bbw_squeeze_percentile_max"]
+           or (base_width is not None and base_width <= t["base_range_width_48_pct_max"]))
           and (near_resistance is True or breakout_retest is True)):
         reasons = ["compression_and_resistance_context"]
         if breakout_retest is True:
