@@ -15,7 +15,8 @@ SPEC.loader.exec_module(MODULE)
 def sample_candles(n=310):
     close = 100 + np.arange(n) * 0.02 + np.sin(np.arange(n) / 8)
     volume = np.full(n, 1000.0)
-    volume[280] = 6000.0
+    if n > 280:
+        volume[280] = 6000.0
     return pd.DataFrame({
         "timestamp": np.arange(n, dtype=np.int64) * 3_600_000,
         "open": close - 0.05, "high": close + 0.7, "low": close - 0.7,
