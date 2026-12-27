@@ -78,3 +78,22 @@ def test_missing_trade_data_is_unknown_not_obv_or_positive():
 def test_bad_ohlcv_schema_fails_closed():
     with pytest.raises(ValueError):
         MODULE.build_ohlcv_features(pd.DataFrame({"close": [1, 2]}))
+
+
+
+def test_time_of_day_rvol_compares_same_utc_bucket_and_excludes_current_bar():
+    rows = []
+    for day in range(6):
+        for hour in range(24):
+            volume = 100.0
+            if day == 5 and hour == 5:
+                volume = 300.0
+            rows.append({
+                "timestamp": (day * 24 + hour) * 3_600_000,
+                "open": 10.0, "high": 10.1, "low": 9.9,
+                "close": 10.0, "volume": volume,
+            })
+    result = MODULE.build_ohlcv_features(pd.DataFrame(rows))
+    last = result.iloc[-19]  # day 5, 05:00 UTC
+    assert last["time_of_day_quote_volume_median"] == pytest.approx(1000.0)
+    assert last["time_of_day_rvol"] == pytest.approx(3.0)
