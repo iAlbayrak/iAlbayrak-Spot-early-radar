@@ -260,3 +260,6 @@ The script does not tune thresholds, fit a model, calibrate probabilities or cor
 
 
 The sequenced depth recorder also stores per-update displayed additions and reductions by price level, with quote notional. Reductions are deliberately named `reduced_quantity`, not cancellations: without matching exchange trade-level execution semantics and complete sequencing, a reduction cannot be attributed uniquely to a cancel or fill.
+
+
+When `--include-liquidations` is supplied, the spot depth/trade stream and matching USD-M forceOrder stream are captured concurrently for the same requested duration. Each stream independently reconnects and records disconnect/error intervals; reconnects never imply continuity across the gap.
