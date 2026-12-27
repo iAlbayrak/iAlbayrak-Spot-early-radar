@@ -166,7 +166,7 @@
     },
     {
       "id": "historical_universe_and_delistings",
-      "status": "partial_current_active_universe_snapshot_and_ohlcv_collector_no_delisted_history",
+      "status": "partial_manual_exchangeinfo_snapshot_archive_and_ohlcv_collector_no_pre_archive_or_delisted_reconstruction",
       "fields": [
         "symbol_listing_start",
         "symbol_delisting_time",
@@ -179,7 +179,8 @@
       "source_candidates": [
         "exchange historical klines and exchangeInfo snapshots",
         "archived listing/delisting announcements and historical metadata snapshots",
-        "scripts/spot_radar_historical_collector_v2.py: public CCXT OHLCV pagination plus collection-time active-universe snapshots"
+        "scripts/spot_radar_historical_collector_v2.py: public CCXT OHLCV pagination plus collection-time active-universe snapshots",
+        "scripts/spot_radar_universe_archive_v2.py: manual Binance exchangeInfo snapshot archive and official lifecycle-event validator"
       ],
       "identity": "venue instrument id with symbol aliases and effective intervals",
       "pit_requirements": [
@@ -187,13 +188,14 @@
         "listing/delisting effective time",
         "historical symbol mapping",
         "survivorship audit",
-        "collector run timestamp and explicit warning that current active universe is not historical membership"
+        "collector run timestamp and explicit warning that current active universe is not historical membership",
+        "latest archived membership snapshot at or before each decision timestamp; absent symbol remains unknown unless official delisting evidence is verified"
       ],
       "never_substitute": [
         "today's active universe for past universe",
         "current token mappings for old tickers"
       ],
-      "validation": "survivorship bias audit, delisted asset coverage, timestamp completeness"
+      "validation": "Survivorship audit, repeated snapshot coverage, instrument identity continuity, verified listing/delisting announcement review, missing-snapshot unknown behavior"
     },
     {
       "id": "legacy_v2_integration",
