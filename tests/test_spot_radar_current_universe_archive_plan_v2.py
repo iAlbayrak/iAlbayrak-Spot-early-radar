@@ -109,4 +109,6 @@ def test_archive_plan_preserves_current_snapshot_bias_and_unverified_status():
     assert "not survivorship-free" in plan["warnings"][0]
     archive = plan
     assert archive["verified_archive_count"] == 0
+    assert archive["candidate_archive_count"] == 2
     assert archive["series"][0]["objects"][0]["archive_status"] == "candidate_unverified"
+    assert archive["listing_method"] == "explicit_documented_file_url_construction_no_bucket_listing"
