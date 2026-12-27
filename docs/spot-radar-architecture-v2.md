@@ -101,3 +101,5 @@ Research-only OHLCV/trade primitives are in `scripts/spot_radar_features_v2.py`.
 
 
 The isolated shared research entry point is `scripts/spot_radar_v2_pipeline.py`. It consumes one symbol's closed OHLCV, optional aggressor-side trades and timestamp-aligned context, then calls the v2 feature primitives and independent discovery engines. A future live adapter and replay adapter can call this same entry point. It is not currently wired into the legacy live scanner or notifier.
+
+The outcome evaluator `scripts/spot_radar_v2_outcomes.py` measures +10/+20/+30 target paths, target/stop ordering, MFE/MAE, time-to-target and round-trip fees/slippage. Same-bar stop/target collisions resolve stop-first. It is a research measurement primitive and is not yet wired to a broad point-in-time historical universe.
