@@ -14,7 +14,7 @@ SPEC.loader.exec_module(MODULE)
 
 def record(**overrides):
     value = {
-        "asset_identity": "chain:1:contract:0xabc",
+        "asset_identity": "chain:1:contract:0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "chain_id": 1,
         "contract_address": "0x" + "a" * 40,
         "event_id": "unlock-1",
@@ -33,7 +33,7 @@ def record(**overrides):
 
 def float_snapshot(**overrides):
     value = {
-        "asset_identity": "chain:1:contract:0xabc",
+        "asset_identity": "chain:1:contract:0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "snapshot_at_ms": 90,
         "observed_at_ms": 95,
         "circulating_supply_raw": 1000,
