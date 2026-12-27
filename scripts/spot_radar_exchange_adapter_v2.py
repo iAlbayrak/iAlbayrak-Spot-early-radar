@@ -97,6 +97,16 @@ def normalize_trades(raw_trades: list[dict], exchange_id: str) -> pd.DataFrame |
     return pd.DataFrame(rows).sort_values("timestamp").reset_index(drop=True)
 
 
+def clip_trades_to_closed_bar(trades: pd.DataFrame | None, closed_candles: pd.DataFrame,
+                              timeframe_ms: int) -> pd.DataFrame | None:
+    """Exclude trades after the latest fully closed candle's decision time."""
+    if trades is None or trades.empty or closed_candles.empty:
+        return None
+    cutoff_ms = int(closed_candles.iloc[-1]["timestamp"]) + int(timeframe_ms)
+    clipped = trades[trades["timestamp"] <= cutoff_ms].copy().reset_index(drop=True)
+    return clipped if not clipped.empty else None
+
+
 def orderbook_metrics(book: dict, mid_price: float | None = None) -> dict:
     bids = book.get("bids") or []
     asks = book.get("asks") or []
@@ -173,13 +183,9 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
     shortest_closed = _closed_ohlcv(shortest_raw, shortest_duration, now_ms)
     raw_trades = exchange.fetch_trades(symbol, limit=trade_limit)
     normalized_trades = normalize_trades(raw_trades, exchange_id)
-    if normalized_trades is not None and not shortest_closed.empty:
-        decision_time_ms = int(shortest_closed.iloc[-1]["timestamp"]) + shortest_duration
-        normalized_trades = normalized_trades[
-            normalized_trades["timestamp"] <= decision_time_ms
-        ].reset_index(drop=True)
-        if normalized_trades.empty:
-            normalized_trades = None
+    normalized_trades = clip_trades_to_closed_bar(
+        normalized_trades, shortest_closed, shortest_duration
+    )
 
     for timeframe in timeframes:
         duration = _timeframe_ms(exchange, timeframe)
