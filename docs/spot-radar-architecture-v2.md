@@ -98,3 +98,6 @@ The source-by-source disposition, full feature calculation contracts, threshold 
 Research-only OHLCV/trade primitives are in `scripts/spot_radar_features_v2.py`. They calculate past-only volume baselines, BBW, ADX/DI, VWAP, EMA50/200, prior 20/48/96-bar levels, ATR comparison levels and signed executed-trade CVD when aggressor-side semantics are verified. They do not rank candidates or affect Telegram.
 
 **Integration status:** feature contracts and deterministic primitives exist; external feeds (on-chain, social, tokenomics, derivatives, L2 orderbook, DEX and fundamentals) are not connected. The new primitives are not yet the shared live/replay scoring path. This architecture is not production-complete until that shared path, point-in-time data adapters, broad historical replay and out-of-sample validation are implemented and pass.
+
+
+The isolated shared research entry point is `scripts/spot_radar_v2_pipeline.py`. It consumes one symbol's closed OHLCV, optional aggressor-side trades and timestamp-aligned context, then calls the v2 feature primitives and independent discovery engines. A future live adapter and replay adapter can call this same entry point. It is not currently wired into the legacy live scanner or notifier.
