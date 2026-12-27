@@ -171,3 +171,19 @@ python scripts/spot_radar_market_stream_v2.py --symbol BTCUSDT --duration-second
 ```
 
 The recorder requires the free `websocket-client` dependency and public network access. No API key, private endpoint, order execution, Telegram or automated service is used. Unit tests validate the sequence reducer and event normalization; they do not prove that a live websocket session has been run or that historical coverage exists.
+
+
+## Point-in-time exchange universe archive
+
+File: `scripts/spot_radar_universe_archive_v2.py`.
+
+This manual collector archives public Binance `exchangeInfo` snapshots with exact venue instrument IDs, observed timestamps, spot eligibility and exchange status. It compares consecutive snapshots and records first-seen/status-change/absence events. **Absence is never automatically labeled delisting.** Membership queries resolve only from the latest snapshot at or before the requested decision time; missing coverage returns unknown.
+
+Official listing/delisting announcements can be normalized through `validate_official_lifecycle_event`, which requires an HTTPS source, publication/effective/observation timestamps and evidence text. Imported announcements remain `verified=false` until independently reviewed. The tool does not scrape announcements or infer effective dates.
+
+Manual archive command:
+```bash
+python scripts/spot_radar_universe_archive_v2.py
+```
+
+Repeated manual runs create the dated archive needed for future point-in-time universe membership. This cannot reconstruct snapshots from before collection began. Delisted-asset coverage remains incomplete until verified historical snapshots or official event records are imported.
