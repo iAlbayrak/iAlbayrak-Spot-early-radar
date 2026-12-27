@@ -177,7 +177,8 @@ The dispositions above are the architecture decisions. The following records wha
 | BTC/ETH regime context | Same spot adapter: BTC EMA50/200, asset-vs-BTC and ETH-vs-BTC returns | BTC dominance, sector breadth and versioned sector membership not integrated |
 | Perpetual OI/funding | `scripts/spot_radar_derivatives_adapter_v2.py` via public Binance USD-M endpoints | Contract mapping exact/unique; liquidation feed and historical PIT validation pending |
 | Orderbook spread/depth | Same spot adapter: spread and ±1%/±2% depth snapshots | No sequenced L2, cancel/fill, replenishment or impact calibration |
-| DEX pool activity | `scripts/spot_radar_dex_adapter_v2.py` via public DexScreener token-pairs endpoint | Separate DEX universe; holders, organic users, contract/deployer security unknown |
+| DEX pool activity | `scripts/spot_radar_dex_adapter_v2.py` via public DexScreener token-pairs endpoint | Separate DEX universe; holders and organic-user quality unknown |
+| EVM contract-risk flags | `scripts/spot_radar_contract_risk_adapter_v2.py` via public GoPlus endpoint | EVM chain mapping only; provider flags are not an audit or safety guarantee; history not stored |
 | Forward outcome measurement | `scripts/spot_radar_v2_outcomes.py` | Research evaluator only |
 | Historical replay | `scripts/spot_radar_v2_replay.py` | Single-symbol CSV; next-bar entry; no broad point-in-time universe, delisted assets or historical external feeds |
 | Dynamic ATR exit experiments | Causal 1.5x/2x/2.5x/3x trail grid using prior-bar ATR/high-water mark, compared with fixed ATR and prior-20 support | No selected production exit rule; compare only through out-of-sample net outcomes |
@@ -191,6 +192,7 @@ The dispositions above are the architecture decisions. The following records wha
 - Protocol revenue/TVL with token value-capture mapping.
 - Organic GitHub developer continuity.
 - Liquidation heatmaps and complete liquidation history.
+- Holder/deployer attribution and independent DEX contract audits beyond GoPlus's current provider flags.
 - Sequenced L2 cancel/fill/spoofing and market-impact curves.
 - Broad sector breadth and BTC dominance history.
 
