@@ -5,6 +5,7 @@ on:
     branches: [research/spot-radar-v2-clean-2026-12]
     paths:
       - ".github/workflows/spot-radar-v2-binance-inventory.yml"
+      - "scripts/spot_radar_binance_archive_index_v2.py"
 
 permissions:
   contents: read
