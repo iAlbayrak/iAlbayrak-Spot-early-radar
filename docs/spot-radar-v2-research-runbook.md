@@ -182,3 +182,16 @@ A one-off, bounded GitHub Actions check fetched the public BTCUSDT 1h January 20
 
 
 **Binance access-path note:** use only the documented `data.binance.vision` download URLs and Binance's official helper-script approach. The official Binance Public Data repository says direct S3 bucket listing is not a supported endpoint (issue #511); this research tool creates explicit file URL candidates and does not enumerate the bucket. Every candidate must be downloaded and SHA-256 verified before it can be used.
+
+## 14. Build a bounded archive plan from today's liquid USDT universe
+
+For a reproducible *current-universe sample* (not a historical-universe reconstruction), query Binance public `exchangeInfo` and rolling `ticker/24hr`, select the top liquid active Spot USDT markets, then build monthly archive URL candidates:
+
+```bash
+python scripts/spot_radar_current_universe_archive_plan_v2.py \
+  --start 2024-01-01T00:00:00Z --end 2026-01-01T00:00:00Z \
+  --intervals 1h --top 20 --min-quote-volume 1000000 \
+  --output reports/spot_radar_v2_current_universe_archive_plan.json
+```
+
+The selection snapshot records its observation time, exact selected symbols, rolling 24h quote volume, exchange trading/Spot eligibility and any supplied onboard date. The generated archive URLs are still unverified candidates; pass the nested `archive_manifest` to the archive downloader after extracting it as a standalone manifest, then verify each official `.CHECKSUM` file. This selection is deliberately bounded, but **today's top-volume universe creates survivorship and liquidity-selection bias**. It must not be used as proof of a survivorship-free backtest universe or as a substitute for archived historical exchange membership.
