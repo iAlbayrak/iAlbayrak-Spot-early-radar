@@ -69,9 +69,9 @@ def test_download_requires_checksum_and_uses_verified_bytes():
         calls.append(url)
         return archive if url.endswith(".zip") else checksum
     record = {
-        "key": "data/spot/monthly/klines/AAAUSDT/1h/2024-01.zip",
+        "key": "data/spot/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-2024-01.zip",
         "symbol": "AAAUSDT", "interval": "1h", "archive_kind": "monthly",
-        "period_start_ms": ts, "period_end_exclusive_ms": ts + 31 * 86_400_000,
+        "period_start_ms": ts, "period_end_exclusive_ms": ts + 31 * 86_400_000, "period_label": "2024-01",
     }
     rows, audit, raw = MODULE.download_and_audit(record, fetch=fetch)
     assert len(rows) == 1
@@ -82,9 +82,9 @@ def test_download_requires_checksum_and_uses_verified_bytes():
 
 def test_download_fails_closed_if_checksum_endpoint_fails():
     record = {
-        "key": "data/spot/monthly/klines/AAAUSDT/1h/2024-01.zip",
+        "key": "data/spot/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-2024-01.zip",
         "symbol": "AAAUSDT", "interval": "1h", "archive_kind": "monthly",
-        "period_start_ms": 1704067200000, "period_end_exclusive_ms": 1706745600000,
+        "period_start_ms": 1704067200000, "period_end_exclusive_ms": 1706745600000, "period_label": "2024-01",
     }
     def fetch(url):
         if url.endswith(".zip"):
