@@ -161,3 +161,37 @@ The following values are experimental candidates, not defaults that automaticall
 - Counting correlated technical indicators or pivot patterns as independent evidence.
 - Applying DEX scoring thresholds directly to CEX spot tokens.
 - Any automated order execution in Spot Radar.
+
+
+## Implementation snapshot — research branch
+
+The dispositions above are the architecture decisions. The following records what is actually implemented in this branch; it does not imply production activation.
+
+| Capability | Implementation | Remaining boundary |
+|---|---|---|
+| OHLCV volume/technical features | `scripts/spot_radar_features_v2.py` | CCXT quote volume is estimated from close × base volume; trade count unavailable from unified OHLCV |
+| Support/spring/confirmed higher lows | `support_defended_20`, `spring_reclaim_20`, and right-bar-confirmed pivot logic in the feature module | Pattern thresholds and incremental value still require ablation |
+| Five independent discovery engines | `scripts/spot_radar_engines_v2.py` | Experimental thresholds only; no probability |
+| Shared feature-to-engine path | `scripts/spot_radar_v2_pipeline.py` | Not wired to legacy live scanner/notifier |
+| Public CEX spot data | `scripts/spot_radar_exchange_adapter_v2.py` via CCXT/Binance public endpoints | Recent trade sample, estimated per-candle quote volume, current book snapshot |
+| BTC/ETH regime context | Same spot adapter: BTC EMA50/200, asset-vs-BTC and ETH-vs-BTC returns | BTC dominance, sector breadth and versioned sector membership not integrated |
+| Perpetual OI/funding | `scripts/spot_radar_derivatives_adapter_v2.py` via public Binance USD-M endpoints | Contract mapping exact/unique; liquidation feed and historical PIT validation pending |
+| Orderbook spread/depth | Same spot adapter: spread and ±1%/±2% depth snapshots | No sequenced L2, cancel/fill, replenishment or impact calibration |
+| DEX pool activity | `scripts/spot_radar_dex_adapter_v2.py` via public DexScreener token-pairs endpoint | Separate DEX universe; holders, organic users, contract/deployer security unknown |
+| Forward outcome measurement | `scripts/spot_radar_v2_outcomes.py` | Research evaluator only |
+| Historical replay | `scripts/spot_radar_v2_replay.py` | Single-symbol CSV; next-bar entry; no broad point-in-time universe, delisted assets or historical external feeds |
+| Dynamic ATR exit experiments | Causal 1.5x/2x/2.5x/3x trail grid using prior-bar ATR/high-water mark, compared with fixed ATR and prior-20 support | No selected production exit rule; compare only through out-of-sample net outcomes |
+
+### Still explicitly deferred
+
+- MVRV Z-score, SOPR, whale cohorts, exchange reserve/netflow and address labels.
+- Circulating float, unlock schedules and recipient-level vesting.
+- Social attention, bot/duplicate filtering and source-attributed sentiment.
+- Verified news/listings/catalysts and official event-time history.
+- Protocol revenue/TVL with token value-capture mapping.
+- Organic GitHub developer continuity.
+- Liquidation heatmaps and complete liquidation history.
+- Sequenced L2 cancel/fill/spoofing and market-impact curves.
+- Broad sector breadth and BTC dominance history.
+
+These remain `unknown` until a free/public source with suitable historical timestamps, coverage and reproducibility is verified. No paid data dependency is introduced.
