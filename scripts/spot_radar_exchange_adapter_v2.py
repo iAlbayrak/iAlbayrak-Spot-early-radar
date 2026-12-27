@@ -170,10 +170,75 @@ def discover_usdt_spot_universe(exchange, min_quote_volume: float = 1_000_000,
     return eligible[:int(limit)]
 
 
+def _return_over_bars(candles: pd.DataFrame | None, bars: int = 24) -> float | None:
+    if candles is None or len(candles) <= bars:
+        return None
+    old = float(candles.iloc[-bars-1]["close"])
+    new = float(candles.iloc[-1]["close"])
+    return (new / old - 1.0) * 100.0 if old > 0 else None
+
+
+def build_market_context(asset_candles: pd.DataFrame, timeframe: str,
+                         benchmark_cache: dict | None = None) -> dict:
+    """Point-in-time BTC/ETH regime and relative-strength context.
+
+    Uses only closed bars. Sector breadth and sector membership are deliberately
+    absent until a versioned point-in-time sector map exists.
+    """
+    benchmark_cache = benchmark_cache or {}
+    btc = benchmark_cache.get(timeframe, {}).get("BTC/USDT")
+    eth = benchmark_cache.get(timeframe, {}).get("ETH/USDT")
+    asset_return = _return_over_bars(asset_candles, 24)
+    btc_return = _return_over_bars(btc, 24) if btc is not None else None
+    eth_return = _return_over_bars(eth, 24) if eth is not None else None
+    relative_strength = (
+        asset_return - btc_return
+        if asset_return is not None and btc_return is not None else None
+    )
+    btc_regime = {"status": "unknown"}
+    if btc is not None and len(btc) >= 200:
+        close = float(btc.iloc[-1]["close"])
+        ema50 = float(btc["close"].ewm(span=50, adjust=False).mean().iloc[-1])
+        ema200 = float(btc["close"].ewm(span=200, adjust=False).mean().iloc[-1])
+        btc_regime = {
+            "status": "available",
+            "close_above_ema50": close > ema50,
+            "close_above_ema200": close > ema200,
+            "return_24bars_pct": btc_return,
+        }
+    return {
+        "asset_return_24bars_pct": asset_return,
+        "btc_return_24bars_pct": btc_return,
+        "relative_strength_vs_btc_pct": relative_strength,
+        "eth_return_24bars_pct": eth_return,
+        "eth_relative_strength_vs_btc_pct": (
+            eth_return - btc_return
+            if eth_return is not None and btc_return is not None else None
+        ),
+        "btc_regime": btc_regime,
+        "sector_breadth": {"status": "unknown", "reason": "versioned_sector_map_not_integrated"},
+    }
+
+
+def build_benchmark_cache(exchange, timeframes=DEFAULT_TIMEFRAMES, limit: int = 260) -> dict:
+    cache = {}
+    now_ms = int(time.time() * 1000)
+    for timeframe in timeframes:
+        duration = _timeframe_ms(exchange, timeframe)
+        cache[timeframe] = {}
+        for symbol in ("BTC/USDT", "ETH/USDT"):
+            try:
+                raw = exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
+                cache[timeframe][symbol] = _closed_ohlcv(raw, duration, now_ms)
+            except Exception:
+                cache[timeframe][symbol] = None
+    return cache
+
+
 def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
                             timeframes=DEFAULT_TIMEFRAMES, limit: int = 260,
                             trade_limit: int = 500, orderbook_limit: int = 100,
-                            derivatives_exchange=None) -> dict:
+                            derivatives_exchange=None, benchmark_cache=None) -> dict:
     now_ms = int(time.time() * 1000)
     ticker = exchange.fetch_ticker(symbol)
     last = ticker.get("last")
@@ -206,7 +271,10 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
         # CVD is attached only to the shortest requested timeframe; the trade
         # sample is clipped to that candle's close and is not a historical series.
         trades = normalized_trades if timeframe == timeframes[0] else None
+        market_context = build_market_context(candles, timeframe, benchmark_cache)
         context = {
+            "relative_strength_pct": market_context["relative_strength_vs_btc_pct"],
+            "market_context": market_context,
             "quality": {
                 "liquidity_status": "unknown",
                 "data_quality_status": "valid",
@@ -286,6 +354,7 @@ def main():
     exchange = make_exchange(args.exchange)
     derivatives_exchange = make_derivatives_exchange() if args.with_derivatives else None
     try:
+        benchmark_cache = build_benchmark_cache(exchange, args.timeframes, args.limit)
         symbols = [args.symbol] if args.symbol else [
             item["symbol"] for item in discover_usdt_spot_universe(
                 exchange, args.min_quote_volume, args.top
@@ -303,7 +372,8 @@ def main():
             try:
                 report["snapshots"].append(collect_symbol_snapshot(
                     exchange, args.exchange, symbol, args.timeframes, args.limit, args.trades,
-                    derivatives_exchange=derivatives_exchange
+                    derivatives_exchange=derivatives_exchange,
+                    benchmark_cache=benchmark_cache
                 ))
             except Exception as exc:  # per-symbol failure is explicit, not a silent skip
                 report["snapshots"].append({
