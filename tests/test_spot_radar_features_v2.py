@@ -125,6 +125,7 @@ def test_support_spring_and_higher_low_features_use_confirmed_past_only():
     assert bool(result.iloc[-1]["support_defended_20"]) is True
     # Pivot confirmation at row i can only depend on candles up to i.
     prefix = MODULE.build_ohlcv_features(frame.iloc[:270])
+    assert bool(prefix.iloc[-1]["higher_lows_confirmed"]) is True
     altered = frame.copy()
     altered.loc[270:, ["open", "high", "low", "close", "volume"]] *= 2
     changed_prefix = MODULE.build_ohlcv_features(altered.iloc[:270])
