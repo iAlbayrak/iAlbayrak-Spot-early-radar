@@ -257,3 +257,6 @@ File: `scripts/spot_radar_walk_forward_v2.py`.
 This evaluator applies fixed v2 rules to user-supplied per-symbol CSVs and reports baseline/candidate +10/+20/+30 outcomes separately for train, validation and test periods. Each decision is included only when its full forward label window matures inside the same period; boundary-crossing outcomes are purged. It uses next-bar-open entry, decision-time ATR stops, stop-first same-bar handling and explicit fee/slippage assumptions.
 
 The script does not tune thresholds, fit a model, calibrate probabilities or correct a survivorship-biased universe. Period boundaries must be fixed before inspecting results. A valid independent OOS claim still requires a broad point-in-time universe, delisted coverage, enough independent events and a truly untouched test period.
+
+
+The sequenced depth recorder also stores per-update displayed additions and reductions by price level, with quote notional. Reductions are deliberately named `reduced_quantity`, not cancellations: without matching exchange trade-level execution semantics and complete sequencing, a reduction cannot be attributed uniquely to a cancel or fill.
