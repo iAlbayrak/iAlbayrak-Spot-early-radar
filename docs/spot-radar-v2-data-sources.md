@@ -280,3 +280,21 @@ python scripts/spot_radar_binance_archive_index_v2.py --kinds monthly daily --in
 ```
 
 The index is an archive-discovery aid, **not** a historical listing/delisting database. A listed archive object proves only that the dated file is present in the public archive. Missing objects do not prove a market was delisted or never listed; archive date bounds do not establish tradability or exact effective lifecycle dates. Daily/monthly objects can overlap and must not be double-counted. Before using any series in replay, download the selected ZIPs, verify checksums where available, inspect schemas, deduplicate candle timestamps, audit gaps and build a point-in-time membership source independently. The live endpoint was not smoke-tested in CI; fixture tests validate XML parsing and pagination only.
+
+
+## Checksum-verified Binance archive downloader (new research utility)
+
+File: `scripts/spot_radar_binance_archive_downloader_v2.py`.
+
+This downloads selected dated ZIPs from the public Data Vision archive and requires the matching `.CHECKSUM` sidecar. SHA-256 is verified before a ZIP is parsed. The parser expects exactly one CSV and the documented 12-column Binance spot-kline layout, retains actual quote volume and trade count (unlike the unified CCXT OHLCV estimate), validates OHLC/period boundaries, deduplicates timestamps and audits gaps. Failed downloads/checksums are recorded as failures and are not fed into output CSVs.
+
+Example:
+```bash
+python scripts/spot_radar_binance_archive_downloader_v2.py \
+  --index reports/spot_radar_v2_binance_archive_index.json \
+  --symbols BTCUSDT,ETHUSDT --intervals 1h 4h \
+  --start 2024-01-01T00:00:00Z --end 2026-01-01T00:00:00Z \
+  --kind monthly --output-dir data/spot_radar_v2_binance_archive
+```
+
+The downloader intentionally processes one archive kind per run. Do not mix daily and monthly archives in one replay because their time ranges overlap. Monthly archives are suitable for broad historical backfills; daily archives can be selected separately for finer edge-period coverage. The downloader is not yet a verified live-data result: run it manually against the generated index, inspect the manifest and all failures, then run candle and membership audits before replay.
