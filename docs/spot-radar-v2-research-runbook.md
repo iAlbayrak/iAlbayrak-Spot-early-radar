@@ -136,3 +136,22 @@ python scripts/spot_radar_binance_archive_index_v2.py --kinds monthly daily --in
 ```
 
 This lists public archive objects and writes `reports/spot_radar_v2_binance_archive_index.json`. It does not download candle ZIPs or prove historical market membership/delisting. Check `listing_complete`; if false, treat the inventory as partial. Daily and monthly files may overlap. Verify ZIP checksums, schema, timestamp continuity and duplicate candles before feeding any downloaded data to replay.
+
+
+## 11. Download and checksum-verify archive candles (manual)
+
+First build the archive inventory:
+```bash
+python scripts/spot_radar_binance_archive_index_v2.py --kinds monthly --intervals 1h 4h
+```
+
+Then download a bounded, explicitly selected sample:
+```bash
+python scripts/spot_radar_binance_archive_downloader_v2.py \
+  --index reports/spot_radar_v2_binance_archive_index.json \
+  --symbols BTCUSDT,ETHUSDT --intervals 1h 4h \
+  --start 2024-01-01T00:00:00Z --end 2026-01-01T00:00:00Z \
+  --kind monthly --output-dir data/spot_radar_v2_binance_archive
+```
+
+The downloader requires the matching SHA-256 `.CHECKSUM` sidecar for every ZIP, validates the 12-column Binance spot kline CSV, retains actual quote volume and trade count, and writes a manifest. Begin with a small symbol/date sample before a broad backfill. Review `failed_archives`, `gap_count`, duplicate counts and CSV ranges. Never replay failed or checksum-unverified files. Use monthly or daily archives in separate runs; they overlap.
