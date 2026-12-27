@@ -36,3 +36,10 @@ def test_summary_uses_target_hit_only_and_no_probability_claim():
 def test_timeframe_ms_is_explicit_and_supported():
     assert MODULE.TIMEFRAME_MS["4h"] == 14_400_000
     assert "1w" not in MODULE.TIMEFRAME_MS
+
+
+def test_candle_spacing_audit_detects_missing_and_irregular_bars():
+    audit = MODULE.audit_candle_spacing([0, 60, 180, 250], 60)
+    assert audit["gap_count"] == 1
+    assert audit["missing_candle_count"] == 1
+    assert audit["irregular_interval_count"] == 1
