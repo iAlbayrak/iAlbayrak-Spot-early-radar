@@ -93,6 +93,8 @@ def read_kline_zip(payload: bytes, symbol: str, interval: str, period_start_ms: 
     invalid_rows = 0
     duplicate_timestamps = 0
     seen = set()
+    millisecond_rows = 0
+    microsecond_rows = 0
     reader = csv.reader(io.StringIO(raw.decode("utf-8-sig")))
     for row in reader:
         if not row:
@@ -101,9 +103,22 @@ def read_kline_zip(payload: bytes, symbol: str, interval: str, period_start_ms: 
             invalid_rows += 1
             continue
         try:
-            ts = int(row[0])
+            ts_raw = int(row[0])
+            close_time_raw = int(row[6])
+            # Binance Spot public archives use microsecond timestamps for
+            # newer data. Normalize to the repository's millisecond contract.
+            if ts_raw >= 100_000_000_000_000:
+                if ts_raw % 1000 or close_time_raw % 1000:
+                    invalid_rows += 1
+                    continue
+                ts = ts_raw // 1000
+                close_time = close_time_raw // 1000
+                microsecond_rows += 1
+            else:
+                ts = ts_raw
+                close_time = close_time_raw
+                millisecond_rows += 1
             values = [float(row[i]) for i in (1, 2, 3, 4, 5, 7, 9, 10)]
-            close_time = int(row[6])
             trade_count = int(float(row[8]))
             o, h, low, close, volume, quote_volume, taker_base, taker_quote = values
             if ts < period_start_ms or ts >= period_end_ms:
@@ -151,6 +166,13 @@ def read_kline_zip(payload: bytes, symbol: str, interval: str, period_start_ms: 
         "first_timestamp_ms": rows[0]["timestamp"] if rows else None,
         "last_timestamp_ms": rows[-1]["timestamp"] if rows else None,
         "schema": "binance_spot_12_column_kline",
+        "timestamp_unit": (
+            "mixed_ms_and_us_normalized_to_ms" if millisecond_rows and microsecond_rows
+            else "microseconds_normalized_to_milliseconds" if microsecond_rows
+            else "milliseconds"
+        ),
+        "millisecond_timestamp_rows": millisecond_rows,
+        "microsecond_timestamp_rows": microsecond_rows,
     }
     return rows, audit
 
@@ -195,6 +217,12 @@ def download_and_audit(record: dict, fetch: Callable[[str], bytes] = _http_get,
         "archive_bytes": len(archive), "checksum_verified": True,
         "archive_kind": record["archive_kind"],
     })
+    if not rows:
+        raise ValueError(
+            "archive checksum passed but contained zero valid candles; "
+            f"invalid_rows={audit['invalid_rows']}, "
+            f"timestamp_unit={audit['timestamp_unit']}"
+        )
     return rows, audit, archive
 
 
