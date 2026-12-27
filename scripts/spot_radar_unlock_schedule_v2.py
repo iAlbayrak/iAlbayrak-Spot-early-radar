@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import urllib.parse
 from pathlib import Path
 
 
@@ -23,8 +24,14 @@ def validate_unlock_record(record: dict) -> dict:
         raise ValueError(f"unlock record missing fields: {missing}")
     if ":" not in str(record["asset_identity"]):
         raise ValueError("asset_identity must be canonical, not ticker-only")
-    if not str(record["source_url"]).startswith("https://"):
+    parsed_source = urllib.parse.urlparse(str(record["source_url"]))
+    if parsed_source.scheme != "https" or not parsed_source.hostname:
         raise ValueError("source_url must use HTTPS")
+    if parsed_source.hostname.lower() != str(record["source_domain"]).lower():
+        raise ValueError("source_domain must match the HTTPS source URL host")
+    contract = str(record["contract_address"]).lower()
+    if len(contract) != 42 or not contract.startswith("0x"):
+        raise ValueError("contract_address must be an exact EVM address")
     if int(record["amount_raw"]) <= 0:
         raise ValueError("amount_raw must be positive")
     for key in ("effective_at_ms", "published_at_ms", "observed_at_ms", "amount_raw", "chain_id"):
