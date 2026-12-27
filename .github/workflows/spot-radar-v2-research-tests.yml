@@ -5,6 +5,7 @@ on:
     branches: [research/spot-radar-v2-clean-2026-12]
     paths:
       - "scripts/spot_radar_*_v2.py"
+      - "scripts/spot_radar_v2_*.py"
       - "config/spot_radar_feature_contracts_v2.json"
       - "config/early_radar_rules.json"
       - "tests/test_spot_radar*"
