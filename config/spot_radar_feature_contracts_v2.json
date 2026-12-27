@@ -592,11 +592,12 @@
       "path": "scripts/spot_radar_v2_replay.py",
       "input": "timestamped_single_symbol_ohlcv_csv",
       "entry": "next_bar_open_after_decision_close",
-      "outcome": "target_before_stop_mfe_mae_time_to_target_net_after_costs",
+      "outcome": "target_before_stop_mfe_mae_time_to_target_net_after_costs; fixed_ATR_vs_prior_20bar_support_vs_causal_dynamic_ATR_trail_grid_1.5_2_2.5_3",
       "limitations": [
         "single_symbol_file_not_broad_universe",
         "historical_trades_l2_onchain_social_and_news_not_yet_joined",
-        "experimental_atr_stop_not_production_validated"
+        "experimental_atr_stop_not_production_validated",
+        "dynamic_trail_uses_prior_bar_atr_and_prior_high_watermark"
       ]
     }
   ]
