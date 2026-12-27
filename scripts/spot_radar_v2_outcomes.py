@@ -74,7 +74,7 @@ def evaluate_forward_path(
             path_end_index = next(
                 idx for idx, row in d.iterrows()
                 if (float(row["open"]) <= stop or float(row["low"]) <= stop)
-                and float(row["high"]) >= target_price
+                and float(row["high"]) >= target_price * (1.0 - 1e-12)
             )
         elif hit_index is not None and (stop_index is None or hit_index < stop_index):
             state = "target_hit"
