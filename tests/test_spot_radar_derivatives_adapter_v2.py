@@ -52,4 +52,4 @@ def test_derivatives_context_keeps_open_interest_and_funding_as_context_only():
 def test_missing_perpetual_contract_returns_unknown_without_guessing():
     result = MODULE.collect_derivatives_context(FakeExchange(), "ETH/USDT")
     assert result["status"] == "unknown"
-    assert result["perpetual_symbol"] if "perpetual_symbol" in result else True
+    assert result["reason"] == "no_unique_matching_perpetual_contract"
