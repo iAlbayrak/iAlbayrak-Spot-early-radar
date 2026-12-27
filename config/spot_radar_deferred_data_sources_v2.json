@@ -106,7 +106,7 @@
     },
     {
       "id": "perpetual_liquidations",
-      "status": "deferred_historical_feed_not_integrated",
+      "status": "partial_manual_public_force_order_stream_recorder_no_historical_backfill",
       "fields": [
         "liquidation_side",
         "liquidation_notional",
@@ -115,24 +115,26 @@
         "contract_id"
       ],
       "source_candidates": [
-        "venue public liquidation streams and documented historical endpoints where available"
+        "venue public liquidation streams and documented historical endpoints where available",
+        "scripts/spot_radar_market_stream_v2.py: optional Binance USD-M forceOrder public websocket recorder"
       ],
       "identity": "exact exchange instrument id; spot/perpetual mappings must be explicit",
       "pit_requirements": [
         "event timestamp",
         "ingest timestamp",
         "venue sequence or event id",
-        "contract metadata effective time"
+        "contract metadata effective time",
+        "explicit statement that public forceOrder stream is not a complete historical liquidation tape"
       ],
       "never_substitute": [
         "open_interest_change as liquidation",
         "heatmap estimate as executed liquidation"
       ],
-      "validation": "stream continuity, duplicate/replay handling, venue coverage and timestamp lag"
+      "validation": "Stream continuity, event normalization, duplicate/replay handling, observed coverage duration and venue-specific sampling limitations"
     },
     {
       "id": "sequenced_orderbook",
-      "status": "partial_snapshot_only_stream_capture_not_implemented",
+      "status": "partial_manual_public_websocket_recorder_with_sequence_guard_no_live_capture_yet",
       "fields": [
         "update_sequence",
         "bid_levels",
@@ -144,7 +146,8 @@
         "impact_estimate"
       ],
       "source_candidates": [
-        "exchange documented public depth websocket plus public trade stream"
+        "exchange documented public depth websocket plus public trade stream",
+        "scripts/spot_radar_market_stream_v2.py: Binance Spot diff-depth plus aggregate-trade websocket recorder"
       ],
       "identity": "venue plus exact market symbol",
       "pit_requirements": [
@@ -159,7 +162,7 @@
         "visible wall as executed demand",
         "unsequenced deltas as complete book"
       ],
-      "validation": "sequence continuity, reconnect gap accounting, storage completeness, replay parity"
+      "validation": "Sequence continuity, stale update handling, resnapshot audit, reconnect gap accounting, manual capture coverage and deterministic replay"
     },
     {
       "id": "historical_universe_and_delistings",
