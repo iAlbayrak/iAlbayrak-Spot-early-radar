@@ -94,3 +94,14 @@ python scripts/spot_radar_v2_replay.py --input data/BTC_USDT_1h.csv --symbol BTC
 ```
 
 This is a single-file/single-symbol replay primitive, not yet a broad point-in-time exchange-universe backtest. It does not yet inject historical trades, historical L2, tokenomics or news snapshots; those features remain unknown in replay rather than being backfilled from today's data.
+
+
+## Separate DEX pool adapter
+
+File: `scripts/spot_radar_dex_adapter_v2.py`
+
+- Public DexScreener token-pairs endpoint; no API key.
+- Requires explicit chain ID and token contract address; no ticker-only lookup or CEX/DEX symbol guessing.
+- Aggregates pool count, liquidity, 24h volume, buy/sell transaction counts, top-pool liquidity concentration, pool age and FDV/market cap where returned.
+- Holder distribution, organic-user quality, contract security and deployer risk remain unknown; the pool endpoint does not prove those properties.
+- DEX data is kept in a separate universe and must be calibrated separately from centralized-exchange spot markets.
