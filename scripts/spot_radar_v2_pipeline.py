@@ -22,6 +22,7 @@ def build_research_snapshot(
     trades: Optional[pd.DataFrame] = None,
     context: Optional[dict] = None,
     thresholds: Optional[dict] = None,
+    precomputed_features: Optional[pd.DataFrame] = None,
 ) -> dict:
     """Build one symbol/decision-time snapshot from closed OHLCV and optional trades.
 
@@ -29,9 +30,11 @@ def build_research_snapshot(
     aligning candles, trades and context to the same as-of timestamp.
     """
     context = dict(context or {})
-    features = build_ohlcv_features(candles)
+    features = precomputed_features if precomputed_features is not None else build_ohlcv_features(candles)
     if features.empty:
         raise ValueError("no valid closed candles supplied")
+    if "timestamp" not in features.columns or str(features.iloc[-1]["timestamp"]) != str(candles.iloc[-1]["timestamp"]):
+        raise ValueError("precomputed features must end at the supplied decision candle")
     latest = features.iloc[-1]
     flow = build_trade_flow_features(trades) if trades is not None and not trades.empty else None
 

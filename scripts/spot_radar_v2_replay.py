@@ -16,6 +16,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from spot_radar_v2_pipeline import build_research_snapshot  # noqa: E402
+from spot_radar_features_v2 import build_ohlcv_features  # noqa: E402
 from spot_radar_v2_outcomes import (  # noqa: E402
     evaluate_forward_path, evaluate_dynamic_atr_trail,
 )
@@ -49,14 +50,17 @@ def run_symbol_replay(
             "mode": "research_only_no_order_execution",
         }
 
+    # Causal features are computed once; recomputing every growing prefix is quadratic.
+    feature_frame = build_ohlcv_features(data)
     events = []
     total_decisions = 0
     end_index = len(data) - 1 - lookahead_bars
     for decision_index in range(minimum_history - 1, end_index + 1):
         # Strict point-in-time prefix. No future row is passed to the feature engine.
-        history = data.iloc[:decision_index + 1].copy()
+        history = data.iloc[:decision_index + 1]
         snapshot = build_research_snapshot(
             history,
+            precomputed_features=feature_frame.iloc[:decision_index + 1],
             context={"quality": {
                 "liquidity_status": "unknown",
                 "data_quality_status": "valid",

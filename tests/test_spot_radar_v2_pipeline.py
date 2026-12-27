@@ -75,3 +75,24 @@ def test_pipeline_uses_derived_support_and_confirmed_structure_when_context_abse
     assert result["engine_input"]["higher_lows"] == bool(features["higher_lows_confirmed"])
     assert result["engine_input"]["spring_reclaim"] == bool(features["spring_reclaim_20"])
     assert result["engine_input"]["adx14"] is not None
+
+
+def test_pipeline_accepts_causally_precomputed_feature_prefix():
+    from spot_radar_features_v2 import build_ohlcv_features
+    frame = candles()
+    precomputed = build_ohlcv_features(frame)
+    context = {"quality": {"liquidity_status": "unknown", "data_quality_status": "valid", "manipulation_status": "unknown"}}
+    direct = MODULE.build_research_snapshot(frame, context=context)
+    cached = MODULE.build_research_snapshot(frame, context=context, precomputed_features=precomputed)
+    assert cached["as_of"] == direct["as_of"]
+    assert cached["features"]["atr14"] == direct["features"]["atr14"]
+    assert cached["engine_input"] == direct["engine_input"]
+
+
+def test_pipeline_rejects_precomputed_features_from_a_future_timestamp():
+    import pytest
+    from spot_radar_features_v2 import build_ohlcv_features
+    frame = candles()
+    later = pd.concat([frame, candles().tail(1).assign(timestamp=frame["timestamp"].iloc[-1] + 3600000)])
+    with pytest.raises(ValueError, match="must end at"):
+        MODULE.build_research_snapshot(frame, precomputed_features=build_ohlcv_features(later))

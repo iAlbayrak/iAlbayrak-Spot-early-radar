@@ -17,6 +17,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from spot_radar_v2_pipeline import build_research_snapshot  # noqa: E402
+from spot_radar_features_v2 import build_ohlcv_features  # noqa: E402
 from spot_radar_v2_outcomes import evaluate_forward_path  # noqa: E402
 
 
@@ -162,12 +163,14 @@ def run_walk_forward(
             audit.append({"symbol": symbol, "status": "skipped", "reason": "insufficient_history"})
             continue
 
+        feature_frame = build_ohlcv_features(data)
         symbol_counts = {"eligible_decisions": 0, "purged_or_outside": 0, "candidate_decisions": 0}
         end_index = len(data) - lookahead_bars - 1
         for decision_index in range(minimum_history - 1, end_index + 1):
-            history = data.iloc[:decision_index + 1].copy()
+            history = data.iloc[:decision_index + 1]
             snapshot = build_research_snapshot(
                 history,
+                precomputed_features=feature_frame.iloc[:decision_index + 1],
                 context={"quality": {
                     "liquidity_status": "unknown",
                     "data_quality_status": "valid",

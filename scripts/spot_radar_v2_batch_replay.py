@@ -141,13 +141,10 @@ def run_batch_replay(
             index_map = {str(ts): i for i, ts in enumerate(candles["timestamp"].tolist())}
             timestamp_to_index_by_symbol[symbol] = index_map
             baseline_outcomes = []
+            baseline_features = build_ohlcv_features(candles)
             end_index = len(candles) - 1 - lookahead_bars
             for decision_index in range(minimum_history - 1, end_index + 1):
-                history = candles.iloc[:decision_index + 1].copy()
-                feature_frame = build_ohlcv_features(history)
-                if feature_frame.empty:
-                    continue
-                atr_raw = feature_frame.iloc[-1].get("atr14")
+                atr_raw = baseline_features.iloc[decision_index].get("atr14")
                 entry_row = candles.iloc[decision_index + 1]
                 entry = float(entry_row["open"])
                 if pd.isna(atr_raw) or float(atr_raw) <= 0 or entry <= 0:
