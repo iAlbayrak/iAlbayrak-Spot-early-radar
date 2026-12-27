@@ -74,7 +74,7 @@
     },
     {
       "id": "social_attention_bots_catalysts",
-      "status": "deferred_no_paid_scraping_or_unverified_counts",
+      "status": "partial_official_rss_atom_ingestion_framework_no_feeds_curated_social_and_bot_detection_missing",
       "fields": [
         "unique_authors",
         "unique_posts",
@@ -88,21 +88,23 @@
       ],
       "source_candidates": [
         "public platform APIs within terms",
-        "official project/exchange/regulator/governance announcement feeds"
+        "official project/exchange/regulator/governance announcement feeds",
+        "scripts/spot_radar_catalyst_feed_v2.py plus config/spot_radar_catalyst_sources_v2.json: manually curated official RSS/Atom feeds only"
       ],
       "identity": "canonical project and token mapping with source URL",
       "pit_requirements": [
         "post/event creation time",
         "collection time",
         "author deduplication key",
-        "source and content hash"
+        "source and content hash",
+        "exact trusted hostname and canonical chain/contract or venue instrument mapping"
       ],
       "never_substitute": [
         "raw follower count",
         "duplicate reposts as independent interest",
         "unverified rumor as catalyst"
       ],
-      "validation": "bot-label precision review; duplicate clustering; event-time leakage checks"
+      "validation": "Official domain ownership review, publication timestamp checks, asset mapping audit, cross-feed duplicate precision and manual verification; social bot detection remains unavailable"
     },
     {
       "id": "perpetual_liquidations",
