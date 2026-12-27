@@ -42,6 +42,9 @@ def validate_unlock_record(record: dict) -> dict:
         raise ValueError("observed_at_ms cannot precede published_at_ms")
     result = dict(record)
     result["contract_address"] = str(result["contract_address"]).lower()
+    expected_identity = f"chain:{int(result['chain_id'])}:contract:{result['contract_address']}"
+    if str(result["asset_identity"]).lower() != expected_identity:
+        raise ValueError("asset_identity must match chain_id and contract_address")
     result["source_domain"] = str(result["source_domain"]).lower()
     result["verified"] = False
     result["review_status"] = "pending_official_source_and_schedule_review"
