@@ -79,12 +79,15 @@ def test_history_excludes_open_candle_and_future_range():
 
 
 def test_history_stops_when_pagination_does_not_advance():
-    exchange = FakeExchange({0: [[0, 1, 2, 0.5, 1.5, 10]]})
+    exchange = FakeExchange({
+        0: [[0, 1, 2, 0.5, 1.5, 10]],
+        60_000: [[0, 1, 2, 0.5, 1.5, 10]],
+    })
     frame, audit = MODULE.fetch_ohlcv_history(
         exchange, "AAA/USDT", "1m", 0, 300_000, now_ms=300_000, max_pages=3
     )
     assert len(frame) == 1
-    assert audit["termination"] == "end_reached"
+    assert audit["termination"] == "pagination_stalled"
 
 
 def test_invalid_ranges_and_page_limits_rejected():
