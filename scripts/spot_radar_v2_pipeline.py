@@ -33,8 +33,18 @@ def build_research_snapshot(
     features = precomputed_features if precomputed_features is not None else build_ohlcv_features(candles)
     if features.empty:
         raise ValueError("no valid closed candles supplied")
-    if "timestamp" not in features.columns or str(features.iloc[-1]["timestamp"]) != str(candles.iloc[-1]["timestamp"]):
-        raise ValueError("precomputed features must end at the supplied decision candle")
+    if "timestamp" not in features.columns or "timestamp" not in candles.columns:
+        raise ValueError("features and candles must include timestamps")
+    feature_ts = pd.to_numeric(pd.Series([features.iloc[-1]["timestamp"]]), errors="coerce").iloc[0]
+    candle_ts = pd.to_numeric(candles["timestamp"], errors="coerce").max()
+    if pd.notna(feature_ts) and pd.notna(candle_ts):
+        timestamp_matches = float(feature_ts) == float(candle_ts)
+    else:
+        feature_dt = pd.to_datetime(features.iloc[-1]["timestamp"], utc=True, errors="coerce")
+        candle_dt = pd.to_datetime(candles["timestamp"], utc=True, errors="coerce").max()
+        timestamp_matches = pd.notna(feature_dt) and pd.notna(candle_dt) and feature_dt == candle_dt
+    if not timestamp_matches:
+        raise ValueError("precomputed features must end at the latest supplied decision candle")
     latest = features.iloc[-1]
     flow = build_trade_flow_features(trades) if trades is not None and not trades.empty else None
 
