@@ -86,7 +86,7 @@ The spot adapter now fetches closed BTC/USDT and ETH/USDT benchmark candles once
 
 File: `scripts/spot_radar_v2_replay.py`
 
-The replay iterates decision candles and passes only the historical prefix through the same `build_research_snapshot` function used by the public adapter. It enters at the next candle open, then measures +10/+20/+30 outcomes with stop-first same-bar handling and fees/slippage. The stop is an explicitly experimental ATR multiple; it is not a validated production stop.
+The replay iterates decision candles and passes only the historical prefix through the same `build_research_snapshot` function used by the public adapter. It enters at the next candle open, then measures +10/+20/+30 outcomes with stop-first same-bar handling and fees/slippage. It compares fixed decision-time ATR stops, structural prior-20-bar support stops and causal dynamic ATR trails at 1.5x/2x/2.5x/3x. The trailing stop applied to each bar uses only the previous bar's ATR and prior high-water mark. All stop models are experimental; none is a validated production stop.
 
 Example:
 ```bash
