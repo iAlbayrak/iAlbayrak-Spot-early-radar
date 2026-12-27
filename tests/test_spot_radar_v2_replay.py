@@ -34,6 +34,8 @@ def test_replay_uses_next_bar_open_and_never_reports_probability():
     for event in result["candidate_events"]:
         assert event["entry_timestamp"] > event["decision_timestamp"]
         assert event["entry_price_next_bar_open"] > 0
+        assert set(event["dynamic_atr_trailing_comparisons"]) == {"1.5", "2.0", "2.5", "3.0"}
+        assert "structural_stop_comparison" in event
         assert event["probability"] is None
 
 
