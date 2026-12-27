@@ -105,6 +105,7 @@ def fetch_ohlcv_history(
     rows_by_timestamp = {}
     pages = 0
     errors = []
+    duplicate_count = 0
     termination = "end_reached"
 
     while cursor < effective_end and pages < max_pages:
@@ -121,13 +122,14 @@ def fetch_ohlcv_history(
             termination = "empty_page"
             break
 
-        parsed = []
+        page_timestamps = []
         for row in batch:
             if not row or len(row) < 6:
                 continue
             try:
                 ts = int(row[0])
                 candle = [ts] + [float(value) for value in row[1:6]]
+                page_timestamps.append(ts)
             except (TypeError, ValueError, OverflowError):
                 continue
             if ts < start_ms or ts >= effective_end:
@@ -135,10 +137,11 @@ def fetch_ohlcv_history(
             # Exclude any candle whose full interval has not elapsed.
             if ts + interval > now_ms or ts + interval > effective_end:
                 continue
-            parsed.append(candle)
+            if ts in rows_by_timestamp:
+                duplicate_count += 1
             rows_by_timestamp[ts] = candle
 
-        max_ts = max((int(row[0]) for row in batch if row and row[0] is not None), default=None)
+        max_ts = max(page_timestamps) if page_timestamps else None
         if max_ts is None:
             termination = "invalid_page"
             break
@@ -153,7 +156,6 @@ def fetch_ohlcv_history(
 
     rows = [rows_by_timestamp[key] for key in sorted(rows_by_timestamp)]
     frame = pd.DataFrame(rows, columns=REQUIRED_COLUMNS)
-    duplicate_count = sum(1 for row in [] )  # duplicates are collapsed by timestamp below
     timestamps = frame["timestamp"].astype("int64").tolist() if not frame.empty else []
     gaps = []
     for previous, current in zip(timestamps, timestamps[1:]):
