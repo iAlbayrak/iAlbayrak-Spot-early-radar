@@ -203,3 +203,9 @@ A one-off, push-triggered research workflow requests five explicit Binance Spot 
 This is a representative, deliberately bounded sample—not a point-in-time historical universe. The symbols are fixed in the workflow and their 2025 exchange membership must not be assumed from today's status. Missing files are recorded as failures/unknown; they are not treated as delisting evidence.
 
 The separate current-universe planner queries Binance `exchangeInfo` and `ticker/24hr`. Some hosted runner regions may receive HTTP 451 from Binance API endpoints. If that happens, do not silently substitute a proxy or fabricate a universe: use an explicitly documented symbol list for a bounded archive sample, or run the current-universe planner from a permitted environment and preserve its observation timestamp.
+
+The bounded sample workflow now also runs:
+- a descriptive multi-symbol batch replay against the 5-symbol 2025 sample, with next-bar-open entry, stop-first same-bar handling, 168-hour outcome horizon, 2x decision ATR stop, and 0.1% fee + 0.1% slippage per side;
+- a time-purged 2025 train/validation/test evaluation (train ends 2025-05-01, validation ends 2025-09-01, test ends 2026-01-01) using the same 1h data and 168-hour outcome horizon.
+
+These are initial research measurements only. The sample is selected by a fixed large-cap basket, not a point-in-time full universe. One calendar year and five symbols cannot establish cross-cycle robustness or validate broad altcoin discovery. Inspect the generated reports, symbol-level data audits, candidate rates, +10/+20/+30 target metrics, and engine-specific results before considering any further expansion. Do not call any of these rates calibrated probabilities.
