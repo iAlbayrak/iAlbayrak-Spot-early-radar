@@ -106,3 +106,22 @@ def test_pipeline_wires_extended_technical_features_and_taker_flow_into_engines(
                 "support_test_count_48", "breakout_retest_20", "ath_price_discovery",
                 "time_of_day_rvol", "trade_count_z", "taker_buy_sell_ratio"):
         assert key in result["engine_input"]
+
+
+def test_pipeline_fuses_external_context_with_asof_and_unknown_states():
+    frame = candles()
+    decision_ms = int(frame["timestamp"].iloc[-1])
+    result = MODULE.build_research_snapshot(frame, context={
+        "source": {"observed_at_ms": decision_ms},
+        "orderbook": {"status": "available", "spread_bps": 4.0},
+        "derivatives": {"status": "partial", "open_interest_change_1h_pct": 3.0},
+        "onchain": {"status": "available", "historical_pit_eligible": False,
+                    "observed_at_ms": decision_ms},
+        "social": {"status": "available", "observed_at_ms": decision_ms + 1},
+    })
+    states = result["context_evidence_availability"]
+    assert states["orderbook"] == "available"
+    assert states["derivatives"] == "partial"
+    assert states["onchain"] == "not_pit_eligible"
+    assert states["social"] == "rejected_future_data"
+    assert states["holders"] == "unknown"

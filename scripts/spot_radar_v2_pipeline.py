@@ -17,6 +17,45 @@ from spot_radar_features_v2 import (
 from spot_radar_engines_v2 import evaluate_discovery_engines, apply_shared_qualification
 
 
+_CONTEXT_SOURCE_KEYS = (
+    "market_context", "orderbook", "derivatives", "onchain", "holders",
+    "tokenomics", "unlock_assessment", "catalysts", "social",
+    "contract_risk", "dex",
+)
+
+
+def _fuse_context_evidence(context: dict, decision_time_ms: int) -> dict:
+    """Preserve optional source evidence while enforcing as-of and PIT guards."""
+    source_meta = context.get("source") or {}
+    shared_observed = source_meta.get("observed_at_ms", source_meta.get("as_of_ms"))
+    fused = {}
+    for key in _CONTEXT_SOURCE_KEYS:
+        payload = context.get(key)
+        if payload is None:
+            fused[key] = {"status": "unknown", "reason": "source_not_attached", "data": None}
+            continue
+        if not isinstance(payload, dict):
+            fused[key] = {"status": "unknown", "reason": "invalid_source_payload", "data": None}
+            continue
+        status = payload.get("status", "available")
+        observed = payload.get("observed_at_ms", payload.get("as_of_ms", shared_observed))
+        if observed is None and payload.get("as_of_utc"):
+            parsed = pd.to_datetime(payload["as_of_utc"], utc=True, errors="coerce")
+            observed = int(parsed.timestamp() * 1000) if pd.notna(parsed) else None
+        if observed is None:
+            fused[key] = {"status": "unknown", "reason": "observation_time_missing", "data": payload}
+            continue
+        observed = int(observed)
+        if observed > int(decision_time_ms):
+            fused[key] = {"status": "rejected_future_data", "observed_at_ms": observed, "data": None}
+            continue
+        if payload.get("historical_pit_eligible") is False:
+            fused[key] = {"status": "not_pit_eligible", "observed_at_ms": observed, "data": None}
+            continue
+        fused[key] = {"status": status, "observed_at_ms": observed, "data": payload}
+    return fused
+
+
 def build_research_snapshot(
     candles: pd.DataFrame,
     trades: Optional[pd.DataFrame] = None,
@@ -46,6 +85,14 @@ def build_research_snapshot(
     if not timestamp_matches:
         raise ValueError("precomputed features must end at the latest supplied decision candle")
     latest = features.iloc[-1]
+    decision_time_raw = latest["timestamp"]
+    decision_time_numeric = pd.to_numeric(pd.Series([decision_time_raw]), errors="coerce").iloc[0]
+    if pd.notna(decision_time_numeric):
+        decision_time_ms = int(decision_time_numeric)
+    else:
+        decision_dt = pd.to_datetime(decision_time_raw, utc=True, errors="coerce")
+        decision_time_ms = int(decision_dt.timestamp() * 1000) if pd.notna(decision_dt) else 0
+    context_evidence = _fuse_context_evidence(context, decision_time_ms)
     flow = build_trade_flow_features(trades) if trades is not None and not trades.empty else None
 
     def value(name):
@@ -134,6 +181,8 @@ def build_research_snapshot(
         "features": feature_row,
         "feature_availability": availability,
         "engine_input": engine_input,
+        "context_evidence": context_evidence,
+        "context_evidence_availability": {key: value["status"] for key, value in context_evidence.items()},
         "discovery": qualification,
         "mode": "research_only_no_order_execution",
         "probability": None,

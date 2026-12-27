@@ -255,6 +255,21 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
     normalized_trades = clip_trades_to_closed_bar(
         normalized_trades, shortest_closed, shortest_duration
     )
+    try:
+        book_metrics = orderbook_metrics(exchange.fetch_order_book(symbol, limit=orderbook_limit))
+    except Exception as exc:
+        book_metrics = {"status": "unknown", "reason": "orderbook_endpoint_error", "error_type": type(exc).__name__}
+    derivatives = None
+    if derivatives_exchange is not None:
+        try:
+            derivatives = collect_derivatives_context(derivatives_exchange, symbol)
+        except Exception as exc:
+            derivatives = {"status": "unknown", "reason": "adapter_error", "error_type": type(exc).__name__}
+    else:
+        derivatives = {"status": "not_requested", "reason": "optional_public_context_disabled"}
+    observed_at_ms = int(time.time() * 1000)
+    book_metrics["observed_at_ms"] = observed_at_ms
+    derivatives.setdefault("observed_at_ms", observed_at_ms)
 
     for timeframe in timeframes:
         duration = _timeframe_ms(exchange, timeframe)
@@ -280,9 +295,13 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
                 "data_quality_status": "valid",
                 "manipulation_status": "unknown",
             },
+            "orderbook": book_metrics,
+            "derivatives": derivatives,
             "source": {
                 "exchange": exchange_id,
                 "market_type": "spot",
+                "observed_at_ms": observed_at_ms,
+                "as_of_ms": observed_at_ms,
                 "as_of_utc": datetime.now(timezone.utc).isoformat(),
                 "closed_candles_only": True,
                 "trade_side_semantics": (
@@ -309,17 +328,6 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
             "snapshot": snapshot,
         }
 
-    book = exchange.fetch_order_book(symbol, limit=orderbook_limit)
-    book_metrics = orderbook_metrics(book)
-    derivatives = None
-    if derivatives_exchange is not None:
-        try:
-            derivatives = collect_derivatives_context(derivatives_exchange, symbol)
-        except Exception as exc:
-            derivatives = {
-                "status": "unknown", "reason": "adapter_error",
-                "error_type": type(exc).__name__,
-            }
     return {
         "symbol": symbol,
         "exchange": exchange_id,
