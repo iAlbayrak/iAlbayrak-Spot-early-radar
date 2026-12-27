@@ -23,10 +23,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: spot-radar-v2-research-tests
-  cancel-in-progress: true
-
 jobs:
   tests:
     runs-on: ubuntu-latest
