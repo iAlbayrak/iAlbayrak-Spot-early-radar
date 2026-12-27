@@ -22,19 +22,18 @@ The machine-readable status is in `config/early_radar_rules.json` under `researc
 
 | Layer | Required evidence | Current status |
 |---|---|---|
-| Universe and execution quality | Spot universe, dollar volume, spread, depth and slippage | Partial |
-| Volume anomaly | RVOL, volume Z-score, trade count, time-of-day baseline | Partial |
-| Spot demand/absorption | Trade-derived Spot CVD, taker ratio, price impact and absorption | Not integrated |
-| Tokenomics/unlocks | Float ratio, 30/90/180-day unlocks, unlock vs float and daily liquidity, holder concentration | Not integrated |
-| Derivatives context | OI, funding, liquidation and spot/perpetual divergence | Not integrated |
-| Order-book liquidity | Spread, ±1%/±2% depth, cancellation/fill behavior | Partial |
-| Technical structure | Weekly/daily/4h context, 200-day EMA, bases, ATH and breakout/retest | Partial |
-| Development/fundamentals | Organic GitHub activity, developer continuity, protocol revenue and token value capture | Not integrated |
-| Market/sector regime | BTC regime, BTC dominance, ETH/BTC, sector breadth and coin relative strength | Partial |
-| DEX discovery | Pool liquidity, holder growth, organic activity and contract risk | Not integrated; separate universe |
-| Liquidation sweeps | Sweep/reclaim and liquidation clusters | Not integrated |
-| On-chain/valuation | TVL change, market-cap/TVL, exchange flows, MVRV and SOPR | Not integrated |
-| Outcome validation | Forward targets, MFE/MAE and time-to-target | Partial |
+| 1. Universe and execution quality | Broad spot universe, quote volume, spread, depth, slippage and listing/data quality | Partial |
+| 2. Volume anomaly | RVOL, volume Z-score, trade count and time-of-day baseline | Partial |
+| 3. Spot demand/absorption | Trade-derived Spot CVD, taker ratio, price impact and support/VWAP absorption | Not integrated |
+| 4. On-chain, holders and tokenomics | MVRV, SOPR, whale cohorts, exchange netflow/reserves, float, unlock pressure and concentration | Not integrated |
+| 5. Derivatives and liquidation context | OI, funding, long/short imbalance, liquidations, sweep/reclaim and spot/perpetual divergence | Not integrated |
+| 6. Order-book liquidity | Spread, ±1%/±2% depth, cancellation/fill behavior and slippage curve | Partial |
+| 7. Technical structure | Weekly/daily/4h context, EMA50/200, bases, ATH price discovery, BBW, ADX/DI and breakout/retest | Partial |
+| 8. Catalysts and fundamentals | Verified news/listings, tokenomics events, organic development, protocol revenue and token value capture | Not integrated |
+| 9. Market and sector regime | BTC regime, BTC dominance, ETH/BTC, breadth, sector strength and coin relative strength | Partial |
+| 10. DEX discovery | Pool liquidity, holder growth, organic activity and contract/deployer risk | Not integrated; separate universe |
+| 11. Risk and manipulation | Wash-trading, spoofing, thin depth, concentrated supply, exchange inflows, unlock and leverage risk | Not integrated |
+| 12. Outcome validation | Forward targets, target-before-stop, MFE/MAE, time-to-target and net-after-cost outcomes | Partial |
 
 **Status discipline:** partial means only the explicitly listed existing subset is present. A planned metric is not a live feature. Missing data is `unknown`, never a bullish score or an implicit pass.
 
