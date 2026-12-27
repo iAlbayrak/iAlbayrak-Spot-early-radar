@@ -263,3 +263,6 @@ The sequenced depth recorder also stores per-update displayed additions and redu
 
 
 When `--include-liquidations` is supplied, the spot depth/trade stream and matching USD-M forceOrder stream are captured concurrently for the same requested duration. Each stream independently reconnects and records disconnect/error intervals; reconnects never imply continuity across the gap.
+
+
+The walk-forward evaluator also skips any symbol file with missing or irregular candle intervals rather than treating a fixed number of rows as a fixed elapsed-time horizon. The skipped symbol and spacing audit are included in the report.
