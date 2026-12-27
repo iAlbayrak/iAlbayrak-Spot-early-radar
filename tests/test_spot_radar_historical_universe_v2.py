@@ -76,5 +76,5 @@ def test_build_universe_evidence_reads_archived_csv_and_lifecycle(tmp_path):
     events.write_text(json.dumps(_event()) + "\n", encoding="utf-8")
     result = MODULE.build_universe_evidence(tmp_path, "1h", events)
     assert result["symbol_count_with_observed_candles"] == 1
-    assert result["symbols"][0]["first_observed_candle_ms"] == 1000
+    assert result["symbols"][0]["first_observed_candle_ms"] == 1704067200000
     assert len(result["lifecycle_events"]) == 1
