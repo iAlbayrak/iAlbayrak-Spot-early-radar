@@ -40,7 +40,7 @@ def discover_active_universe(
     tickers = exchange.fetch_tickers()
     entries = []
     for symbol, market in markets.items():
-        if not market.get("spot") or not market.get("active", True):
+        if market.get("spot") is not True or market.get("active") is not True:
             continue
         if market.get("quote") != "USDT" or market.get("settle"):
             continue
