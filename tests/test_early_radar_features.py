@@ -347,7 +347,6 @@ def test_fibonacci_sar_and_libra_heuristics_are_removed_from_live_scanner():
     assert "parabolic_sar" not in scanner
     assert "LIBRA:" not in notifier
 
-
 def test_higher_timeframe_context_adds_monthly_support_without_extra_data_source():
     daily = sample_frame(400)
     daily["ts"] = np.arange(400) * 86_400_000
@@ -477,14 +476,12 @@ def test_live_coverage_merges_two_exchange_metadata_without_doubling_ohlcv_budge
     assert 'SCAN_SOURCE_COUNTS=' in scanner
 
 
-def test_hourly_due_gate_preserves_three_hour_full_scan_recovery():
+def test_live_workflow_remains_paused_without_reenabling_scheduled_scans():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 * * * *"' in workflow
-    assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 * * * *"' in workflow
-    assert 'last_successful_scan_slot' in workflow
-    assert 'SCHEDULE_STATE_UPDATED=radar_schedule_state.json' in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert "Paused on user request" in workflow
+    assert "schedule:" not in workflow
+    assert "cron:" not in workflow
+    assert "SCHEDULE_STATE_UPDATED=radar_schedule_state.json" in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
 
 
 def test_gateio_config_maps_to_ccxt_gate_identifier():
@@ -504,8 +501,9 @@ def test_live_scan_uses_closed_hourly_four_hour_and_daily_candles_only():
     assert "assess_recent_breakout_window" in source
     assert "momentum_ignition" in source
     assert "ATR_BREAKOUT_EXTENSION" in source
-    assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 * * * *"' in workflow
+    assert "Paused on user request" in workflow
+    assert "schedule:" not in workflow
+    assert "cron:" not in workflow
     assert 'SPOT_QUALITY_SKIP_HISTORY: "1"' in workflow
     assert "Run regression tests" not in workflow
     assert "alert_outcome_tracker.py" not in workflow
@@ -578,8 +576,9 @@ def test_live_performance_and_missed_mover_audit_schedules_are_explicit():
     live = (workflows / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     performance = (workflows / "spot-early-radar-performance.yml").read_text(encoding="utf-8")
     missed = (workflows / "spot-missed-mover-audit.yml").read_text(encoding="utf-8")
-    assert 'cron: "17 */3 * * *"' in live
-    assert 'cron: "47 * * * *"' in live
+    assert "Paused on user request" in live
+    assert "schedule:" not in live
+    assert "cron:" not in live
     assert 'cron: "17 1 * * 1,4"' in performance
     assert 'cron: "37 1 * * *"' in missed
     assert "--auto-top-gainers 20" in missed
@@ -604,10 +603,11 @@ def test_strict_entry_ready_stage_is_available_but_routine_early_watch_is_not_ac
     assert 'reward_risk < 1.5' in notifier
 
 
-def test_fixed_three_hour_slot_schedule_has_offset_recovery():
+def test_scan_slot_state_logic_is_retained_while_live_workflow_is_paused():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 * * * *"' in workflow
+    assert "Paused on user request" in workflow
+    assert "schedule:" not in workflow
+    assert "cron:" not in workflow
     assert 'last_successful_scan_slot' in workflow
     assert 'current_slot' in workflow
 
@@ -697,7 +697,6 @@ def test_quality_screen_prioritizes_rebounds_from_the_24h_low():
     assert "rebound_from_24h_low_pct" in source
     assert "priority_mover_min_rebound_pct" in source
     assert "priority_score" in source
-
 
 def test_priority_mover_requires_minimum_liquidity_for_gainers_and_rebounds():
     import quality_screen as Q
@@ -893,7 +892,7 @@ def test_spot_bottoming_recognizes_resilience_without_positive_four_hour_leaders
         price_extended=False, quality_class="liquidity_ok_for_research",
     )
     assert result["bottoming_candidate"] is True
-    assert result["phase"] == "BOTTOMING_OR_BASE_CANDIDATE"
+    assert result["phase"] == "BASE_CANDIDATE_OBSERVATION"
     assert result["trend_hierarchy"]["daily_primary"] == "mixed"
     assert "market_resilience" in result["evidence_families"]
 
@@ -951,7 +950,7 @@ def test_spot_bottoming_keeps_ohlcv_only_unknown_quality_as_research_candidate()
     assert result["bottoming_candidate"] is True
     assert result["daily_base_compression"] is True
     assert result["data_quality_caution"] is True
-    assert result["phase"] == "SHORT_TERM_BOUNCE_LONG_TERM_BEARISH"
+    assert result["phase"] == "DOWNTREND_BASE_WATCH"
 
 
 def test_spot_target_scenarios_use_only_observed_resistance_and_historical_highs():
@@ -963,14 +962,21 @@ def test_spot_target_scenarios_use_only_observed_resistance_and_historical_highs
         ],
         high_30d=110, high_90d=220,
     )
-    assert [row["target_price"] for row in scenarios] == [109.5, 149.5, 219.5]
-    assert scenarios[0]["upside_pct"] == 9.5
-    assert scenarios[-1]["source"] == "90D_HIGH"
-    assert all("probability" not in row for row in scenarios)
+    structural = [row for row in scenarios if row["source"] != "FIXED_PERCENTAGE_RESEARCH_REFERENCE"]
+    fixed = [row for row in scenarios if row["source"] == "FIXED_PERCENTAGE_RESEARCH_REFERENCE"]
+    assert [row["target_price"] for row in structural] == [109.5, 149.5, 219.5]
+    assert structural[0]["upside_pct"] == 9.5
+    assert structural[-1]["source"] == "90D_HIGH"
+    assert all("probability" not in row for row in structural)
+    assert [row["upside_pct"] for row in fixed] == [18.0, 45.0, 100.0]
+    assert all(row["probability"] is None for row in fixed)
 
 
 def test_spot_target_scenarios_do_not_invent_targets_without_observed_levels():
-    assert MODULE.build_spot_target_scenarios(100, 2, [], None, None) == []
+    scenarios = MODULE.build_spot_target_scenarios(100, 2, [], None, None)
+    assert [row["upside_pct"] for row in scenarios] == [18.0, 45.0, 100.0]
+    assert all(row["status"] == "SCENARIO_ONLY_NOT_STRUCTURAL_RESISTANCE" for row in scenarios)
+    assert all(row["probability_status"] == "NOT_CALIBRATED" for row in scenarios)
 
 
 
@@ -1013,3 +1019,46 @@ def test_double_bottom_is_an_independent_spot_base_evidence_family():
     )
     assert result["bottoming_candidate"] is True
     assert "double_bottom_support" in result["evidence_families"]
+
+
+def _bottoming_assessment(**overrides):
+    values = {
+        "compression": True, "long_consolidation": False,
+        "swing_structure": True, "obv_watch": True, "volume_ratio": 1.8,
+        "return_1h": 0.5, "return_4h": 1.2, "relative_4h": 1.0,
+        "relative_1d": 0.5, "btc_daily_state": "mixed", "rsi": 52.0,
+        "trend_4h": "bullish", "trend_1d": "mixed", "trend_1w": "bullish",
+        "breakout_state": "not_ready", "structure_broken": False,
+        "price_extended": False, "quality_class": "normal",
+        "daily_base_compression": True, "double_bottom": True,
+    }
+    values.update(overrides)
+    return MODULE.spot_bottoming_assessment(**values)
+
+
+def test_bottoming_tier_deduplicates_correlated_swing_and_double_bottom_evidence():
+    result = _bottoming_assessment()
+    assert result["evidence_count"] == 5
+    assert result["independent_evidence_count"] == 4
+    assert "price_structure" in result["independent_evidence_families"]
+    assert result["high_confidence_reversal"] is True
+    assert result["phase"] == "HIGH_CONFIDENCE_REVERSAL_RESEARCH"
+
+
+def test_bearish_daily_trend_is_separated_into_downtrend_base_watch():
+    result = _bottoming_assessment(trend_1d="bearish", trend_4h="bullish")
+    assert result["bottoming_candidate"] is True
+    assert result["high_confidence_reversal"] is False
+    assert result["phase"] == "DOWNTREND_BASE_WATCH"
+
+
+def test_unknown_quality_cannot_enter_high_confidence_bottoming_tier():
+    result = _bottoming_assessment(quality_class="unknown")
+    assert result["bottoming_candidate"] is True
+    assert result["high_confidence_reversal"] is False
+    assert result["phase"] != "HIGH_CONFIDENCE_REVERSAL_RESEARCH"
+
+def test_reversal_discovery_uses_daily_base_and_double_bottom_as_independent_clues():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert "compression=bool(compression or long_consolidation or daily_base_compression)" in source
+    assert "swing_structure=bool(swing_structure_any_tf or double_bottom_any_tf)" in source

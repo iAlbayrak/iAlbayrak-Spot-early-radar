@@ -1,0 +1,166 @@
+"""Independent Spot Radar v2 discovery engines (research-only).
+
+Each engine can emit a candidate independently. This module deliberately does not
+produce a probability, send alerts, or place orders. Thresholds are experiment
+parameters and must be calibrated/ablated before they affect production ranking.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+
+DEFAULT_EXPERIMENT_THRESHOLDS = {
+    "rvol_min": 1.5,
+    "volume_z_min": 2.0,
+    "price_absorption_max_abs_return_pct": 3.0,
+    "bbw_squeeze_percentile_max": 0.20,
+    "breakout_rvol_min": 1.5,
+    "momentum_rvol_min": 2.5,
+    "momentum_max_extension_pct": 8.0,
+}
+
+
+def _number(value):
+    try:
+        number = float(value)
+        return number if number == number and abs(number) != float("inf") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _result(state: str, reasons: list[str], evidence_families: list[str]) -> dict[str, Any]:
+    return {
+        "state": state,
+        "candidate": state == "candidate",
+        "reasons": reasons,
+        "evidence_families": sorted(set(evidence_families)),
+        "probability": None,
+    }
+
+
+def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -> dict:
+    """Evaluate five independent engines from a point-in-time feature snapshot.
+
+    Input must represent one symbol and one decision timestamp, with all candle
+    features computed from closed bars only.
+    """
+    t = {**DEFAULT_EXPERIMENT_THRESHOLDS, **(thresholds or {})}
+    rvol = _number(snapshot.get("rvol"))
+    volume_z = _number(snapshot.get("volume_z"))
+    price_return = _number(snapshot.get("price_return_pct"))
+    cvd_change = _number(snapshot.get("spot_cvd_change"))
+    close = _number(snapshot.get("close"))
+    vwap = _number(snapshot.get("vwap"))
+    support_defended = snapshot.get("support_defended")
+    higher_lows = snapshot.get("higher_lows")
+    spring_reclaim = snapshot.get("spring_reclaim")
+    bbw_pct = _number(snapshot.get("bbw_percentile"))
+    near_resistance = snapshot.get("near_resistance")
+    breakout = snapshot.get("breakout_confirmed")
+    relative_strength = _number(snapshot.get("relative_strength_pct"))
+    extension = _number(snapshot.get("extension_pct"))
+
+    engines = {}
+
+    if rvol is None and volume_z is None:
+        engines["volume_anomaly"] = _result("unknown", ["volume_baseline_unavailable"], [])
+    elif ((rvol is not None and rvol >= t["rvol_min"])
+          or (volume_z is not None and volume_z >= t["volume_z_min"])):
+        engines["volume_anomaly"] = _result("candidate", ["abnormal_volume_participation"], ["volume"])
+    else:
+        engines["volume_anomaly"] = _result("not_candidate", ["volume_anomaly_threshold_not_met"], [])
+
+    if any(v is None for v in (cvd_change, price_return, close, vwap)) or support_defended is None:
+        engines["early_accumulation"] = _result(
+            "unknown", ["executed_spot_flow_or_support_evidence_missing"], []
+        )
+    elif (cvd_change > 0 and abs(price_return) <= t["price_absorption_max_abs_return_pct"]
+          and close >= vwap and support_defended is True):
+        engines["early_accumulation"] = _result(
+            "candidate", ["positive_spot_cvd_with_defended_support_and_limited_price_progress"],
+            ["spot_flow", "price_response", "support"]
+        )
+    else:
+        engines["early_accumulation"] = _result(
+            "not_candidate", ["absorption_conditions_not_confirmed"], []
+        )
+
+    if higher_lows is None and spring_reclaim is None:
+        engines["structural_reversal"] = _result("unknown", ["confirmed_structure_unavailable"], [])
+    elif higher_lows is True or spring_reclaim is True:
+        reasons = []
+        if higher_lows is True:
+            reasons.append("confirmed_higher_lows")
+        if spring_reclaim is True:
+            reasons.append("support_sweep_reclaim")
+        engines["structural_reversal"] = _result("candidate", reasons, ["price_structure"])
+    else:
+        engines["structural_reversal"] = _result("not_candidate", ["reversal_structure_not_confirmed"], [])
+
+    if bbw_pct is None or near_resistance is None:
+        engines["breakout_preparation"] = _result(
+            "unknown", ["compression_or_resistance_data_unavailable"], []
+        )
+    elif bbw_pct <= t["bbw_squeeze_percentile_max"] and near_resistance is True:
+        engines["breakout_preparation"] = _result(
+            "candidate", ["low_relative_bbw_and_resistance_proximity"],
+            ["volatility_compression", "price_structure"]
+        )
+    else:
+        engines["breakout_preparation"] = _result(
+            "not_candidate", ["breakout_preparation_conditions_not_met"], []
+        )
+
+    if any(v is None for v in (rvol, relative_strength, extension)) or breakout is None:
+        engines["momentum_ignition"] = _result(
+            "unknown", ["breakout_or_relative_strength_data_unavailable"], []
+        )
+    elif (breakout is True and rvol >= t["momentum_rvol_min"]
+          and relative_strength > 0 and extension <= t["momentum_max_extension_pct"]):
+        engines["momentum_ignition"] = _result(
+            "candidate", ["confirmed_breakout_with_volume_relative_strength_and_extension_control"],
+            ["price_structure", "volume", "relative_strength"]
+        )
+    else:
+        engines["momentum_ignition"] = _result(
+            "not_candidate", ["momentum_ignition_conditions_not_met"], []
+        )
+
+    candidates = [name for name, result in engines.items() if result["candidate"]]
+    return {
+        "engines": engines,
+        "candidate_engines": candidates,
+        "has_research_candidate": bool(candidates),
+        "candidate_policy": "any_independent_engine_may_generate_candidate",
+        "probability": None,
+    }
+
+
+def apply_shared_qualification(engine_result: dict, quality: dict) -> dict:
+    """Apply shared execution/data-quality qualification without erasing discovery."""
+    liquidity = quality.get("liquidity_status", "unknown")
+    data_quality = quality.get("data_quality_status", "unknown")
+    manipulation = quality.get("manipulation_status", "unknown")
+    veto_reasons = []
+    if liquidity == "high_risk":
+        veto_reasons.append("high_execution_risk")
+    if data_quality == "invalid":
+        veto_reasons.append("invalid_data_quality")
+    if manipulation == "high_risk":
+        veto_reasons.append("high_manipulation_risk")
+    unknowns = [
+        key for key, value in (("liquidity", liquidity), ("data_quality", data_quality),
+                               ("manipulation", manipulation))
+        if value == "unknown"
+    ]
+    eligible = bool(engine_result.get("has_research_candidate")) and not veto_reasons and not unknowns
+    status = "vetoed" if veto_reasons else ("unknown" if unknowns else "qualified")
+    return {
+        **engine_result,
+        "qualification": {
+            "eligible_for_research_watch": eligible,
+            "status": status,
+            "veto_reasons": veto_reasons,
+            "unknowns": unknowns,
+        },
+    }

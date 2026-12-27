@@ -157,12 +157,30 @@ def build_alert_rows(report: dict, rules: dict | None = None, rejection_log: lis
             reject(symbol, "missing_or_non_upside_tp1")
             continue
         reward_pct = (float(tp1) / float(price) - 1.0) * 100.0
+        # A Telegram TP1 must be a genuinely reachable, observed structural
+        # resistance target with at least the configured upside. Never promote
+        # an arbitrary +10% scenario or ATR projection into a structural target.
+        min_tp1_upside = float((rules or {}).get("telegram_min_tp1_upside_pct", 10.0))
+        tp1_plan = row.get("take_profit_plan") or {}
+        tp1_status = tp1_plan.get("tp1_status")
+        tp1_source = str(tp1_plan.get("tp1_source") or "")
+        structural_target = (
+            tp1_status in {"STRUCTURE_TARGET_CONFIRMED", "STRUCTURE_TARGET_WITH_INTERMEDIATE_RESISTANCE"}
+            and tp1_source in {"RESISTANCE_1H", "RESISTANCE_4H", "RESISTANCE_1D"}
+        )
+        if not structural_target:
+            reject(symbol, "tp1_not_supported_by_observed_structure")
+            continue
+        if reward_pct < min_tp1_upside:
+            reject(symbol, "tp1_below_configured_minimum_upside")
+            continue
         reward_risk = reward_pct / float(stop_risk)
         if reward_risk < 1.5:
             reject(symbol, "reward_risk_below_1_5")
             continue
         kind = "SPOT_ENTRY_PLAN"
         alert_rows[symbol] = {**row, "_alert_kind": kind,
+                              "_tp1_upside_pct": round(reward_pct, 2),
                               "_reward_risk_reference": round(reward_risk, 2)}
     return alert_rows
 

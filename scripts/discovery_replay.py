@@ -207,7 +207,7 @@ def forward_outcome(hourly: pd.DataFrame, decision_ms: int, entry_price: float,
     # Label each upside objective separately and record how early it was reached.
     # The adverse excursion is measured only up to the first target-touch candle.
     ordered = future.sort_values("ts", kind="stable")
-    for threshold in (20, 50, 100, 200):
+    for threshold in (18, 20, 45, 50, 100, 200):
         target_price = entry * (1.0 + threshold / 100.0)
         hits = ordered.loc[pd.to_numeric(ordered["high"], errors="coerce") >= target_price]
         prefix = f"target_{threshold}"
@@ -438,7 +438,7 @@ def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct
                         and bool(row.get(prefix + "horizon_complete", int(row.get(prefix + "observations") or 0) > 0))
                         for row in selected
                     ) else None
-                    for target in (20, 50, 100, 200)
+                    for target in (18, 20, 45, 50, 100, 200)
                 },
                 "median_target_first_hit_hours": {
                     str(target): round(float(pd.Series([
@@ -455,9 +455,10 @@ def summarize_discovery_variants(rows, horizons=(24, 72, 168), mfe_threshold_pct
                         and row.get(f"target_{target}_first_hit_hours") is not None
                         for row in selected
                     ) else None
-                    for target in (20, 50, 100, 200)
+                    for target in (18, 20, 45, 50, 100, 200)
                 },
                 "interpretation_note": "Overlapping replay decisions are not independent trades. Target-hit rates are empirical historical frequencies, not forward probabilities until calibrated and validated out of sample.",
+                "target_measurement_note": "Includes +18%, +20%, +45%, +50%, +100%, +200%; first-hit time and MAE before target are measured only within a complete forward horizon.",
             })
     return summary
 
@@ -504,6 +505,14 @@ def replay_symbol_frames(symbol: str, frames: Mapping[str, pd.DataFrame],
                 "spot_bottoming_evidence_count": result.get("spot_bottoming_evidence_count"),
                 "spot_bottoming_evidence_families": result.get("spot_bottoming_evidence_families"),
                 "spot_structural_target_scenarios": result.get("spot_structural_target_scenarios"),
+                "daily_trend_label_tr": result.get("daily_trend_label_tr"),
+                "four_hour_trend_label_tr": result.get("four_hour_trend_label_tr"),
+                "weekly_trend_label_tr": result.get("weekly_trend_label_tr"),
+                "downside_risk_pct": result.get("downside_risk_pct"),
+                "scenario_horizon_hours": result.get("scenario_horizon_hours"),
+                "tp1_upside_pct": result.get("tp1_upside_pct"),
+                "tp1_status": result.get("tp1_status"),
+                "tp1_source": result.get("tp1_source"),
                 "early_watch_candidate": bool(result.get("early_watch_candidate")),
                 "early_discovery_watch": bool(result.get("early_discovery_watch")),
                 # Preserve the underlying point-in-time evidence so missed-mover

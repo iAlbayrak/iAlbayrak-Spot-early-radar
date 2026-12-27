@@ -1,0 +1,70 @@
+import json
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_research_architecture_v2_has_five_independent_discovery_engines():
+    cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
+    arch = cfg["research_architecture_v2"]
+    assert arch["strategy"] == "Volume-led Early Accumulation"
+    assert len(arch["discovery_engines"]) == 5
+    assert len(set(arch["discovery_engines"])) == 5
+
+
+def test_unintegrated_metrics_are_explicitly_unknown_not_assumed_positive():
+    cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
+    arch = cfg["research_architecture_v2"]
+    assert "unknown, never positive evidence" in arch["scoring_policy"]
+    by_id = {layer["id"]: layer for layer in arch["layers"]}
+    for layer_id in (
+        "spot_demand_absorption",
+        "tokenomics_unlocks",
+        "derivatives_context",
+        "fundamentals_development",
+        "dex_discovery",
+        "liquidation_liquidity_sweeps",
+        "valuation_onchain_validation",
+    ):
+        assert by_id[layer_id]["status"] == "not_integrated"
+
+
+def test_supply_and_unlock_rules_do_not_create_unvalidated_hard_float_cutoff():
+    cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
+    tokenomics = next(
+        layer for layer in cfg["research_architecture_v2"]["layers"]
+        if layer["id"] == "tokenomics_unlocks"
+    )
+    assert "Do not apply universal 70/75/80 percent float cutoffs" in tokenomics["policy"]
+    assert cfg["research_architecture_v2"]["research_only_candidate_context"][
+        "float_ratio_thresholds"
+    ] == "feature_not_hard_gate"
+
+
+def test_validation_requires_point_in_time_walk_forward_and_ablation():
+    cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
+    required = set(cfg["research_architecture_v2"]["validation_requirements"])
+    assert "point_in_time_features_only" in required
+    assert "walk_forward_and_out_of_sample" in required
+    assert "ablation_per_feature_and_per_engine" in required
+    assert "no_probability_display_without_calibration" in required
+
+
+
+def test_v2_inventory_contracts_and_research_modules_are_registered_without_live_wiring():
+    cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
+    arch = cfg["research_architecture_v2"]
+    assert arch["source_inventory"] == "docs/spot-radar-recommendation-matrix-v2.md"
+    assert arch["feature_contracts"] == "config/spot_radar_feature_contracts_v2.json"
+    assert arch["research_feature_module"] == "scripts/spot_radar_features_v2.py"
+    assert arch["discovery_engine_module"] == "scripts/spot_radar_engines_v2.py"
+    assert arch["production_integration_status"] == "not_connected_research_only"
+
+
+
+def test_shared_research_pipeline_is_registered_but_not_wired_to_live_scanner():
+    cfg = json.loads((ROOT / "config" / "early_radar_rules.json").read_text())
+    arch = cfg["research_architecture_v2"]
+    assert arch["shared_research_pipeline"] == "scripts/spot_radar_v2_pipeline.py"
+    assert arch["production_integration_status"] == "not_connected_research_only"
