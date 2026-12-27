@@ -239,3 +239,12 @@ python scripts/spot_radar_shadow_compare_v2.py \
 ```
 
 Agreement is descriptive, not accuracy. Forward outcomes and an untouched test set are still required to determine which candidate decisions are useful.
+
+
+## Free public Bluesky social attention collector
+
+Files: `scripts/spot_radar_social_bluesky_v2.py` and `config/spot_radar_social_queries_v2.json`.
+
+The collector uses Bluesky's public AppView search endpoint without login or paid API access. Queries must be project-specific and bound to an exact canonical asset identity; ticker-only/very short queries are rejected. It stores post URI, author DID/handle, publication/first-seen times, engagement counts and normalized text hash. Aggregates include unique authors/posts, engagement, repeated-text share and top-author concentration.
+
+The source registry is intentionally empty. This is a Bluesky-only sample, not all social platforms. Bot likelihood remains unknown: repeated text and author concentration are descriptive automation-risk clues, not validated bot labels. Search results are not a complete historical social archive.
