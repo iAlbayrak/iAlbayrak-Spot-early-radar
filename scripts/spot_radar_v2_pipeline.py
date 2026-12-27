@@ -52,6 +52,18 @@ def build_research_snapshot(
     near_resistance = context.get("near_resistance")
     if near_resistance is None and extension is not None:
         near_resistance = -2.0 <= extension <= 2.0
+    support_defended = context.get("support_defended")
+    if support_defended is None:
+        raw = latest.get("support_defended_20")
+        support_defended = bool(raw) if not pd.isna(raw) else None
+    higher_lows = context.get("higher_lows")
+    if higher_lows is None:
+        raw = latest.get("higher_lows_confirmed")
+        higher_lows = bool(raw) if not pd.isna(raw) else None
+    spring_reclaim = context.get("spring_reclaim")
+    if spring_reclaim is None:
+        raw = latest.get("spring_reclaim_20")
+        spring_reclaim = bool(raw) if not pd.isna(raw) else None
     breakout_confirmed = context.get("breakout_confirmed")
     if breakout_confirmed is None and prior_high is not None and close is not None:
         breakout_confirmed = bool(
@@ -67,9 +79,13 @@ def build_research_snapshot(
         "spot_cvd_change": cvd_change,
         "close": close,
         "vwap": value("vwap24"),
-        "support_defended": context.get("support_defended"),
-        "higher_lows": context.get("higher_lows"),
-        "spring_reclaim": context.get("spring_reclaim"),
+        "support_defended": support_defended,
+        "higher_lows": higher_lows,
+        "spring_reclaim": spring_reclaim,
+        "adx14": value("adx14"),
+        "plus_di14": value("plus_di14"),
+        "minus_di14": value("minus_di14"),
+        "adx_di_bullish": bool(latest.get("adx_di_bullish")) if not pd.isna(latest.get("adx_di_bullish")) else None,
         "bbw_percentile": value("bbw_percentile100"),
         "near_resistance": near_resistance,
         "breakout_confirmed": breakout_confirmed,
