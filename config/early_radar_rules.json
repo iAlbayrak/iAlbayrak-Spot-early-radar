@@ -306,7 +306,7 @@
       },
       {
         "id": "risk_manipulation",
-        "status": "not_integrated",
+        "status": "partial",
         "features": [
           "wash_trade_anomaly",
           "spoofing_risk",
@@ -315,9 +315,15 @@
           "exchange_inflow_risk",
           "unlock_pressure_risk",
           "extreme_funding_risk",
-          "unverified_catalyst_risk"
+          "unverified_catalyst_risk",
+          "goplus_public_evm_contract_flags"
         ],
-        "policy": "Risk and data-quality vetoes remain separate from discovery; unknown risk is not a positive pass."
+        "policy": "Risk and data-quality vetoes remain separate from discovery; unknown risk is not a positive pass.",
+        "limitations": [
+          "wash_trade_and_spoofing_detection_not_integrated",
+          "provider_contract_flags_are_not_a_safety_guarantee",
+          "holder_and_deployer_labels_not_integrated"
+        ]
       },
       {
         "id": "outcome_validation",
@@ -401,7 +407,8 @@
       "single_symbol_replay": "implemented_research_only",
       "live_scanner_integration": "not_integrated",
       "broad_historical_universe_validation": "not_integrated",
-      "onchain_social_tokenomics_fundamentals": "deferred_data_source_validation"
+      "onchain_social_tokenomics_fundamentals": "deferred_data_source_validation",
+      "contract_risk": "implemented_partial_research_only"
     }
   }
 }
