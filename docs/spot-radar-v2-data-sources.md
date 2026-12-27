@@ -105,3 +105,13 @@ File: `scripts/spot_radar_dex_adapter_v2.py`
 - Aggregates pool count, liquidity, 24h volume, buy/sell transaction counts, top-pool liquidity concentration, pool age and FDV/market cap where returned.
 - Holder distribution, organic-user quality, contract security and deployer risk remain unknown; the pool endpoint does not prove those properties.
 - DEX data is kept in a separate universe and must be calibrated separately from centralized-exchange spot markets.
+
+
+## Public DEX contract-risk flags
+
+File: `scripts/spot_radar_contract_risk_adapter_v2.py`
+
+- Queries GoPlus public token-security endpoint for explicitly mapped EVM chains (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Base and Avalanche).
+- Returns provider-reported honeypot, open-source, proxy, mintability, owner-control and tax fields where present.
+- Unsupported chains or missing provider fields remain unknown.
+- A clean set of returned flags is **not** a safety guarantee, independent audit or proof that a token cannot be rugged. The DEX candidate must retain the provider/source and timestamp and still undergo independent review.
