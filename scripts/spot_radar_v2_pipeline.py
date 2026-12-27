@@ -86,9 +86,8 @@ def build_research_snapshot(
         raise ValueError("precomputed features must end at the latest supplied decision candle")
     latest = features.iloc[-1]
     decision_time_raw = latest["timestamp"]
-    decision_time_numeric = pd.to_numeric(pd.Series([decision_time_raw]), errors="coerce").iloc[0]
-    if pd.notna(decision_time_numeric):
-        decision_time_ms = int(decision_time_numeric)
+    if pd.api.types.is_numeric_dtype(features["timestamp"]):
+        decision_time_ms = int(float(decision_time_raw))
     else:
         decision_dt = pd.to_datetime(decision_time_raw, utc=True, errors="coerce")
         decision_time_ms = int(decision_dt.timestamp() * 1000) if pd.notna(decision_dt) else 0

@@ -125,3 +125,14 @@ def test_pipeline_fuses_external_context_with_asof_and_unknown_states():
     assert states["onchain"] == "not_pit_eligible"
     assert states["social"] == "rejected_future_data"
     assert states["holders"] == "unknown"
+
+
+def test_context_fusion_converts_datetime_candles_to_epoch_milliseconds():
+    frame = candles()
+    frame["timestamp"] = pd.to_datetime(frame["timestamp"], unit="ms", utc=True)
+    decision_ms = int(frame["timestamp"].iloc[-1].timestamp() * 1000)
+    result = MODULE.build_research_snapshot(frame, context={
+        "source": {"observed_at_ms": decision_ms},
+        "orderbook": {"status": "available", "spread_bps": 3.0},
+    })
+    assert result["context_evidence"]["orderbook"]["status"] == "available"
