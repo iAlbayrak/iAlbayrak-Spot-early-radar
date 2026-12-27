@@ -64,6 +64,19 @@ def test_top_n_and_minimum_volume_are_applied_after_eligibility():
     assert result["rejected_counts"]["below_min_quote_volume"] == 1
 
 
+@pytest.mark.parametrize("raw_volume", ["not-a-number", "NaN", "Infinity", "-Infinity", "-1"])
+def test_invalid_nonfinite_or_negative_quote_volume_is_rejected(raw_volume):
+    result = select_current_usdt_universe(
+        {"symbols": [_exchange("AAAUSDT")]},
+        [{"symbol": "AAAUSDT", "quoteVolume": raw_volume}],
+        1_800_000_000_000,
+        top_n=10,
+        min_quote_volume=0,
+    )
+    assert result["symbols"] == []
+    assert result["rejected_counts"]["invalid_quote_volume"] == 1
+
+
 def test_missing_ticker_and_invalid_quote_volume_are_not_zero_filled():
     exchange = {"symbols": [_exchange("AAAUSDT"), _exchange("BBBUSDT")]}
     result = select_current_usdt_universe(
