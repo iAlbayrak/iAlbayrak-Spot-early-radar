@@ -168,3 +168,8 @@ python scripts/spot_radar_historical_universe_v2.py \
 ```
 
 The optional `--lifecycle-jsonl` argument can point to a locally maintained JSONL file containing one manually reviewed official Binance event per line. No prefilled lifecycle file is included. Do not mark an event verified until the original announcement, exact symbol and effective timestamp have been checked. The resolver treats missing candles as unknown, not inactive or delisted. This evidence file is an audit input; it does not automatically authorize production eligibility or alter the legacy scanner.
+
+
+## 13. Live archive smoke-test result
+
+A one-off, bounded GitHub Actions check fetched the public BTCUSDT 1h January 2024 monthly archive and SHA-256 sidecar. Verified result: 744 candles, checksum passed, zero gaps and zero invalid rows. This is a single-symbol/source-format check only; it is not a broad historical download or performance validation.
