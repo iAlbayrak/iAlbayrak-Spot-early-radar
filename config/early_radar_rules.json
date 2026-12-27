@@ -178,7 +178,7 @@
         "policy": "OBV is not a substitute for trade-derived Spot CVD."
       },
       {
-        "id": "tokenomics_unlocks",
+        "id": "onchain_tokenomics_holders",
         "status": "not_integrated",
         "features": [
           "circulating_supply_pct",
@@ -186,9 +186,16 @@
           "unlock_90d_pct_float",
           "unlock_180d_pct_float",
           "unlock_vs_daily_spot_volume",
-          "holder_concentration"
+          "holder_concentration",
+          "whale_supply_share",
+          "exchange_netflow",
+          "exchange_reserves",
+          "mvrv_zscore",
+          "sopr",
+          "tvl_change",
+          "market_cap_to_tvl"
         ],
-        "policy": "Do not apply universal 70/75/80 percent float cutoffs; measure unlock size relative to float and liquidity."
+        "policy": "Chain-specific and point-in-time only. No universal 70/75/80 percent float cutoff; market-cap/TVL is not standalone undervaluation."
       },
       {
         "id": "derivatives_context",
@@ -197,9 +204,11 @@
           "open_interest_change",
           "funding_rate",
           "liquidations",
-          "spot_vs_perp_flow"
+          "spot_vs_perp_flow",
+          "liquidation_clusters",
+          "support_sweep_reclaim"
         ],
-        "policy": "OI and funding are context, not directional proof."
+        "policy": "OI/funding/liquidations are context, not directional proof. Heatmaps do not establish market-maker intent; a sweep requires spot-flow confirmation."
       },
       {
         "id": "orderbook_liquidity",
@@ -265,25 +274,19 @@
         "policy": "DEX candidates remain a separate universe and score scale."
       },
       {
-        "id": "liquidation_liquidity_sweeps",
+        "id": "risk_manipulation",
         "status": "not_integrated",
         "features": [
-          "liquidation_clusters",
-          "support_sweep_reclaim"
+          "wash_trade_anomaly",
+          "spoofing_risk",
+          "thin_depth_risk",
+          "concentrated_supply_risk",
+          "exchange_inflow_risk",
+          "unlock_pressure_risk",
+          "extreme_funding_risk",
+          "unverified_catalyst_risk"
         ],
-        "policy": "Heatmaps are optional context; no claims about market-maker intent."
-      },
-      {
-        "id": "valuation_onchain_validation",
-        "status": "not_integrated",
-        "features": [
-          "tvl_change",
-          "market_cap_to_tvl",
-          "exchange_netflow",
-          "mvrv",
-          "sopr"
-        ],
-        "policy": "TVL/market-cap is not a standalone valuation signal; assess token value capture and data quality."
+        "policy": "Risk and data-quality vetoes remain separate from discovery; unknown risk is not a positive pass."
       },
       {
         "id": "outcome_validation",
@@ -348,6 +351,7 @@
     "shared_research_pipeline": "scripts/spot_radar_v2_pipeline.py",
     "contract_version": "2.0.0",
     "last_research_module": "scripts/spot_radar_v2_pipeline.py",
-    "outcome_evaluator": "scripts/spot_radar_v2_outcomes.py"
+    "outcome_evaluator": "scripts/spot_radar_v2_outcomes.py",
+    "layer_count": 12
   }
 }
