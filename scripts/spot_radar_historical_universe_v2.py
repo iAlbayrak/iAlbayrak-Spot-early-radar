@@ -61,7 +61,14 @@ def load_candle_evidence(input_dir: str | Path, interval: str) -> tuple[dict, li
         raise ValueError(f"no CSV files found in {folder}")
     evidence = {}
     audits = []
+    interval_ms = {
+        "5m": 300_000, "15m": 900_000, "1h": 3_600_000,
+        "4h": 14_400_000, "1d": 86_400_000,
+    }[interval]
     for path in files:
+        if not path.stem.endswith(f"_{interval}"):
+            audits.append({"file": str(path), "status": "skipped", "reason": "different_interval"})
+            continue
         frame = pd.read_csv(path)
         missing = REQUIRED - set(frame.columns)
         if missing:
@@ -69,18 +76,35 @@ def load_candle_evidence(input_dir: str | Path, interval: str) -> tuple[dict, li
             continue
         for column in REQUIRED:
             frame[column] = pd.to_numeric(frame[column], errors="coerce")
-        invalid = frame[list(REQUIRED)].isna().any(axis=1)
-        frame = frame.loc[~invalid].copy()
+        invalid_numeric = frame[list(REQUIRED)].isna().any(axis=1)
+        frame = frame.loc[~invalid_numeric].copy()
+        valid_ohlc = (
+            (frame["timestamp"] >= 0) & (frame["open"] > 0) &
+            (frame["high"] >= frame[["open", "close", "low"]].max(axis=1)) &
+            (frame["low"] <= frame[["open", "close", "high"]].min(axis=1)) &
+            (frame["close"] > 0) & (frame["volume"] >= 0) &
+            ((frame["timestamp"].astype("int64") % interval_ms) == 0)
+        )
+        invalid_ohlc = int((~valid_ohlc).sum())
+        frame = frame.loc[valid_ohlc].copy()
+        duplicate_count = int(frame["timestamp"].duplicated(keep="first").sum())
         frame = frame.sort_values("timestamp").drop_duplicates("timestamp")
         symbol = path.stem.rsplit("_", 1)[0].upper()
         timestamps = sorted(int(x) for x in frame["timestamp"].tolist())
         if not timestamps:
-            audits.append({"file": str(path), "symbol": symbol, "status": "rejected", "reason": "no_valid_candles"})
+            audits.append({
+                "file": str(path), "symbol": symbol, "status": "rejected",
+                "reason": "no_valid_candles", "invalid_numeric_rows": int(invalid_numeric.sum()),
+                "invalid_ohlc_or_alignment_rows": invalid_ohlc,
+            })
             continue
         evidence.setdefault(symbol, set()).update(timestamps)
         audits.append({
             "file": str(path), "symbol": symbol, "interval": interval,
             "status": "accepted", "observed_candle_count": len(timestamps),
+            "invalid_numeric_rows": int(invalid_numeric.sum()),
+            "invalid_ohlc_or_alignment_rows": invalid_ohlc,
+            "duplicate_timestamps_removed": duplicate_count,
             "first_observed_candle_ms": timestamps[0], "last_observed_candle_ms": timestamps[-1],
         })
     return evidence, audits
