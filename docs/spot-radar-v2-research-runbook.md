@@ -138,20 +138,23 @@ python scripts/spot_radar_binance_archive_index_v2.py \\
   --kind monthly --output reports/spot_radar_v2_binance_explicit_archive_manifest.json
 ```
 
-This lists public archive objects and writes `reports/spot_radar_v2_binance_explicit_archive_manifest.json`. It does not download candle ZIPs or prove historical market membership/delisting. Check `listing_complete`; if false, treat the inventory as partial. Daily and monthly files may overlap. Verify ZIP checksums, schema, timestamp continuity and duplicate candles before feeding any downloaded data to replay.
+This constructs candidate official file URLs for the exact symbols and date range; it does not list the underlying bucket, verify that files exist, or prove historical market membership/delisting. Each candidate remains unverified until the downloader successfully fetches its ZIP and matching SHA-256 sidecar. Use only documented `data.binance.vision` URLs; do not use direct S3 listing.
 
 
 ## 11. Download and checksum-verify archive candles (manual)
 
 First build the archive inventory:
 ```bash
-python scripts/spot_radar_binance_archive_index_v2.py --kinds monthly --intervals 1h 4h
+python scripts/spot_radar_binance_archive_index_v2.py \\
+  --symbols BTCUSDT,ETHUSDT --intervals 1h 4h \\
+  --start 2024-01-01T00:00:00Z --end 2026-01-01T00:00:00Z \\
+  --kind monthly --output reports/spot_radar_v2_binance_explicit_archive_manifest.json
 ```
 
 Then download a bounded, explicitly selected sample:
 ```bash
 python scripts/spot_radar_binance_archive_downloader_v2.py \
-  --index reports/spot_radar_v2_binance_archive_index.json \
+  --index reports/spot_radar_v2_binance_explicit_archive_manifest.json \
   --symbols BTCUSDT,ETHUSDT --intervals 1h 4h \
   --start 2024-01-01T00:00:00Z --end 2026-01-01T00:00:00Z \
   --kind monthly --output-dir data/spot_radar_v2_binance_archive
