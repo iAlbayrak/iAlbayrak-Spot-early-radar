@@ -142,3 +142,10 @@ def test_feature_builder_includes_rsi_macd_base_support_and_price_discovery_cont
                    "prior_ath", "ath_price_discovery"):
         assert column in result.columns
     assert result["rsi14"].dropna().between(0, 100).all()
+
+
+def test_base_duration_is_separate_from_bollinger_squeeze_duration():
+    result = MODULE.build_ohlcv_features(sample_candles(320))
+    assert "base_range_percentile100" in result.columns
+    assert "base_duration_48_bars" in result.columns
+    assert result["base_duration_48_bars"].ge(0).all()

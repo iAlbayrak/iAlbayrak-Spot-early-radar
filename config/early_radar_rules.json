@@ -253,7 +253,14 @@
           "spring_reclaim",
           "confirmed_higher_lows",
           "breakout_20_48_96",
-          "atr_exit_comparisons"
+          "atr_exit_comparisons",
+          "rsi14",
+          "macd_12_26_9",
+          "base_range_width_24_48_96",
+          "base_compression_duration",
+          "support_test_count_48",
+          "breakout_retest_20",
+          "prior_ath_price_discovery"
         ],
         "missing": [
           "explicit_ath_price_discovery_state"

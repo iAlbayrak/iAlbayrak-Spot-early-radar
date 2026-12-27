@@ -510,6 +510,69 @@
       "calculation": "target-before-stop, +10/+20/+30 capture, MFE/MAE, time-to-target and net after costs",
       "missing": "unmeasured_if_venue_or_forward_data_missing",
       "validation": "walk-forward and untouched OOS"
+    },
+    {
+      "id": "rsi_momentum_context",
+      "disposition": "ACCEPT_TEST",
+      "engine": "structural_reversal",
+      "layer": "technical_structure",
+      "timeframes": [
+        "15m",
+        "1h",
+        "4h",
+        "1d"
+      ],
+      "source": "exchange_ohlcv",
+      "calculation": "Wilder RSI(14) from closed candles; use as contextual momentum and recovery evidence, not standalone oversold entry",
+      "missing": "unknown_until_14_periods_and_valid_price_history",
+      "validation": "ablation versus structure and volume; test regime sensitivity"
+    },
+    {
+      "id": "macd_momentum_context",
+      "disposition": "ACCEPT_TEST",
+      "engine": "momentum_ignition",
+      "layer": "technical_structure",
+      "timeframes": [
+        "15m",
+        "1h",
+        "4h",
+        "1d"
+      ],
+      "source": "exchange_ohlcv",
+      "calculation": "EMA(12)-EMA(26), EMA(9) signal and histogram; use histogram sign/change as optional confirmation",
+      "missing": "unknown_until_26_periods_and_signal_warmup",
+      "validation": "incremental lift beyond breakout, RVOL and relative strength"
+    },
+    {
+      "id": "accumulation_base_duration_support_tests",
+      "disposition": "ACCEPT_TEST",
+      "engine": "early_accumulation",
+      "layer": "spot_demand_absorption",
+      "timeframes": [
+        "15m",
+        "1h",
+        "4h"
+      ],
+      "source": "exchange_ohlcv",
+      "calculation": "48-bar range width and historical percentile, consecutive compressed-base duration, repeated prior-support tests and accumulated quote volume",
+      "missing": "unknown_until_48_bar_base_and_100_bar_percentile_history",
+      "validation": "compare early +20/+30 capture and false-positive cost by base duration"
+    },
+    {
+      "id": "breakout_retest_ath_discovery",
+      "disposition": "ACCEPT_TEST",
+      "engine": "breakout_preparation",
+      "layer": "technical_structure",
+      "timeframes": [
+        "1h",
+        "4h",
+        "1d",
+        "1w"
+      ],
+      "source": "exchange_ohlcv",
+      "calculation": "prior-bar breakout then retest/hold of breakout level; prior all-time-high context excludes current bar",
+      "missing": "unknown_until_prior_breakout_or_sufficient_asset_history",
+      "validation": "separate fresh breakout, failed retest and price-discovery outcomes"
     }
   ],
   "validation_gates": [

@@ -143,6 +143,7 @@ def build_research_snapshot(
         "rsi14": value("rsi14"),
         "macd_histogram": value("macd_histogram"),
         "base_range_width_48_pct": value("base_range_width_48_pct"),
+        "base_range_percentile100": value("base_range_percentile100"),
         "base_duration_48_bars": value("base_duration_48_bars"),
         "support_test_count_48": value("support_test_count_48"),
         "breakout_retest_20": bool(latest.get("breakout_retest_20")) if not pd.isna(latest.get("breakout_retest_20")) else None,

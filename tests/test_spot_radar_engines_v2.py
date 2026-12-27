@@ -113,3 +113,14 @@ def test_breakout_preparation_accepts_compressed_base_with_confirmed_retest():
         "near_resistance": False, "breakout_retest_20": True,
     })
     assert result["engines"]["breakout_preparation"]["candidate"] is True
+
+
+def test_early_accumulation_reports_persistent_base_and_repeated_support_as_context():
+    result = MODULE.evaluate_discovery_engines({
+        "spot_cvd_change": 1000, "price_return_pct": 0.5,
+        "close": 10.2, "vwap": 10.0, "support_defended": True,
+        "base_duration_48_bars": 18, "support_test_count_48": 3,
+    })
+    early = result["engines"]["early_accumulation"]
+    assert early["candidate"] is True
+    assert "sustained_compressed_base_with_repeated_support_tests" in early["reasons"]

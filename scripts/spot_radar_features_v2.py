@@ -123,7 +123,12 @@ def build_ohlcv_features(candles: pd.DataFrame) -> pd.DataFrame:
         (d["low"] <= prior_support_48 * 1.01) & (d["close"] >= prior_support_48)
     )
     d["support_test_count_48"] = support_test.fillna(False).rolling(48, min_periods=1).sum()
-    d["base_duration_48_bars"] = d["bbw_squeeze_duration_bars"]
+    base_width_pct = d["base_range_width_48_pct"]
+    base_width_percentile = base_width_pct.rolling(100, min_periods=40).rank(pct=True)
+    d["base_range_percentile100"] = base_width_percentile
+    base_compressed = base_width_percentile <= 0.20
+    base_groups = (~base_compressed.fillna(False)).cumsum()
+    d["base_duration_48_bars"] = base_compressed.fillna(False).groupby(base_groups).cumsum()
 
     # Wilder directional movement / ADX(14).
     up_move = d["high"].diff()

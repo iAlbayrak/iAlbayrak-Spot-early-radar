@@ -21,6 +21,8 @@ DEFAULT_EXPERIMENT_THRESHOLDS = {
     "trade_count_z_min": 2.0,
     "taker_buy_sell_ratio_min": 1.05,
     "base_range_width_48_pct_max": 8.0,
+    "base_duration_min_bars": 12,
+    "support_test_count_min": 2,
 }
 
 
@@ -69,6 +71,8 @@ def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -
     macd_histogram = _number(snapshot.get("macd_histogram"))
     taker_ratio = _number(snapshot.get("taker_buy_sell_ratio"))
     base_width = _number(snapshot.get("base_range_width_48_pct"))
+    base_duration = _number(snapshot.get("base_duration_48_bars"))
+    support_test_count = _number(snapshot.get("support_test_count_48"))
     breakout_retest = snapshot.get("breakout_retest_20")
     ath_discovery = snapshot.get("ath_price_discovery")
     adx = _number(snapshot.get("adx14"))
@@ -109,6 +113,11 @@ def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -
         if taker_ratio is not None and taker_ratio >= t["taker_buy_sell_ratio_min"]:
             reasons.append("taker_buy_notional_confirms_spot_demand")
             families.append("taker_flow")
+        if (base_duration is not None and base_duration >= t["base_duration_min_bars"]
+            and support_test_count is not None
+            and support_test_count >= t["support_test_count_min"]):
+            reasons.append("sustained_compressed_base_with_repeated_support_tests")
+            families.append("accumulation_structure")
         engines["early_accumulation"] = _result("candidate", reasons, families)
     else:
         engines["early_accumulation"] = _result(
