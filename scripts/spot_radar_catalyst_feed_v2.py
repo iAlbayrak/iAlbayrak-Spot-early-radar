@@ -68,8 +68,9 @@ def validate_feed_config(source: dict) -> dict:
     trusted = {str(x).lower() for x in source["trusted_domains"]}
     if parsed.hostname.lower() not in trusted:
         raise ValueError("feed hostname must exactly match an explicitly trusted domain")
-    if not str(source["asset_identity"]).strip():
-        raise ValueError("asset_identity must be an exact canonical identity, not a ticker guess")
+    asset_identity = str(source["asset_identity"]).strip()
+    if not asset_identity or ":" not in asset_identity:
+        raise ValueError("asset_identity must be a canonical chain/venue identity, not a ticker guess")
     return dict(source)
 
 
@@ -92,7 +93,7 @@ def parse_feed(xml_bytes: bytes, source: dict, observed_at_ms: int) -> list[dict
         trusted = {str(x).lower() for x in source["trusted_domains"]}
         if parsed_link.hostname.lower() not in trusted:
             continue
-        canonical = " ".join([source["source_id"], source["asset_identity"], link, title]).lower()
+        canonical = " ".join([source["asset_identity"], link, title]).lower()
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         results.append({
             "schema_version": "1.0.0",
