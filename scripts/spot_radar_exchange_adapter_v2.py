@@ -288,7 +288,8 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
                 "trade_side_semantics": (
                     "verified_aggressor_side" if trades is not None else "unavailable"
                 ),
-                "quote_volume_semantics": "close_times_base_volume_estimate",\n                "quote_volume_is_estimated": True,
+                "quote_volume_semantics": "close_times_base_volume_estimate",
+                "quote_volume_is_estimated": True,
                 "trade_history_semantics": "recent_exchange_sample_only",
             },
         }
