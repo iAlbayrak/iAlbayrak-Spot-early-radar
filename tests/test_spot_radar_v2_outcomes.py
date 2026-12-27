@@ -93,3 +93,19 @@ def test_dynamic_atr_trail_fails_closed_without_decision_atr():
     result = MODULE.evaluate_dynamic_atr_trail(past, future, 100, atr_multiple=2.0)
     assert result["status"] == "unmeasured"
     assert result["reason"] == "decision_atr_unavailable"
+
+
+def test_fixed_stop_mfe_is_capped_at_exit_not_later_unreachable_rally():
+    future = frame([
+        [100, 101, 94, 95],
+        [95, 150, 90, 140],
+    ])
+    result = MODULE.evaluate_forward_path(
+        future, entry_price=100, stop_price=95,
+        target_returns_pct=(20,), fee_pct_per_side=0, slippage_pct_per_side=0,
+    )
+    target = result["targets"]["20"]
+    assert target["state"] == "stop_hit_first"
+    assert result["mfe_pct"] == pytest.approx(50.0)  # full-horizon potential only
+    assert target["mfe_until_exit_pct"] == pytest.approx(1.0)
+    assert target["bars_observed_until_exit"] == 1
