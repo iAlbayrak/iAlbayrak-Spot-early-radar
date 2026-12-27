@@ -90,7 +90,7 @@ def _non_overlapping(events: list[dict], timestamp_to_index: dict, lookahead_bar
     """Greedy chronological subset with non-overlapping forward outcome windows."""
     selected = []
     next_allowed_index = -1
-    for event in sorted(events, key=lambda x: str(x["decision_timestamp"])):
+    for event in sorted(events, key=lambda x: timestamp_to_index.get(str(x["decision_timestamp"]), 10**18)):
         index = timestamp_to_index.get(str(event["decision_timestamp"]))
         if index is None or index < next_allowed_index:
             continue
@@ -138,7 +138,6 @@ def run_batch_replay(
                 continue
 
             events = replay["candidate_events"]
-            candidate_by_decision = {str(e["decision_timestamp"]): e for e in events}
             index_map = {str(ts): i for i, ts in enumerate(candles["timestamp"].tolist())}
             timestamp_to_index_by_symbol[symbol] = index_map
             baseline_outcomes = []
