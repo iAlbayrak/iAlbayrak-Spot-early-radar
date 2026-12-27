@@ -1,0 +1,61 @@
+# Spot Radar v2 — Data Source and Adapter Status
+
+**Status date:** 2026-12-27  
+**Operating mode:** read-only research. No API keys, account endpoints, order placement, Telegram or scheduled activation.
+
+## Implemented public adapter
+
+### CCXT public spot adapter
+
+File: `scripts/spot_radar_exchange_adapter_v2.py`
+
+- Default venue: Binance spot public market data through CCXT.
+- Market universe: active USDT spot markets; 24h quote-volume filter and top-N rotation.
+- OHLCV: 5m, 15m, 1h and 4h closed candles. The currently open candle is excluded.
+- Trade flow: recent public trade sample; Binance aggressor side is derived from the raw `m` / `isBuyerMaker` flag. Generic CCXT `side` is not trusted as aggressor side. Trades are clipped to the latest closed-candle decision time.
+- Order book: best bid/ask, spread in basis points, bid/ask quote depth inside ±1% and ±2%, and depth imbalance. Depth bands are anchored to book mid-price.
+- Failure behavior: per-symbol errors are retained in the report; absent or unverified inputs remain unknown.
+
+Example (manual, read-only):
+```bash
+python scripts/spot_radar_exchange_adapter_v2.py --exchange binance --top 25 --min-quote-volume 1000000
+python scripts/spot_radar_exchange_adapter_v2.py --symbol BTC/USDT --timeframes 5m 15m 1h 4h
+```
+
+Output default: `reports/spot_radar_v2_public_snapshot.json`.
+
+### Important measurement limits
+
+- CCXT unified OHLCV does not expose Binance kline quote-volume and trade-count fields in this adapter. Per-candle quote volume is currently estimated as close × base volume; it is explicitly marked as estimated. Trade-count anomaly is unknown, not fabricated.
+- Recent public trades are a bounded sample, not historical tick reconstruction. Current CVD can therefore be used only as a recent-flow snapshot, not as a long-horizon cumulative series.
+- A current order-book snapshot cannot establish spoofing/cancel-to-fill behavior. That requires sequenced depth updates and trades over time.
+- The adapter is a manual research collector. It is not connected to the legacy live scanner, Telegram or scheduled workflows.
+
+## Accepted concepts still deferred for verified free/public sources
+
+| Data family | Intended public source / approach | Status and limitation |
+|---|---|---|
+| MVRV Z-score, SOPR | Chain-specific raw on-chain history and transparent realized-cap / spent-output methodology | Deferred. No universal free endpoint with broad, consistent, point-in-time asset coverage established. Never substitute a market-price proxy. |
+| Whale balances, exchange netflow/reserves | Chain RPC/indexer plus independently maintained exchange-address labels | Deferred. Address attribution and historical labels must be versioned; unlabeled transfers are not exchange flows. |
+| Float and unlock schedules | Official project tokenomics / vesting contracts and timestamped unlock calendars | Deferred. Requires token/contract mapping, recipient categories and historical snapshots. |
+| Social attention | Public platform APIs or accessible public posts with author-level deduplication | Deferred. No scraping bypass, paid dependency or bot-count guess. |
+| Verified catalysts | Official project, exchange, regulator and governance announcements | Deferred pending source registry, event timestamps and novelty deduplication. |
+| Derivatives OI/funding/liquidations | Public perpetual-market endpoints with explicit contract mapping | Deferred from the spot adapter. Must remain a separate context adapter; no spot symbol is assumed to map to one perpetual contract. |
+| DEX pools/holders/contract risks | Public chain RPC and DEX/pool APIs with chain+contract identity | Deferred. Separate universe and calibration; never mix CEX and DEX denominators. |
+| Protocol revenue / TVL | Public protocol analytics endpoints, only after protocol/token identity and token value-capture mapping | Deferred. TVL alone is not token valuation. |
+| GitHub developer continuity | Public GitHub API with repository identity, bot/fork filtering and historical snapshots | Deferred. Raw commit counts are not developer health. |
+| Sector breadth | Versioned asset-to-sector mapping and point-in-time spot prices | Deferred. No guessed sector membership. |
+
+## Threshold experiments, not fixed gates
+
+The research config retains quote-volume experiments at $1m, $10m and $15m 24h USDT; RVOL multipliers 1.5x, 2x, 2.5x and 3x; and breakout lookbacks 20/48/96 closed bars. They are not universal eligibility rules. Report results by liquidity bucket, venue and regime.
+
+## Release gates
+
+1. Validate public adapter timestamps, symbol mapping, rate limits and missing-data behavior.
+2. Preserve raw source timestamps and source/venue identifiers.
+3. Build a historical point-in-time universe including delisted symbols where possible.
+4. Use one shared feature and discovery path for replay and future live observation.
+5. Run baseline, per-engine, combination and feature-family ablations.
+6. Walk-forward and untouched out-of-sample testing across multiple regimes.
+7. Do not display probabilities or enable production alerts until calibration and false-positive cost are demonstrated.
