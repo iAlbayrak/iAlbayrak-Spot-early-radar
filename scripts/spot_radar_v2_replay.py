@@ -16,7 +16,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from spot_radar_v2_pipeline import build_research_snapshot  # noqa: E402
-from spot_radar_v2_outcomes import evaluate_forward_path  # noqa: E402
+from spot_radar_v2_outcomes import (  # noqa: E402
+    evaluate_forward_path, evaluate_dynamic_atr_trail,
+)
 
 
 def run_symbol_replay(
@@ -95,6 +97,40 @@ def run_symbol_replay(
                     fee_pct_per_side=fee_pct_per_side,
                     slippage_pct_per_side=slippage_pct_per_side,
                 )
+                dynamic_atr_outcomes = {}
+                for multiple in (1.5, 2.0, 2.5, 3.0):
+                    dynamic_atr_outcomes[str(multiple)] = evaluate_dynamic_atr_trail(
+                        history[["open", "high", "low", "close"]],
+                        future,
+                        entry_price=entry_price,
+                        atr_multiple=multiple,
+                        target_returns_pct=(10, 20, 30),
+                        fee_pct_per_side=fee_pct_per_side,
+                        slippage_pct_per_side=slippage_pct_per_side,
+                    )
+                structural_stop = snapshot["features"].get("prior_low_20")
+                structural_outcome = None
+                if structural_stop is not None and 0 < float(structural_stop) < entry_price:
+                    structural_outcome = evaluate_forward_path(
+                        future, entry_price=entry_price,
+                        stop_price=float(structural_stop),
+                        target_returns_pct=(10, 20, 30),
+                        fee_pct_per_side=fee_pct_per_side,
+                        slippage_pct_per_side=slippage_pct_per_side,
+                    )
+                else:
+                    structural_outcome = {
+                        "status": "unmeasured",
+                        "reason": "prior_20_bar_support_unavailable_or_above_entry",
+                        "mfe_pct": None, "mae_pct": None, "targets": {},
+                    }
+
+        if atr is None or float(atr) <= 0 or entry_price <= 0 or stop_price <= 0:
+            dynamic_atr_outcomes = {}
+            structural_outcome = {
+                "status": "unmeasured", "reason": "entry_or_stop_unavailable",
+                "mfe_pct": None, "mae_pct": None, "targets": {},
+            }
 
         events.append({
             "symbol": symbol,
@@ -106,6 +142,8 @@ def run_symbol_replay(
             "candidate_engines": discovery.get("candidate_engines", []),
             "feature_availability": snapshot.get("feature_availability", {}),
             "outcome": outcome,
+            "structural_stop_comparison": structural_outcome,
+            "dynamic_atr_trailing_comparisons": dynamic_atr_outcomes,
             "probability": None,
         })
 
