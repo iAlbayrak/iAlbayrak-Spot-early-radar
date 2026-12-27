@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from concurrent.futures import ThreadPoolExecutor
 import time
 import urllib.parse
 import urllib.request
@@ -393,10 +394,17 @@ def main() -> None:
         parser.error("--duration-seconds must be at least 10")
     out = ROOT / args.output_dir
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    spot = record_spot_stream(args.symbol, args.duration_seconds, out / f"{args.symbol}_spot_stream_{stamp}.jsonl")
-    result = {"mode": "manual_public_stream_research_only", "spot": spot}
+    spot_path = out / f"{args.symbol}_spot_stream_{stamp}.jsonl"
+    result = {"mode": "manual_public_stream_research_only"}
     if args.include_liquidations:
-        result["liquidations"] = record_liquidations(args.symbol, args.duration_seconds, out / f"{args.symbol}_usdm_force_orders_{stamp}.jsonl")
+        liquidation_path = out / f"{args.symbol}_usdm_force_orders_{stamp}.jsonl"
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            spot_future = pool.submit(record_spot_stream, args.symbol, args.duration_seconds, spot_path)
+            liquidation_future = pool.submit(record_liquidations, args.symbol, args.duration_seconds, liquidation_path)
+            result["spot"] = spot_future.result()
+            result["liquidations"] = liquidation_future.result()
+    else:
+        result["spot"] = record_spot_stream(args.symbol, args.duration_seconds, spot_path)
     print(json.dumps(result, indent=2))
 
 
