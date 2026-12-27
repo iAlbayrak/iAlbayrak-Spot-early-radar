@@ -127,3 +127,12 @@ The comparator performs exact timestamp joins only. It does not connect to the l
 - Every source retains asset identity and timestamps.
 - Unit tests validate code paths, not live endpoint availability or strategy performance.
 - Keep all outputs in research storage until point-in-time coverage, survivorship and out-of-sample validation are demonstrated.
+
+
+## 10. Inventory Binance public historical kline archives (manual)
+
+```bash
+python scripts/spot_radar_binance_archive_index_v2.py --kinds monthly daily --intervals 1h 4h
+```
+
+This lists public archive objects and writes `reports/spot_radar_v2_binance_archive_index.json`. It does not download candle ZIPs or prove historical market membership/delisting. Check `listing_complete`; if false, treat the inventory as partial. Daily and monthly files may overlap. Verify ZIP checksums, schema, timestamp continuity and duplicate candles before feeding any downloaded data to replay.
