@@ -324,3 +324,9 @@ This deliberately reports positive activity evidence, not a complete historical 
 Files: `scripts/spot_radar_binance_archive_smoke_v2.py` and `.github/workflows/spot-radar-v2-binance-smoke.yml`.
 
 A bounded, one-off GitHub Actions smoke test downloaded the public Binance BTCUSDT 1h January 2024 monthly Spot archive and its SHA-256 sidecar. The run succeeded: 744 candles, checksum verified, zero detected gaps and zero invalid rows. This confirms the public object path, checksum sidecar format and ZIP/CSV parser for this sample only; it does not establish broad historical archive coverage or any strategy performance. The smoke workflow is path-filtered to its own workflow file and is not scheduled.
+
+### Binance timestamp-unit correction and bounded sample audit
+
+The 2025 monthly archive sample exposed that Binance kline rows can carry microsecond timestamps. The downloader now detects epoch magnitudes at or above 10^14, requires exact microsecond-to-millisecond alignment, normalizes open/close timestamps to the project's millisecond contract, and reports the observed timestamp unit in each archive audit. An archive with a valid checksum but zero valid parsed candles is rejected rather than counted as usable data.
+
+The first 2025 sample run checksum-verified 60 ZIPs but parsed zero valid candles because the original parser treated microseconds as milliseconds. That run is a failed data-ingestion attempt and must not be used for replay. A corrected rerun is being performed with the unit-normalizing parser and dedicated regression tests.
