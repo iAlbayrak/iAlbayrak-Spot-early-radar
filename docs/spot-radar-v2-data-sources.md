@@ -314,3 +314,10 @@ python scripts/spot_radar_historical_universe_v2.py \
 ```
 
 This deliberately reports positive activity evidence, not a complete historical active-market universe. First/last observed archive candles are not asserted to be exact listing/delisting times. No lifecycle registry is prepopulated; each event requires human source review.
+
+
+### Live public archive smoke test
+
+Files: `scripts/spot_radar_binance_archive_smoke_v2.py` and `.github/workflows/spot-radar-v2-binance-smoke.yml`.
+
+A bounded, one-off GitHub Actions smoke test downloaded the public Binance BTCUSDT 1h January 2024 monthly Spot archive and its SHA-256 sidecar. The run succeeded: 744 candles, checksum verified, zero detected gaps and zero invalid rows. This confirms the public object path, checksum sidecar format and ZIP/CSV parser for this sample only; it does not establish broad historical archive coverage or any strategy performance. The smoke workflow is path-filtered to its own workflow file and is not scheduled.
