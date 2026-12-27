@@ -1,0 +1,80 @@
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "spot_radar_features_v2", ROOT / "scripts" / "spot_radar_features_v2.py"
+)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def sample_candles(n=260):
+    close = 100 + np.arange(n) * 0.08 + np.sin(np.arange(n) / 5) * 1.1
+    return pd.DataFrame({
+        "timestamp": np.arange(n, dtype=np.int64) * 3_600_000,
+        "open": close - 0.2,
+        "high": close + 0.8,
+        "low": close - 0.9,
+        "close": close,
+        "volume": 1000 + (np.arange(n) % 7) * 30,
+        "trade_count": 100 + (np.arange(n) % 9) * 3,
+    })
+
+
+def test_feature_builder_adds_volume_volatility_trend_and_breakout_features():
+    result = MODULE.build_ohlcv_features(sample_candles())
+    for column in ("rvol20", "quote_volume_z50", "trade_count_z50", "atr_pct",
+                   "bbw20", "bbw_percentile100", "adx14", "plus_di14",
+                   "minus_di14", "vwap24", "ema50", "ema200",
+                   "prior_high_20", "prior_high_48", "prior_high_96",
+                   "research_atr_trail_2_0"):
+        assert column in result.columns
+    assert result["ema50"].notna().any()
+    assert result["ema200"].notna().any()
+
+
+def test_volume_baseline_excludes_current_observation():
+    data = sample_candles(30)
+    result = MODULE.build_ohlcv_features(data)
+    expected = data["close"].shift(1).mul(data["volume"].shift(1)).rolling(20, min_periods=10).mean().iloc[-1]
+    assert result.loc[29, "quote_volume_mean20"] == pytest.approx(expected)
+
+
+def test_breakout_reference_excludes_current_candle():
+    data = sample_candles(110)
+    data.loc[109, "high"] = 10000
+    result = MODULE.build_ohlcv_features(data)
+    assert result.loc[109, "prior_high_20"] < 10000
+
+
+def test_trade_flow_is_signed_executed_notional_and_rejects_unverified_sides():
+    trades = pd.DataFrame({
+        "timestamp": [1, 2, 3],
+        "price": [10.0, 10.0, 11.0],
+        "amount": [2.0, 1.0, 1.0],
+        "side": ["buy", "sell", "buy"],
+    })
+    result = MODULE.build_trade_flow_features(trades)
+    assert result["signed_notional"].tolist() == [20.0, -10.0, 11.0]
+    assert result["cvd"].tolist() == [20.0, 10.0, 21.0]
+    bad = trades.copy()
+    bad["side"] = ["unknown", "sell", "buy"]
+    with pytest.raises(ValueError):
+        MODULE.build_trade_flow_features(bad)
+
+
+def test_missing_trade_data_is_unknown_not_obv_or_positive():
+    features = MODULE.build_ohlcv_features(sample_candles())
+    availability = MODULE.feature_availability(features)
+    assert availability["spot_cvd"] == "unknown"
+    assert availability["rvol20"] == "available"
+
+
+def test_bad_ohlcv_schema_fails_closed():
+    with pytest.raises(ValueError):
+        MODULE.build_ohlcv_features(pd.DataFrame({"close": [1, 2]}))
