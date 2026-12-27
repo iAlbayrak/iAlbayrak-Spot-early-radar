@@ -339,7 +339,7 @@
       "id": "token_unlock_pressure",
       "disposition": "ACCEPT_DEFER_DATA",
       "engine": "risk_qualification",
-      "layer": "tokenomics_unlocks",
+      "layer": "onchain_tokenomics_holders",
       "timeframes": [
         "30d",
         "90d",
@@ -354,7 +354,7 @@
       "id": "mvrv_sopr_exchange_flows",
       "disposition": "ACCEPT_DEFER_DATA",
       "engine": "risk_qualification",
-      "layer": "valuation_onchain_validation",
+      "layer": "onchain_tokenomics_holders",
       "timeframes": [
         "daily",
         "weekly"
@@ -368,7 +368,7 @@
       "id": "whale_concentration",
       "disposition": "ACCEPT_DEFER_DATA",
       "engine": "risk_qualification",
-      "layer": "tokenomics_unlocks",
+      "layer": "onchain_tokenomics_holders",
       "timeframes": [
         "daily",
         "weekly"
