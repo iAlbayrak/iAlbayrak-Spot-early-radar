@@ -12,7 +12,7 @@
   "families": [
     {
       "id": "onchain_mvrv_sopr_whales_exchange_flows",
-      "status": "partial_coinmetrics_adapter_for_plain_mvrv_ratio_only_empty_asset_registry_no_sopr_whale_or_exchange_flow",
+      "status": "partial_coinmetrics_mvrv_ratio_adapter_and_evm_erc20_holder_concentration_collector_no_sopr_or_entity_labels",
       "fields": [
         "mvrv",
         "mvrv_zscore",
@@ -25,7 +25,8 @@
       "source_candidates": [
         "Coin Metrics Community API where metric and asset coverage are explicitly supported",
         "Chain RPC/indexer with versioned exchange and entity labels",
-        "scripts/spot_radar_onchain_metrics_v2.py: free Coin Metrics Community API fields CapMrktCurUSD and CapRealUSD; exact asset registry required"
+        "scripts/spot_radar_onchain_metrics_v2.py: free Coin Metrics Community API fields CapMrktCurUSD and CapRealUSD; exact asset registry required",
+        "scripts/spot_radar_evm_holder_snapshot_v2.py: standard ERC-20 Transfer log replay via explicitly configured public EVM JSON-RPC; totalSupply reconciliation required"
       ],
       "identity": "chain_id plus asset/contract; address labels require effective_from/effective_to history",
       "pit_requirements": [
@@ -33,18 +34,19 @@
         "provider publication/as-of timestamp",
         "methodology version",
         "coverage and missingness",
-        "historical API backfills retrieved after the metric timestamp are explicitly excluded from PIT backtests unless archived as observed"
+        "historical API backfills retrieved after the metric timestamp are explicitly excluded from PIT backtests unless archived as observed",
+        "snapshot block number and block timestamp; complete Transfer history from deployment; snapshot observation time"
       ],
       "never_substitute": [
         "price-only MVRV proxy",
         "unlabeled transfers as exchange flows",
         "large transfer as whale accumulation"
       ],
-      "validation": "Per-asset provider metric coverage and publication/revision timestamp audit; MVRV ratio methodology review; no SOPR/whale/exchange-flow inference"
+      "validation": "On-chain totalSupply reconciliation, complete deployment history, standard token mechanics review, per-chain RPC coverage; no address attribution without independently verified labels"
     },
     {
       "id": "tokenomics_unlock_float_holders",
-      "status": "deferred_official_historical_snapshots_required",
+      "status": "partial_erc20_holder_concentration_collector_only_no_unlock_schedule_or_historical_float",
       "fields": [
         "circulating_supply",
         "total_supply",
@@ -58,21 +60,23 @@
       "source_candidates": [
         "official tokenomics and vesting disclosures",
         "verified vesting contract events",
-        "chain holder snapshots/indexer with historical block support"
+        "chain holder snapshots/indexer with historical block support",
+        "scripts/spot_radar_evm_holder_snapshot_v2.py: reconstructs holder concentration from standard ERC-20 Transfer logs; does not infer vesting/unlocks"
       ],
       "identity": "chain_id plus contract_address; native assets need chain-native identity",
       "pit_requirements": [
         "snapshot block/time",
         "schedule publication time",
         "schedule revision history",
-        "wallet category confidence"
+        "wallet category confidence",
+        "chain ID, contract address, deployment block, snapshot block and verified totalSupply reconciliation"
       ],
       "never_substitute": [
         "today's circulating supply for historical float",
         "ticker-only contract matching",
         "unverified holder labels"
       ],
-      "validation": "historical schedule revision audit; float denominator audit; unlock event reconciliation"
+      "validation": "Transfer replay reconciliation and token-mechanics eligibility; vesting schedules and circulating float remain unimplemented"
     },
     {
       "id": "social_attention_bots_catalysts",
