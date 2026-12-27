@@ -535,7 +535,8 @@
         "24h_tickers",
         "ohlcv",
         "recent_trades",
-        "orderbook"
+        "orderbook",
+        "BTC_ETH_benchmark_ohlcv"
       ],
       "timeframes": [
         "5m",
@@ -547,7 +548,17 @@
         "per_candle_quote_volume_is_close_times_base_volume_estimate",
         "trade_count_not_available_from_unified_ohlcv",
         "recent_trade_sample_not_historical_tick_archive",
-        "orderbook_snapshot_cannot_measure_cancel_to_fill"
+        "orderbook_snapshot_cannot_measure_cancel_to_fill",
+        "sector_breadth_requires_versioned_sector_map"
+      ],
+      "fields": [
+        "closed_ohlcv",
+        "recent_verified_aggressor_trades",
+        "orderbook_spread",
+        "depth_1pct_2pct",
+        "btc_regime_ema50_ema200",
+        "asset_relative_strength_vs_btc",
+        "eth_relative_strength_vs_btc"
       ]
     },
     {
