@@ -338,6 +338,12 @@
       "ablation_per_feature_and_per_engine",
       "precision_recall_lift_capture_rate_false_positive_cost",
       "no_probability_display_without_calibration"
-    ]
+    ],
+    "source_inventory": "docs/spot-radar-recommendation-matrix-v2.md",
+    "feature_contracts": "config/spot_radar_feature_contracts_v2.json",
+    "research_feature_module": "scripts/spot_radar_features_v2.py",
+    "discovery_engine_module": "scripts/spot_radar_engines_v2.py",
+    "production_integration_status": "not_connected_research_only",
+    "note": "The new v2 feature and engine modules are isolated research primitives; they do not alter live scanner ranking or Telegram eligibility."
   }
 }
