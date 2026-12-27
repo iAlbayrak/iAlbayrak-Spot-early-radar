@@ -130,3 +130,15 @@ def test_support_spring_and_higher_low_features_use_confirmed_past_only():
     altered.loc[270:, ["open", "high", "low", "close", "volume"]] *= 2
     changed_prefix = MODULE.build_ohlcv_features(altered.iloc[:270])
     assert prefix.iloc[-1]["higher_lows_confirmed"] == changed_prefix.iloc[-1]["higher_lows_confirmed"]
+
+
+def test_feature_builder_includes_rsi_macd_base_support_and_price_discovery_context():
+    result = MODULE.build_ohlcv_features(sample_candles(300))
+    for column in ("rsi14", "macd_line", "macd_signal", "macd_histogram",
+                   "true_range_pct", "close_location_value", "upper_wick_pct",
+                   "lower_wick_pct", "base_range_width_48_pct",
+                   "accumulated_quote_volume_48", "support_test_count_48",
+                   "bbw_squeeze_duration_bars", "breakout_retest_20",
+                   "prior_ath", "ath_price_discovery"):
+        assert column in result.columns
+    assert result["rsi14"].dropna().between(0, 100).all()

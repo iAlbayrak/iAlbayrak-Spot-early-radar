@@ -94,3 +94,22 @@ def test_adx_di_is_optional_confirmation_not_a_momentum_hard_gate():
     assert result["candidate"] is True
     assert "optional_adx_di_trend_confirmation" in result["reasons"]
     assert "trend_strength" in result["evidence_families"]
+
+
+def test_volume_engine_uses_time_of_day_and_trade_count_anomalies():
+    result = MODULE.evaluate_discovery_engines({
+        "time_of_day_rvol": 2.0, "trade_count_z": 2.5,
+        "rvol": 1.0, "volume_z": 0.0,
+    })
+    volume = result["engines"]["volume_anomaly"]
+    assert volume["candidate"] is True
+    assert "time_of_day_normalized_volume_anomaly" in volume["reasons"]
+    assert "trade_count_anomaly" in volume["reasons"]
+
+
+def test_breakout_preparation_accepts_compressed_base_with_confirmed_retest():
+    result = MODULE.evaluate_discovery_engines({
+        "bbw_percentile": 0.7, "base_range_width_48_pct": 5.0,
+        "near_resistance": False, "breakout_retest_20": True,
+    })
+    assert result["engines"]["breakout_preparation"]["candidate"] is True

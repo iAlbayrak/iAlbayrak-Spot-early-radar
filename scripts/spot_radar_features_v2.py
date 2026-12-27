@@ -68,6 +68,25 @@ def build_ohlcv_features(candles: pd.DataFrame) -> pd.DataFrame:
     ).max(axis=1)
     d["atr14"] = true_range.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
     d["atr_pct"] = d["atr14"] / d["close"] * 100.0
+    d["true_range_pct"] = true_range / d["close"] * 100.0
+    candle_range = (d["high"] - d["low"]).replace(0, np.nan)
+    d["close_location_value"] = ((d["close"] - d["low"]) - (d["high"] - d["close"])) / candle_range
+    d["upper_wick_pct"] = (d["high"] - d[["open", "close"]].max(axis=1)) / d["close"] * 100.0
+    d["lower_wick_pct"] = (d[["open", "close"]].min(axis=1) - d["low"]) / d["close"] * 100.0
+
+    # Wilder RSI and standard MACD are supporting momentum context, not standalone entries.
+    delta = d["close"].diff()
+    gain = delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    loss = (-delta.clip(upper=0)).ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    rs = _safe_div(gain, loss)
+    d["rsi14"] = 100.0 - (100.0 / (1.0 + rs))
+    d.loc[(loss == 0) & (gain > 0), "rsi14"] = 100.0
+    d.loc[(loss == 0) & (gain == 0), "rsi14"] = 50.0
+    ema12 = d["close"].ewm(span=12, adjust=False, min_periods=12).mean()
+    ema26 = d["close"].ewm(span=26, adjust=False, min_periods=26).mean()
+    d["macd_line"] = ema12 - ema26
+    d["macd_signal"] = d["macd_line"].ewm(span=9, adjust=False, min_periods=9).mean()
+    d["macd_histogram"] = d["macd_line"] - d["macd_signal"]
 
     # Volume baselines are shifted: the current observation never enters its own baseline.
     d["quote_volume_mean20"] = d["quote_volume"].shift(1).rolling(20, min_periods=10).mean()
@@ -89,6 +108,21 @@ def build_ohlcv_features(candles: pd.DataFrame) -> pd.DataFrame:
     upper, lower = middle + 2 * deviation, middle - 2 * deviation
     d["bbw20"] = _safe_div(upper - lower, middle)
     d["bbw_percentile100"] = d["bbw20"].rolling(100, min_periods=40).rank(pct=True)
+    squeeze = d["bbw_percentile100"] <= 0.20
+    squeeze_groups = (~squeeze.fillna(False)).cumsum()
+    d["bbw_squeeze_duration_bars"] = squeeze.fillna(False).groupby(squeeze_groups).cumsum()
+
+    # Base/range and repeated support interaction are descriptive accumulation features.
+    for window in (24, 48, 96):
+        rolling_high = d["high"].rolling(window, min_periods=window).max()
+        rolling_low = d["low"].rolling(window, min_periods=window).min()
+        d[f"base_range_width_{window}_pct"] = (rolling_high - rolling_low) / d["close"] * 100.0
+        d[f"accumulated_quote_volume_{window}"] = d["quote_volume"].rolling(window, min_periods=window).sum()
+    support_test = (
+        (d["low"] <= d["prior_low_48"] * 1.01) & (d["close"] >= d["prior_low_48"])
+    )
+    d["support_test_count_48"] = support_test.fillna(False).rolling(48, min_periods=1).sum()
+    d["base_duration_48_bars"] = d["bbw_squeeze_duration_bars"]
 
     # Wilder directional movement / ADX(14).
     up_move = d["high"].diff()
@@ -127,6 +161,14 @@ def build_ohlcv_features(candles: pd.DataFrame) -> pd.DataFrame:
     d["spring_reclaim_20"] = (
         (d["low"] < prior_low_20) & (d["close"] > prior_low_20)
     )
+    prior_breakout_level = d["prior_high_20"].shift(1)
+    d["breakout_retest_20"] = (
+        d["breakout_20"].shift(1).fillna(False)
+        & (d["low"] <= prior_breakout_level * 1.01)
+        & (d["close"] >= prior_breakout_level)
+    )
+    d["prior_ath"] = d["high"].shift(1).cummax()
+    d["ath_price_discovery"] = d["close"] > d["prior_ath"]
 
     # A pivot low is only confirmed after two right-hand bars have closed.
     # Store the confirmation on the current bar to avoid centered-window leakage.
@@ -190,7 +232,8 @@ def feature_availability(features: pd.DataFrame, trade_flow: Optional[pd.DataFra
     result = {}
     for name in ("rvol20", "time_of_day_rvol", "quote_volume_z50", "trade_count_z50", "bbw20",
                  "bbw_percentile100", "adx14", "plus_di14", "minus_di14",
-                 "vwap24", "ema50", "ema200"):
+                 "vwap24", "ema50", "ema200", "rsi14", "macd_histogram",
+                 "base_range_width_48_pct", "support_test_count_48", "bbw_squeeze_duration_bars"):
         result[name] = "available" if name in features and features[name].notna().any() else "unknown"
     result["spot_cvd"] = (
         "available" if trade_flow is not None and "cvd" in trade_flow and trade_flow["cvd"].notna().any()

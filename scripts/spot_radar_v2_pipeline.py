@@ -53,9 +53,12 @@ def build_research_snapshot(
         return None if pd.isna(raw) else float(raw)
 
     cvd_change = None
+    taker_buy_sell_ratio = None
     if flow is not None and len(flow) >= 2:
         raw = flow.iloc[-1].get("cvd_change_100")
         cvd_change = None if pd.isna(raw) else float(raw)
+        ratio_raw = flow.iloc[-1].get("taker_buy_sell_ratio_100")
+        taker_buy_sell_ratio = None if pd.isna(ratio_raw) else float(ratio_raw)
     prior_high = value("prior_high_20")
     close = value("close")
     extension = (
@@ -87,8 +90,18 @@ def build_research_snapshot(
 
     engine_input = {
         "rvol": value("rvol20"),
+        "time_of_day_rvol": value("time_of_day_rvol"),
         "volume_z": value("quote_volume_z50"),
+        "trade_count_z": value("trade_count_z50"),
         "price_return_pct": value("return_1bar_pct"),
+        "rsi14": value("rsi14"),
+        "macd_histogram": value("macd_histogram"),
+        "base_range_width_48_pct": value("base_range_width_48_pct"),
+        "base_duration_48_bars": value("base_duration_48_bars"),
+        "support_test_count_48": value("support_test_count_48"),
+        "breakout_retest_20": bool(latest.get("breakout_retest_20")) if not pd.isna(latest.get("breakout_retest_20")) else None,
+        "ath_price_discovery": bool(latest.get("ath_price_discovery")) if not pd.isna(latest.get("ath_price_discovery")) else None,
+        "taker_buy_sell_ratio": taker_buy_sell_ratio,
         "spot_cvd_change": cvd_change,
         "close": close,
         "vwap": value("vwap24"),

@@ -17,6 +17,10 @@ DEFAULT_EXPERIMENT_THRESHOLDS = {
     "breakout_rvol_min": 1.5,
     "momentum_rvol_min": 2.5,
     "momentum_max_extension_pct": 8.0,
+    "time_of_day_rvol_min": 1.5,
+    "trade_count_z_min": 2.0,
+    "taker_buy_sell_ratio_min": 1.05,
+    "base_range_width_48_pct_max": 8.0,
 }
 
 
@@ -46,7 +50,9 @@ def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -
     """
     t = {**DEFAULT_EXPERIMENT_THRESHOLDS, **(thresholds or {})}
     rvol = _number(snapshot.get("rvol"))
+    time_of_day_rvol = _number(snapshot.get("time_of_day_rvol"))
     volume_z = _number(snapshot.get("volume_z"))
+    trade_count_z = _number(snapshot.get("trade_count_z"))
     price_return = _number(snapshot.get("price_return_pct"))
     cvd_change = _number(snapshot.get("spot_cvd_change"))
     close = _number(snapshot.get("close"))
@@ -59,6 +65,12 @@ def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -
     breakout = snapshot.get("breakout_confirmed")
     relative_strength = _number(snapshot.get("relative_strength_pct"))
     extension = _number(snapshot.get("extension_pct"))
+    rsi = _number(snapshot.get("rsi14"))
+    macd_histogram = _number(snapshot.get("macd_histogram"))
+    taker_ratio = _number(snapshot.get("taker_buy_sell_ratio"))
+    base_width = _number(snapshot.get("base_range_width_48_pct"))
+    breakout_retest = snapshot.get("breakout_retest_20")
+    ath_discovery = snapshot.get("ath_price_discovery")
     adx = _number(snapshot.get("adx14"))
     plus_di = _number(snapshot.get("plus_di14"))
     minus_di = _number(snapshot.get("minus_di14"))
@@ -70,11 +82,19 @@ def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -
 
     engines = {}
 
-    if rvol is None and volume_z is None:
+    volume_reasons = []
+    if rvol is not None and rvol >= t["rvol_min"]:
+        volume_reasons.append("relative_volume_anomaly")
+    if time_of_day_rvol is not None and time_of_day_rvol >= t["time_of_day_rvol_min"]:
+        volume_reasons.append("time_of_day_normalized_volume_anomaly")
+    if volume_z is not None and volume_z >= t["volume_z_min"]:
+        volume_reasons.append("quote_volume_zscore_anomaly")
+    if trade_count_z is not None and trade_count_z >= t["trade_count_z_min"]:
+        volume_reasons.append("trade_count_anomaly")
+    if volume_reasons:
+        engines["volume_anomaly"] = _result("candidate", volume_reasons, ["volume"])
+    elif all(v is None for v in (rvol, time_of_day_rvol, volume_z, trade_count_z)):
         engines["volume_anomaly"] = _result("unknown", ["volume_baseline_unavailable"], [])
-    elif ((rvol is not None and rvol >= t["rvol_min"])
-          or (volume_z is not None and volume_z >= t["volume_z_min"])):
-        engines["volume_anomaly"] = _result("candidate", ["abnormal_volume_participation"], ["volume"])
     else:
         engines["volume_anomaly"] = _result("not_candidate", ["volume_anomaly_threshold_not_met"], [])
 
@@ -84,10 +104,12 @@ def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -
         )
     elif (cvd_change > 0 and abs(price_return) <= t["price_absorption_max_abs_return_pct"]
           and close >= vwap and support_defended is True):
-        engines["early_accumulation"] = _result(
-            "candidate", ["positive_spot_cvd_with_defended_support_and_limited_price_progress"],
-            ["spot_flow", "price_response", "support"]
-        )
+        reasons = ["positive_spot_cvd_with_defended_support_and_limited_price_progress"]
+        families = ["spot_flow", "price_response", "support"]
+        if taker_ratio is not None and taker_ratio >= t["taker_buy_sell_ratio_min"]:
+            reasons.append("taker_buy_notional_confirms_spot_demand")
+            families.append("taker_flow")
+        engines["early_accumulation"] = _result("candidate", reasons, families)
     else:
         engines["early_accumulation"] = _result(
             "not_candidate", ["absorption_conditions_not_confirmed"], []
@@ -109,10 +131,14 @@ def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -
         engines["breakout_preparation"] = _result(
             "unknown", ["compression_or_resistance_data_unavailable"], []
         )
-    elif bbw_pct <= t["bbw_squeeze_percentile_max"] and near_resistance is True:
+    elif ((bbw_pct <= t["bbw_squeeze_percentile_max"] or
+           (base_width is not None and base_width <= t["base_range_width_48_pct_max"]))
+          and (near_resistance is True or breakout_retest is True)):
+        reasons = ["compression_and_resistance_context"]
+        if breakout_retest is True:
+            reasons.append("breakout_retest_held")
         engines["breakout_preparation"] = _result(
-            "candidate", ["low_relative_bbw_and_resistance_proximity"],
-            ["volatility_compression", "price_structure"]
+            "candidate", reasons, ["volatility_compression", "price_structure"]
         )
     else:
         engines["breakout_preparation"] = _result(
@@ -132,6 +158,15 @@ def evaluate_discovery_engines(snapshot: dict, thresholds: dict | None = None) -
         if adx_di_bullish:
             momentum_reasons.append("optional_adx_di_trend_confirmation")
             momentum_families.append("trend_strength")
+        if macd_histogram is not None and macd_histogram > 0:
+            momentum_reasons.append("positive_macd_histogram_confirmation")
+            momentum_families.append("momentum")
+        if rsi is not None and 50 <= rsi <= 75:
+            momentum_reasons.append("rsi_positive_without_extreme_extension")
+            momentum_families.append("momentum")
+        if ath_discovery is True:
+            momentum_reasons.append("all_time_high_price_discovery_context")
+            momentum_families.append("price_discovery")
         engines["momentum_ignition"] = _result(
             "candidate", momentum_reasons, momentum_families
         )

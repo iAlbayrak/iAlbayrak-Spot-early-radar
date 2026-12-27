@@ -96,3 +96,13 @@ def test_pipeline_rejects_precomputed_features_from_a_future_timestamp():
     later = pd.concat([frame, candles().tail(1).assign(timestamp=frame["timestamp"].iloc[-1] + 3600000)])
     with pytest.raises(ValueError, match="must end at"):
         MODULE.build_research_snapshot(frame, precomputed_features=build_ohlcv_features(later))
+
+
+def test_pipeline_wires_extended_technical_features_and_taker_flow_into_engines():
+    from spot_radar_features_v2 import build_ohlcv_features
+    frame = candles()
+    result = MODULE.build_research_snapshot(frame, precomputed_features=build_ohlcv_features(frame))
+    for key in ("rsi14", "macd_histogram", "base_range_width_48_pct",
+                "support_test_count_48", "breakout_retest_20", "ath_price_discovery",
+                "time_of_day_rvol", "trade_count_z", "taker_buy_sell_ratio"):
+        assert key in result["engine_input"]
