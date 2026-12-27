@@ -101,3 +101,12 @@ Research-only OHLCV/trade primitives are in `scripts/spot_radar_features_v2.py`.
 The shared research entry point `scripts/spot_radar_v2_pipeline.py` is called by both the public spot collector and `scripts/spot_radar_v2_replay.py`. The replay uses only the decision-time historical prefix, enters at the next bar open, and compares fixed ATR, prior-20-bar structural support and causal dynamic ATR trails. Dynamic stops use only prior-bar ATR and prior high-water marks. This is a shared research path, not a live production scanner path.
 
 Measurement limitations remain material: CCXT unified OHLCV quote volume is estimated as close × base volume; trade count is unknown; recent trades are not a historical tick archive; current order-book depth cannot measure cancellation/spoofing; DEX pool activity does not prove organic users, and GoPlus flags do not guarantee contract safety; and the replay is currently one symbol/CSV at a time. No broad historical point-in-time universe or out-of-sample performance claim exists. The modules remain isolated from the legacy scanner and Telegram notifier.
+
+
+## Multi-symbol batch replay
+
+`scripts/spot_radar_v2_batch_replay.py` accepts a directory containing one CSV per symbol and reuses the existing single-symbol replay for candidate generation. It evaluates the baseline on every eligible decision bar using the same closed-bar prefix, next-bar-open entry, decision-time ATR stop, forward outcome evaluator, costs and conservative same-bar stop-first policy.
+
+The JSON report includes per-symbol data-quality counts (invalid numeric/OHLC rows, duplicate timestamps and detected gaps), baseline target hit rates, candidate precision, descriptive lift, candidate capture relative to all baseline hits, and a greedy non-overlapping candidate-event sensitivity subset. Candidate events are also exported to CSV.
+
+**Interpretation limits:** decision windows overlap and are correlated. The report marks this explicitly; raw hit rates, lift and capture are descriptive only, not independent-trial estimates or calibrated probabilities. The non-overlapping subset is a sensitivity check and does not replace point-in-time universe reconstruction, walk-forward testing, or untouched out-of-sample validation. The batch tool processes user-supplied CSVs only; it does not fetch historical market data or establish broad-universe coverage.
