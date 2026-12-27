@@ -119,6 +119,33 @@ def build_ohlcv_features(candles: pd.DataFrame) -> pd.DataFrame:
         d[f"breakout_{window}"] = d["close"] > d[f"prior_high_{window}"]
         d[f"breakdown_{window}"] = d["close"] < d[f"prior_low_{window}"]
 
+    # Support defense and spring/reclaim are computed against prior bars only.
+    prior_low_20 = d["prior_low_20"]
+    d["support_defended_20"] = (
+        (d["low"] <= prior_low_20 * 1.01) & (d["close"] > prior_low_20)
+    )
+    d["spring_reclaim_20"] = (
+        (d["low"] < prior_low_20) & (d["close"] > prior_low_20)
+    )
+
+    # A pivot low is only confirmed after two right-hand bars have closed.
+    # Store the confirmation on the current bar to avoid centered-window leakage.
+    confirmed_pivot_lows = []
+    latest_pivot_values = []
+    for i in range(len(d)):
+        if i >= 4:
+            pivot_idx = i - 2
+            window = d["low"].iloc[pivot_idx - 2 : pivot_idx + 3]
+            pivot_value = float(d["low"].iloc[pivot_idx])
+            if pivot_value == float(window.min()) and int((window == pivot_value).sum()) == 1:
+                latest_pivot_values.append(pivot_value)
+        confirmed_pivot_lows.append(
+            len(latest_pivot_values) >= 2
+            and latest_pivot_values[-1] > latest_pivot_values[-2]
+        )
+    d["higher_lows_confirmed"] = confirmed_pivot_lows
+    d["adx_di_bullish"] = (d["plus_di14"] > d["minus_di14"]) & d["adx14"].notna()
+
     d["ema50"] = d["close"].ewm(span=50, adjust=False, min_periods=50).mean()
     d["ema200"] = d["close"].ewm(span=200, adjust=False, min_periods=200).mean()
     # ATR levels are research comparisons only, not executable orders or a replacement for structure.
