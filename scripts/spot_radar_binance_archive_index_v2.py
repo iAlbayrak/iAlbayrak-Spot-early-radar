@@ -33,7 +33,11 @@ def _request_page(url: str, timeout: int = 30) -> bytes:
 
 def parse_list_objects_xml(payload: bytes) -> dict:
     """Parse one S3 ListObjectsV2 page, retaining opaque continuation token."""
-    root = ET.fromstring(payload)
+    try:
+        root = ET.fromstring(payload)
+    except ET.ParseError as exc:
+        sample = payload[:800].decode("utf-8", errors="replace")
+        raise ValueError(f"archive listing returned malformed XML: {sample}") from exc
     ns = {"s3": "http://s3.amazonaws.com/doc/2006-03-01/"}
     contents = []
     for item in root.findall("s3:Contents", ns):
