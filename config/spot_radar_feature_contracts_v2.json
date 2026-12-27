@@ -522,5 +522,39 @@
     "baseline_each_engine_combination_and_feature_ablations",
     "precision_recall_lift_capture_false_positive_cost_net_drawdown_mfe_mae_time_to_target",
     "probability_calibration_before_any_probability_display"
+  ],
+  "data_adapters": [
+    {
+      "id": "ccxt_public_spot",
+      "status": "implemented_research_only",
+      "path": "scripts/spot_radar_exchange_adapter_v2.py",
+      "default_exchange": "binance",
+      "auth_required": false,
+      "endpoints": [
+        "markets",
+        "24h_tickers",
+        "ohlcv",
+        "recent_trades",
+        "orderbook"
+      ],
+      "timeframes": [
+        "5m",
+        "15m",
+        "1h",
+        "4h"
+      ],
+      "limitations": [
+        "per_candle_quote_volume_is_close_times_base_volume_estimate",
+        "trade_count_not_available_from_unified_ohlcv",
+        "recent_trade_sample_not_historical_tick_archive",
+        "orderbook_snapshot_cannot_measure_cancel_to_fill"
+      ]
+    },
+    {
+      "id": "onchain_tokenomics_social_derivatives_dex_fundamentals",
+      "status": "deferred_data_source_validation",
+      "paid_dependency": false,
+      "missing_data_policy": "unknown_not_positive_not_automatic_pass"
+    }
   ]
 }
