@@ -725,5 +725,16 @@
         "historical_point_in_time_snapshots_not_yet_stored"
       ]
     }
-  ]
+  ],
+  "context_threshold_experiments": {
+    "spread_caution_bps": 50,
+    "depth_imbalance_caution_abs": 0.7,
+    "funding_caution_abs_decimal": 0.0005,
+    "unlock_caution_pct_float": 5,
+    "holder_top10_caution_share": 0.8,
+    "social_top_author_caution_share": 0.3,
+    "social_repeated_text_caution_share": 0.2,
+    "dex_top_pool_caution_share": 0.8,
+    "policy": "Experimental review cautions only; not calibrated entry gates or probability inputs."
+  }
 }

@@ -15,6 +15,7 @@ from spot_radar_features_v2 import (
     feature_availability,
 )
 from spot_radar_engines_v2 import evaluate_discovery_engines, apply_shared_qualification
+from spot_radar_context_analysis_v2 import evaluate_contextual_evidence
 
 
 _CONTEXT_SOURCE_KEYS = (
@@ -166,7 +167,11 @@ def build_research_snapshot(
         "extension_pct": extension if extension is not None else context.get("extension_pct"),
     }
     engines = evaluate_discovery_engines(engine_input, thresholds)
-    qualification = apply_shared_qualification(engines, context.get("quality", {}))
+    context_analysis = evaluate_contextual_evidence(context_evidence, context.get("context_thresholds"))
+    quality = dict(context.get("quality") or {})
+    if context_analysis.get("veto_reasons"):
+        quality["manipulation_status"] = "high_risk"
+    qualification = apply_shared_qualification(engines, quality)
     availability = feature_availability(features, flow)
     feature_row = {}
     for key, raw in latest.items():
@@ -183,6 +188,7 @@ def build_research_snapshot(
         "engine_input": engine_input,
         "context_evidence": context_evidence,
         "context_evidence_availability": {key: value["status"] for key, value in context_evidence.items()},
+        "context_analysis": context_analysis,
         "discovery": qualification,
         "mode": "research_only_no_order_execution",
         "probability": None,

@@ -136,3 +136,31 @@ def test_context_fusion_converts_datetime_candles_to_epoch_milliseconds():
         "orderbook": {"status": "available", "spread_bps": 3.0},
     })
     assert result["context_evidence"]["orderbook"]["status"] == "available"
+
+
+def test_context_analysis_turns_explicit_contract_flags_into_a_veto_but_not_missing_sources():
+    frame = candles()
+    decision_ms = int(frame["timestamp"].iloc[-1])
+    result = MODULE.build_research_snapshot(frame, context={
+        "source": {"observed_at_ms": decision_ms},
+        "contract_risk": {"status": "flags_available", "flags": {"is_honeypot": True}},
+        "quality": {"liquidity_status": "acceptable", "data_quality_status": "valid",
+                    "manipulation_status": "clear"},
+    })
+    assert result["context_analysis"]["risk_status"] == "high_risk"
+    assert "contract_risk_is_honeypot" in result["context_analysis"]["veto_reasons"]
+    assert result["discovery"]["qualification"]["status"] == "vetoed"
+
+
+def test_context_analysis_emits_experimental_cautions_without_probability_or_hard_veto():
+    frame = candles()
+    decision_ms = int(frame["timestamp"].iloc[-1])
+    result = MODULE.build_research_snapshot(frame, context={
+        "source": {"observed_at_ms": decision_ms},
+        "orderbook": {"status": "available", "spread_bps": 80.0,
+                      "depth_imbalance_1pct": 0.9},
+    })
+    assert result["context_analysis"]["risk_status"] == "caution"
+    assert "wide_orderbook_spread" in result["context_analysis"]["cautions"]
+    assert result["context_analysis"]["veto_reasons"] == []
+    assert result["probability"] is None
