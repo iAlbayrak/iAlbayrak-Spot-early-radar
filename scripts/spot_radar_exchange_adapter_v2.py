@@ -19,6 +19,9 @@ import pandas as pd
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from spot_radar_v2_pipeline import build_research_snapshot  # noqa: E402
+from spot_radar_derivatives_adapter_v2 import (  # noqa: E402
+    make_derivatives_exchange, collect_derivatives_context,
+)
 
 
 DEFAULT_TIMEFRAMES = ("5m", "15m", "1h", "4h")
@@ -169,7 +172,8 @@ def discover_usdt_spot_universe(exchange, min_quote_volume: float = 1_000_000,
 
 def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
                             timeframes=DEFAULT_TIMEFRAMES, limit: int = 260,
-                            trade_limit: int = 500, orderbook_limit: int = 100) -> dict:
+                            trade_limit: int = 500, orderbook_limit: int = 100,
+                            derivatives_exchange=None) -> dict:
     now_ms = int(time.time() * 1000)
     ticker = exchange.fetch_ticker(symbol)
     last = ticker.get("last")
@@ -237,6 +241,15 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
 
     book = exchange.fetch_order_book(symbol, limit=orderbook_limit)
     book_metrics = orderbook_metrics(book)
+    derivatives = None
+    if derivatives_exchange is not None:
+        try:
+            derivatives = collect_derivatives_context(derivatives_exchange, symbol)
+        except Exception as exc:
+            derivatives = {
+                "status": "unknown", "reason": "adapter_error",
+                "error_type": type(exc).__name__,
+            }
     return {
         "symbol": symbol,
         "exchange": exchange_id,
@@ -248,6 +261,9 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
             "percentage_24h": ticker.get("percentage"),
         },
         "orderbook": book_metrics,
+        "derivatives": derivatives or {
+            "status": "not_requested", "reason": "optional_public_context_disabled"
+        },
         "timeframes": timeframe_results,
         "mode": "research_only_no_order_execution",
     }
@@ -262,10 +278,13 @@ def main():
     parser.add_argument("--timeframes", nargs="+", default=list(DEFAULT_TIMEFRAMES))
     parser.add_argument("--limit", type=int, default=260)
     parser.add_argument("--trades", type=int, default=500)
+    parser.add_argument("--with-derivatives", action="store_true",
+                        help="also query public perpetual OI/funding context; no trading")
     parser.add_argument("--output", default="reports/spot_radar_v2_public_snapshot.json")
     args = parser.parse_args()
 
     exchange = make_exchange(args.exchange)
+    derivatives_exchange = make_derivatives_exchange() if args.with_derivatives else None
     try:
         symbols = [args.symbol] if args.symbol else [
             item["symbol"] for item in discover_usdt_spot_universe(
@@ -283,7 +302,8 @@ def main():
         for symbol in symbols:
             try:
                 report["snapshots"].append(collect_symbol_snapshot(
-                    exchange, args.exchange, symbol, args.timeframes, args.limit, args.trades
+                    exchange, args.exchange, symbol, args.timeframes, args.limit, args.trades,
+                    derivatives_exchange=derivatives_exchange
                 ))
             except Exception as exc:  # per-symbol failure is explicit, not a silent skip
                 report["snapshots"].append({
@@ -300,6 +320,8 @@ def main():
         }))
     finally:
         exchange.close()
+        if derivatives_exchange is not None:
+            derivatives_exchange.close()
 
 
 if __name__ == "__main__":
