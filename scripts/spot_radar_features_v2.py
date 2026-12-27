@@ -44,6 +44,20 @@ def build_ohlcv_features(candles: pd.DataFrame) -> pd.DataFrame:
         if "quote_volume" in d else d["close"] * d["volume"]
     )
     d["quote_volume"] = d["quote_volume"].fillna(d["close"] * d["volume"])
+    # Compare each UTC intraday bucket only with earlier observations from the
+    # same bucket. This prevents a high-volume Asian-session bar being judged
+    # against unrelated US-session hours.
+    if pd.api.types.is_numeric_dtype(d["timestamp"]):
+        utc_ts = pd.to_datetime(d["timestamp"], unit="ms", utc=True, errors="coerce")
+    else:
+        utc_ts = pd.to_datetime(d["timestamp"], utc=True, errors="coerce")
+    utc_bucket = utc_ts.dt.hour * 60 + utc_ts.dt.minute
+    d["time_of_day_quote_volume_median"] = d.groupby(utc_bucket, sort=False)["quote_volume"].transform(
+        lambda series: series.shift(1).rolling(20, min_periods=5).median()
+    )
+    d["time_of_day_rvol"] = _safe_div(
+        d["quote_volume"], d["time_of_day_quote_volume_median"]
+    )
     d["return_1bar_pct"] = d["close"].pct_change() * 100.0
     d["return_4bar_pct"] = d["close"].pct_change(4) * 100.0
 
@@ -147,7 +161,7 @@ def build_trade_flow_features(trades: pd.DataFrame) -> pd.DataFrame:
 def feature_availability(features: pd.DataFrame, trade_flow: Optional[pd.DataFrame] = None) -> dict:
     """Return explicit availability states; absence is never interpreted as positive."""
     result = {}
-    for name in ("rvol20", "quote_volume_z50", "trade_count_z50", "bbw20",
+    for name in ("rvol20", "time_of_day_rvol", "quote_volume_z50", "trade_count_z50", "bbw20",
                  "bbw_percentile100", "adx14", "plus_di14", "minus_di14",
                  "vwap24", "ema50", "ema200"):
         result[name] = "available" if name in features and features[name].notna().any() else "unknown"
