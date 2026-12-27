@@ -248,3 +248,12 @@ Files: `scripts/spot_radar_social_bluesky_v2.py` and `config/spot_radar_social_q
 The collector uses Bluesky's public AppView search endpoint without login or paid API access. Queries must be project-specific and bound to an exact canonical asset identity; ticker-only/very short queries are rejected. It stores post URI, author DID/handle, publication/first-seen times, engagement counts and normalized text hash. Aggregates include unique authors/posts, engagement, repeated-text share and top-author concentration.
 
 The source registry is intentionally empty. This is a Bluesky-only sample, not all social platforms. Bot likelihood remains unknown: repeated text and author concentration are descriptive automation-risk clues, not validated bot labels. Search results are not a complete historical social archive.
+
+
+## Time-purged walk-forward evaluator
+
+File: `scripts/spot_radar_walk_forward_v2.py`.
+
+This evaluator applies fixed v2 rules to user-supplied per-symbol CSVs and reports baseline/candidate +10/+20/+30 outcomes separately for train, validation and test periods. Each decision is included only when its full forward label window matures inside the same period; boundary-crossing outcomes are purged. It uses next-bar-open entry, decision-time ATR stops, stop-first same-bar handling and explicit fee/slippage assumptions.
+
+The script does not tune thresholds, fit a model, calibrate probabilities or correct a survivorship-biased universe. Period boundaries must be fixed before inspecting results. A valid independent OOS claim still requires a broad point-in-time universe, delisted coverage, enough independent events and a truly untouched test period.
