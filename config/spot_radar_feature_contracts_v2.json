@@ -1,0 +1,526 @@
+{
+  "schema_version": "2.0.0",
+  "strategy": "Volume-led Early Accumulation",
+  "mode": "research_only_no_order_execution",
+  "policy": {
+    "missing_data": "unknown_not_positive_not_automatic_pass",
+    "probability_display": "disabled_until_calibrated_out_of_sample",
+    "new_feature_release": "research_only_until_point_in_time_coverage_and_ablation_pass",
+    "evidence_aggregation": "correlated_features_grouped_into_families",
+    "threshold_policy": "experimental_parameter_grid_not_universal_hard_gates",
+    "paid_data_dependency": false
+  },
+  "engines": [
+    "volume_anomaly",
+    "early_accumulation",
+    "structural_reversal",
+    "breakout_preparation",
+    "momentum_ignition"
+  ],
+  "source_groups": [
+    {
+      "id": "grok",
+      "source": "Grok",
+      "recommendations": [
+        "volume_anomaly",
+        "price_volume_efficiency",
+        "spot_cvd_taker_flow",
+        "onchain_confirmation",
+        "social_attention",
+        "plus_20_outcomes",
+        "noise_filter"
+      ]
+    },
+    {
+      "id": "claude",
+      "source": "Claude",
+      "recommendations": [
+        "mexc_usdt_universe",
+        "quote_volume_1m",
+        "bbw_squeeze_4h",
+        "base_higher_lows",
+        "tobo_inverse_head_shoulders",
+        "btc_strength",
+        "resistance_break_1h",
+        "volume_3x"
+      ]
+    },
+    {
+      "id": "google",
+      "source": "Google",
+      "recommendations": [
+        "quote_volume_10_15m",
+        "btc_strength",
+        "bbw_squeeze",
+        "breakout_20_candles",
+        "volume_1_5_2_5x",
+        "volume_2_5x",
+        "adx_di",
+        "dynamic_atr_trailing"
+      ]
+    },
+    {
+      "id": "later_user_inputs",
+      "source": "Subsequent user-supplied research",
+      "recommendations": [
+        "mvrv_zscore",
+        "sopr",
+        "whale_wallets",
+        "exchange_netflow_reserves",
+        "spot_cvd_absorption",
+        "orderbook_depth_1_2pct",
+        "orderbook_cancel_fill",
+        "bbw_atr_vwap_rsi_macd_adx",
+        "spring_sweep_reclaim",
+        "rvol_trade_count",
+        "btc_dominance_ethbtc_breadth_sector",
+        "timeframes_5m_15m",
+        "weekly_daily_ema50_ema200_ath",
+        "token_unlock_float",
+        "marketcap_volume_ratio",
+        "liquidation_heatmaps",
+        "open_interest_funding_long_short",
+        "dex_pool_holders_organic_activity_contract_risk",
+        "verified_news_catalysts",
+        "tokenomics_revenue_tvl",
+        "github_developer_continuity",
+        "accumulation_duration_support_tests",
+        "breakout_retest",
+        "mfe_mae_target_before_stop",
+        "independent_discovery_engines",
+        "manipulation_risk"
+      ]
+    }
+  ],
+  "threshold_experiments": {
+    "quote_volume_usdt_24h": [
+      1000000,
+      10000000,
+      15000000
+    ],
+    "relative_volume_multipliers": [
+      1.5,
+      2,
+      2.5,
+      3
+    ],
+    "breakout_lookback_closed_bars": [
+      20,
+      48,
+      96
+    ],
+    "target_upside_pct": [
+      10,
+      20,
+      30
+    ],
+    "noise_filter_pct": [
+      0,
+      3,
+      5
+    ],
+    "float_ratio_hard_gate": false
+  },
+  "feature_contracts": [
+    {
+      "id": "quote_volume_rvol",
+      "disposition": "ACCEPT",
+      "engine": "volume_anomaly",
+      "layer": "volume_anomaly",
+      "timeframes": [
+        "5m",
+        "15m",
+        "1h",
+        "4h"
+      ],
+      "source": "exchange_ohlcv_or_trades",
+      "calculation": "quote_volume / prior same-symbol baseline; compare normalized rolling percentile and z-score",
+      "missing": "unknown_if_baseline_short",
+      "validation": "per-asset/timeframe/time-of-day ablation"
+    },
+    {
+      "id": "time_of_day_rvol",
+      "disposition": "ACCEPT",
+      "engine": "volume_anomaly",
+      "layer": "volume_anomaly",
+      "timeframes": [
+        "5m",
+        "15m",
+        "1h"
+      ],
+      "source": "timestamped_exchange_ohlcv",
+      "calculation": "current UTC bucket volume / median of prior matching UTC buckets",
+      "missing": "unknown_until_bucket_history_sufficient",
+      "validation": "compare raw RVOL vs time-of-day adjusted RVOL"
+    },
+    {
+      "id": "trade_count_anomaly",
+      "disposition": "ACCEPT",
+      "engine": "volume_anomaly",
+      "layer": "volume_anomaly",
+      "timeframes": [
+        "5m",
+        "15m",
+        "1h"
+      ],
+      "source": "exchange_aggregate_trades",
+      "calculation": "rolling z-score and relative count vs same-symbol baseline",
+      "missing": "unknown_without_trade_count",
+      "validation": "incremental lift beyond quote-volume RVOL"
+    },
+    {
+      "id": "price_volume_efficiency",
+      "disposition": "ACCEPT",
+      "engine": "early_accumulation",
+      "layer": "spot_demand_absorption",
+      "timeframes": [
+        "5m",
+        "15m",
+        "1h"
+      ],
+      "source": "exchange_ohlcv_and_trades",
+      "calculation": "price return and true-range expansion per quote volume; close-location/wick context",
+      "missing": "unknown_if_volume_or_history_missing",
+      "validation": "compare +20 capture and false-positive cost"
+    },
+    {
+      "id": "spot_cvd",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "early_accumulation",
+      "layer": "spot_demand_absorption",
+      "timeframes": [
+        "trade",
+        "1m",
+        "5m",
+        "15m",
+        "1h"
+      ],
+      "source": "exchange_aggressor_side_trades",
+      "calculation": "signed executed notional cumulative sum and rolling slope",
+      "missing": "unknown_not_obv_substitute",
+      "validation": "compare CVD with absorption and forward outcomes"
+    },
+    {
+      "id": "taker_buy_sell_ratio",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "early_accumulation",
+      "layer": "spot_demand_absorption",
+      "timeframes": [
+        "5m",
+        "15m",
+        "1h"
+      ],
+      "source": "exchange_agg_trades",
+      "calculation": "buyer-initiated notional / seller-initiated notional",
+      "missing": "unknown_without_aggressor_side",
+      "validation": "ablation vs CVD and raw volume"
+    },
+    {
+      "id": "absorption_support_vwap",
+      "disposition": "ACCEPT",
+      "engine": "early_accumulation",
+      "layer": "spot_demand_absorption",
+      "timeframes": [
+        "5m",
+        "15m",
+        "1h",
+        "4h"
+      ],
+      "source": "ohlcv_plus_trade_flow",
+      "calculation": "sell pressure with limited downside impact, defended support/VWAP, subsequent recovery",
+      "missing": "unknown_if_flow_or_support_missing",
+      "validation": "target-before-stop and false-positive review"
+    },
+    {
+      "id": "bbw_percentile",
+      "disposition": "ACCEPT_TEST",
+      "engine": "breakout_preparation",
+      "layer": "technical_structure",
+      "timeframes": [
+        "1h",
+        "4h",
+        "1d"
+      ],
+      "source": "exchange_ohlcv",
+      "calculation": "(BB_upper-BB_lower)/BB_middle and rolling percentile/duration",
+      "missing": "unknown_until_lookback_complete",
+      "validation": "walk-forward lookback and percentile grid"
+    },
+    {
+      "id": "adx_di",
+      "disposition": "ACCEPT_TEST",
+      "engine": "breakout_preparation",
+      "layer": "technical_structure",
+      "timeframes": [
+        "1h",
+        "4h",
+        "1d"
+      ],
+      "source": "exchange_ohlcv",
+      "calculation": "Wilder ADX14, +DI, -DI and DI spread",
+      "missing": "unknown_until_true_range_history",
+      "validation": "ablate against structure and RSI/MACD"
+    },
+    {
+      "id": "breakout_nbar",
+      "disposition": "ACCEPT_TEST",
+      "engine": "momentum_ignition",
+      "layer": "technical_structure",
+      "timeframes": [
+        "1h",
+        "4h"
+      ],
+      "source": "closed_exchange_ohlcv",
+      "calculation": "close above prior N-bar high excluding current candle; N=20/48/96",
+      "missing": "unknown_if_history_short",
+      "validation": "lookback grid plus retest and volume confirmation"
+    },
+    {
+      "id": "atr_trailing_research",
+      "disposition": "ACCEPT_TEST",
+      "engine": "momentum_ignition",
+      "layer": "outcome_validation",
+      "timeframes": [
+        "1h",
+        "4h"
+      ],
+      "source": "exchange_ohlcv",
+      "calculation": "compare ATR14 trailing multiples/regime-aware trail with structural stop baselines",
+      "missing": "unknown_if_atr_missing",
+      "validation": "net outcomes, drawdown, MFE/MAE; research only"
+    },
+    {
+      "id": "higher_lows_highs",
+      "disposition": "ACCEPT",
+      "engine": "structural_reversal",
+      "layer": "technical_structure",
+      "timeframes": [
+        "1h",
+        "4h",
+        "1d"
+      ],
+      "source": "closed_exchange_ohlcv",
+      "calculation": "confirmed pivots and monotonic latest sequence",
+      "missing": "unknown_if_pivot_history_short",
+      "validation": "ablation as one price-structure family"
+    },
+    {
+      "id": "tobo_spring_reclaim",
+      "disposition": "ACCEPT_TEST",
+      "engine": "structural_reversal",
+      "layer": "technical_structure",
+      "timeframes": [
+        "1h",
+        "4h",
+        "1d"
+      ],
+      "source": "closed_exchange_ohlcv",
+      "calculation": "pattern/sweep description plus neckline/support reclaim and retest",
+      "missing": "unknown_if_structure_incomplete",
+      "validation": "pattern only vs confirmed reclaim with flow"
+    },
+    {
+      "id": "relative_strength_regime",
+      "disposition": "ACCEPT",
+      "engine": "all",
+      "layer": "market_sector_regime",
+      "timeframes": [
+        "4h",
+        "1d",
+        "7d",
+        "30d"
+      ],
+      "source": "exchange_ohlcv_btc_eth_sector",
+      "calculation": "asset return minus benchmark and sector return",
+      "missing": "unknown_if_benchmark_missing",
+      "validation": "ablate regime and relative-strength families"
+    },
+    {
+      "id": "token_unlock_pressure",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "risk_qualification",
+      "layer": "onchain_tokenomics_holders",
+      "timeframes": [
+        "30d",
+        "90d",
+        "180d"
+      ],
+      "source": "timestamped_tokenomics_provider",
+      "calculation": "unlock notional / float and average daily spot quote volume/depth",
+      "missing": "unknown_if_schedule_or_float_unverified",
+      "validation": "incremental risk/false-positive cost"
+    },
+    {
+      "id": "mvrv_sopr_exchange_flows",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "risk_qualification",
+      "layer": "onchain_tokenomics_holders",
+      "timeframes": [
+        "daily",
+        "weekly"
+      ],
+      "source": "chain_specific_onchain_provider",
+      "calculation": "MVRV Z-score, SOPR, exchange netflow/reserve and wallet cohort changes",
+      "missing": "unknown_per_asset_chain",
+      "validation": "chain-specific walk-forward; never cross-chain impute"
+    },
+    {
+      "id": "whale_concentration",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "risk_qualification",
+      "layer": "onchain_tokenomics_holders",
+      "timeframes": [
+        "daily",
+        "weekly"
+      ],
+      "source": "timestamped_chain_labels_and_balances",
+      "calculation": "top-holder share, cohort balance changes and exchange-linked flow",
+      "missing": "unknown_if_entity_labels_uncertain",
+      "validation": "label confidence and independent outcome test"
+    },
+    {
+      "id": "orderbook_depth_slippage",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "risk_qualification",
+      "layer": "orderbook_liquidity",
+      "timeframes": [
+        "snapshot",
+        "1m"
+      ],
+      "source": "exchange_l2_orderbook",
+      "calculation": "spread, depth within +/-1% and +/-2%, impact curve and slippage",
+      "missing": "unknown_if_l2_unavailable",
+      "validation": "execution-cost calibration"
+    },
+    {
+      "id": "orderbook_cancel_fill",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "risk_qualification",
+      "layer": "orderbook_liquidity",
+      "timeframes": [
+        "trade_sequence"
+      ],
+      "source": "exchange_l2_sequence",
+      "calculation": "cancel-to-trade, replenishment and depletion rates",
+      "missing": "unknown_without_sequence_data",
+      "validation": "spoof-risk ablation"
+    },
+    {
+      "id": "derivatives_context",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "risk_qualification",
+      "layer": "derivatives_context",
+      "timeframes": [
+        "5m",
+        "15m",
+        "1h",
+        "4h"
+      ],
+      "source": "perpetual_exchange_oi_funding_liquidations",
+      "calculation": "OI delta, funding, long/short imbalance, liquidation notional and spot/perp divergence",
+      "missing": "unknown_if_contract_mapping_or_timestamps_uncertain",
+      "validation": "context-only ablation"
+    },
+    {
+      "id": "dex_discovery",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "dex_discovery_separate",
+      "layer": "dex_discovery",
+      "timeframes": [
+        "5m",
+        "1h",
+        "1d"
+      ],
+      "source": "public_dex_pool_and_chain_data",
+      "calculation": "pool liquidity, holders, organic trade activity, deployer and contract risk",
+      "missing": "unknown_or_not_eligible",
+      "validation": "separate DEX population and calibration"
+    },
+    {
+      "id": "social_attention",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "catalyst_context",
+      "layer": "fundamentals_development",
+      "timeframes": [
+        "1h",
+        "4h",
+        "1d"
+      ],
+      "source": "public_social_sources",
+      "calculation": "unique author velocity, engagement velocity, source breadth and bot/duplicate filtered sentiment",
+      "missing": "unknown_if_coverage_or_filtering_insufficient",
+      "validation": "attention-only vs price/flow incremental lift"
+    },
+    {
+      "id": "verified_catalysts",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "catalyst_context",
+      "layer": "fundamentals_development",
+      "timeframes": [
+        "event_time",
+        "1d"
+      ],
+      "source": "official_project_exchange_regulatory_sources",
+      "calculation": "source, publish time, event time, novelty, token relevance and confidence",
+      "missing": "unknown_without_primary_source",
+      "validation": "event study and false-catalyst review"
+    },
+    {
+      "id": "github_revenue_tvl",
+      "disposition": "ACCEPT_DEFER_DATA",
+      "engine": "catalyst_context",
+      "layer": "fundamentals_development",
+      "timeframes": [
+        "weekly",
+        "monthly"
+      ],
+      "source": "public_github_and_protocol_metrics",
+      "calculation": "organic developer continuity; revenue/TVL only with credible token value capture",
+      "missing": "unknown_if_mapping_or_value_capture_unverified",
+      "validation": "coverage and incremental outcome lift"
+    },
+    {
+      "id": "manipulation_risk",
+      "disposition": "ACCEPT",
+      "engine": "risk_qualification",
+      "layer": "risk_manipulation",
+      "timeframes": [
+        "snapshot",
+        "1h",
+        "1d"
+      ],
+      "source": "exchange_trades_orderbook_tokenomics",
+      "calculation": "wash-trade anomalies, thin depth, concentration, unlocks, spoofing and extreme leverage",
+      "missing": "unknown_if_required_evidence_absent",
+      "validation": "false-positive cost and risk-veto audit"
+    },
+    {
+      "id": "outcome_metrics",
+      "disposition": "ACCEPT",
+      "engine": "shared_validation",
+      "layer": "outcome_validation",
+      "timeframes": [
+        "1d",
+        "3d",
+        "7d",
+        "14d",
+        "30d"
+      ],
+      "source": "venue_specific_forward_ohlcv",
+      "calculation": "target-before-stop, +10/+20/+30 capture, MFE/MAE, time-to-target and net after costs",
+      "missing": "unmeasured_if_venue_or_forward_data_missing",
+      "validation": "walk-forward and untouched OOS"
+    }
+  ],
+  "validation_gates": [
+    "shared_point_in_time_live_replay_feature_library",
+    "closed_bars_next_executable_entry",
+    "point_in_time_universe_and_delisted_assets_when_available",
+    "conservative_same_bar_stop_target_resolution",
+    "fees_spread_slippage_and_market_impact",
+    "walk_forward_and_untouched_out_of_sample_across_regimes",
+    "baseline_each_engine_combination_and_feature_ablations",
+    "precision_recall_lift_capture_false_positive_cost_net_drawdown_mfe_mae_time_to_target",
+    "probability_calibration_before_any_probability_display"
+  ]
+}
