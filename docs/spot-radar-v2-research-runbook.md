@@ -167,4 +167,4 @@ python scripts/spot_radar_historical_universe_v2.py \
   --lifecycle-jsonl config/spot_radar_reviewed_lifecycle_v2.jsonl
 ```
 
-The lifecycle file is optional and must contain one manually reviewed official Binance event per JSONL line. Do not mark an event verified until the original announcement, exact symbol and effective timestamp have been checked. The resolver treats missing candles as unknown, not inactive or delisted. This evidence file is an audit input; it does not automatically authorize production eligibility or alter the legacy scanner.
+The optional `--lifecycle-jsonl` argument can point to a locally maintained JSONL file containing one manually reviewed official Binance event per line. No prefilled lifecycle file is included. Do not mark an event verified until the original announcement, exact symbol and effective timestamp have been checked. The resolver treats missing candles as unknown, not inactive or delisted. This evidence file is an audit input; it does not automatically authorize production eligibility or alter the legacy scanner.
