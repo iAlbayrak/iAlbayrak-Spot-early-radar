@@ -81,3 +81,14 @@ def test_snapshot_payload_contains_full_sorted_book_for_deterministic_replay():
     assert snapshot["last_update_id"] == 5
     assert snapshot["bids"] == [[10.0, 2.0], [9.0, 1.0]]
     assert snapshot["asks"] == [[11.0, 3.0], [12.0, 1.0]]
+
+
+def test_book_change_metrics_call_reductions_reductions_not_cancellations():
+    before = {"bids": [[100, 5], [99, 2]], "asks": [[101, 3]]}
+    after = {"bids": [[100, 3], [98, 4]], "asks": [[101, 5]]}
+    result = MODULE.compare_book_levels(before, after)
+    assert result["bids"]["added_quantity"] == pytest.approx(4)
+    assert result["bids"]["reduced_quantity"] == pytest.approx(4)
+    assert result["asks"]["added_quantity"] == pytest.approx(2)
+    assert result["interpretation_limit"].startswith("Displayed quantity reductions combine")
+    assert "cancellation" not in result["bids"]
