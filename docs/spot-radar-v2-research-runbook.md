@@ -155,3 +155,16 @@ python scripts/spot_radar_binance_archive_downloader_v2.py \
 ```
 
 The downloader requires the matching SHA-256 `.CHECKSUM` sidecar for every ZIP, validates the 12-column Binance spot kline CSV, retains actual quote volume and trade count, and writes a manifest. Begin with a small symbol/date sample before a broad backfill. Review `failed_archives`, `gap_count`, duplicate counts and CSV ranges. Never replay failed or checksum-unverified files. Use monthly or daily archives in separate runs; they overlap.
+
+
+## 12. Build conservative historical universe evidence
+
+After checksum-verified archive CSVs have been downloaded and audited:
+```bash
+python scripts/spot_radar_historical_universe_v2.py \
+  --input-dir data/spot_radar_v2_binance_archive \
+  --interval 1h \
+  --lifecycle-jsonl config/spot_radar_reviewed_lifecycle_v2.jsonl
+```
+
+The lifecycle file is optional and must contain one manually reviewed official Binance event per JSONL line. Do not mark an event verified until the original announcement, exact symbol and effective timestamp have been checked. The resolver treats missing candles as unknown, not inactive or delisted. This evidence file is an audit input; it does not automatically authorize production eligibility or alter the legacy scanner.
