@@ -304,6 +304,7 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
             "closed_candles": int(len(candles)),
             "first_candle_ms": int(candles.iloc[0]["timestamp"]),
             "last_closed_candle_ms": int(candles.iloc[-1]["timestamp"]),
+            "market_context": market_context,
             "snapshot": snapshot,
         }
 
