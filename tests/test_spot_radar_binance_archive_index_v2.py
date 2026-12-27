@@ -14,10 +14,10 @@ SPEC.loader.exec_module(MODULE)
 
 def test_parse_monthly_and_daily_binance_spot_archive_keys():
     monthly = MODULE.parse_kline_archive_key(
-        "data/spot/monthly/klines/AAAUSDT/1h/2024-01.zip"
+        "data/spot/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-2024-01.zip"
     )
     daily = MODULE.parse_kline_archive_key(
-        "data/spot/daily/klines/OLDUSDT/4h/2020-02-29.zip"
+        "data/spot/daily/klines/OLDUSDT/4h/OLDUSDT-4h-2020-02-29.zip"
     )
     assert monthly["symbol"] == "AAAUSDT"
     assert monthly["interval"] == "1h"
@@ -26,10 +26,10 @@ def test_parse_monthly_and_daily_binance_spot_archive_keys():
 
 
 @pytest.mark.parametrize("key", [
-    "data/futures/monthly/klines/AAAUSDT/1h/2024-01.zip",
-    "data/spot/monthly/trades/AAAUSDT/1h/2024-01.zip",
-    "data/spot/monthly/klines/AAAUSDT/1h/not-a-date.zip",
-    "data/spot/monthly/klines/AAAUSDT/1h/2024-01.csv",
+    "data/futures/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-2024-01.zip",
+    "data/spot/monthly/trades/AAAUSDT/1h/AAAUSDT-1h-2024-01.zip",
+    "data/spot/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-not-a-date.zip",
+    "data/spot/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-2024-01.csv",
 ])
 def test_reject_non_spot_or_non_kline_or_malformed_keys(key):
     assert MODULE.parse_kline_archive_key(key) is None
@@ -37,8 +37,8 @@ def test_reject_non_spot_or_non_kline_or_malformed_keys(key):
 
 def test_archive_index_keeps_delisting_and_membership_unknown():
     index = MODULE.build_archive_index([
-        {"key": "data/spot/monthly/klines/OLDUSDT/1h/2020-01.zip", "size_bytes": 123},
-        {"key": "data/spot/monthly/klines/OLDUSDT/1h/2020-02.zip", "size_bytes": 456},
+        {"key": "data/spot/monthly/klines/OLDUSDT/1h/OLDUSDT-1h-2020-01.zip", "size_bytes": 123},
+        {"key": "data/spot/monthly/klines/OLDUSDT/1h/OLDUSDT-1h-2020-02.zip", "size_bytes": 456},
     ], 999)
     assert index["symbol_count"] == 1
     row = index["series"][0]
@@ -54,7 +54,7 @@ def test_parse_s3_list_objects_page_and_continuation_token():
     <ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
       <IsTruncated>true</IsTruncated>
       <NextContinuationToken>opaque-token</NextContinuationToken>
-      <Contents><Key>data/spot/monthly/klines/AAAUSDT/1h/2024-01.zip</Key>
+      <Contents><Key>data/spot/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-2024-01.zip</Key>
       <Size>321</Size><LastModified>2024-02-01T00:00:00.000Z</LastModified></Contents>
     </ListBucketResult>"""
     page = MODULE.parse_list_objects_xml(xml)
@@ -67,11 +67,11 @@ def test_list_archive_objects_paginates_and_stops_when_complete():
     pages = [
         b"""<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
         <IsTruncated>true</IsTruncated><NextContinuationToken>next</NextContinuationToken>
-        <Contents><Key>data/spot/monthly/klines/AAAUSDT/1h/2024-01.zip</Key><Size>10</Size></Contents>
+        <Contents><Key>data/spot/monthly/klines/AAAUSDT/1h/AAAUSDT-1h-2024-01.zip</Key><Size>10</Size></Contents>
         </ListBucketResult>""",
         b"""<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
         <IsTruncated>false</IsTruncated>
-        <Contents><Key>data/spot/monthly/klines/BBBUSDT/1h/2024-01.zip</Key><Size>20</Size></Contents>
+        <Contents><Key>data/spot/monthly/klines/BBBUSDT/1h/BBBUSDT-1h-2024-01.zip</Key><Size>20</Size></Contents>
         </ListBucketResult>""",
     ]
     requested = []
