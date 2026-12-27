@@ -189,20 +189,19 @@ def collect_archive_index(kinds: list[str], intervals: list[str], observed_at_ms
     for kind in kinds:
         if kind not in ALLOWED_KINDS:
             raise ValueError(f"unsupported archive kind: {kind}")
-        for interval in intervals:
-            if not interval or "/" in interval:
-                raise ValueError("invalid interval")
-            prefix = f"{ARCHIVE_ROOT}/{kind}/klines/"
-            # Filter locally after listing: S3 keys are grouped by symbol before interval.
-            objects, audit = list_archive_objects(prefix, fetch_page=fetch_page)
-            selected = []
-            for obj in objects:
-                parsed = parse_kline_archive_key(obj["key"])
-                if parsed and parsed["interval"] == interval and parsed["archive_kind"] == kind:
-                    selected.append(obj)
-            all_objects.extend(selected)
-            page_audits.append({"prefix": prefix, "requested_interval": interval, **audit,
-                                "matching_objects": len(selected)})
+        if not intervals or any(not interval or "/" in interval for interval in intervals):
+            raise ValueError("invalid interval list")
+        prefix = f"{ARCHIVE_ROOT}/{kind}/klines/"
+        # List each archive family once; filter intervals locally to avoid repeated bucket scans.
+        objects, audit = list_archive_objects(prefix, fetch_page=fetch_page)
+        selected_by_interval = {interval: [] for interval in intervals}
+        for obj in objects:
+            parsed = parse_kline_archive_key(obj["key"])
+            if parsed and parsed["archive_kind"] == kind and parsed["interval"] in selected_by_interval:
+                selected_by_interval[parsed["interval"]].append(obj)
+        all_objects.extend(obj for rows in selected_by_interval.values() for obj in rows)
+        page_audits.append({"prefix": prefix, "requested_intervals": list(intervals), **audit,
+                            "matching_objects_by_interval": {key: len(value) for key, value in selected_by_interval.items()}})
     # Remove duplicate keys if the same broad prefix was requested for multiple intervals.
     unique = {obj["key"]: obj for obj in all_objects}
     index = build_archive_index(list(unique.values()), observed)
