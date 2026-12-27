@@ -118,3 +118,22 @@ File: `scripts/spot_radar_contract_risk_adapter_v2.py`
 
 
 Combined DEX orchestration: `scripts/spot_radar_dex_research_v2.py` calls the DexScreener pool adapter and GoPlus contract-risk adapter independently. A timeout or missing response from one provider does not erase the other provider's result; each side retains its own availability state.
+
+
+## Deferred data readiness registry and point-in-time validation
+
+Machine-readable registry: `config/spot_radar_deferred_data_sources_v2.json`.
+
+It records the exact unresolved fields, acceptable source classes, identity keys, point-in-time requirements, prohibited substitutions and validation gates for on-chain MVRV/SOPR/whale/exchange flows; unlock/float/holder data; social/catalyst data; liquidation events; sequenced orderbooks; historical/delisted universe; and legacy integration. These families remain deferred until source and historical coverage are demonstrated. The registry is not a claim that the feeds have been implemented.
+
+### Provenance guard
+
+File: `scripts/spot_radar_point_in_time_records_v2.py`.
+
+External observations must include feature, asset identity, source, observed time, as-of time and availability status. Future-dated observations are rejected. Stale and unknown values are not passed through as numeric zero or boolean false. Derived on-chain features can carry methodology version and raw source reference. This is a validation seam, not a data provider.
+
+### Legacy scanner bridge
+
+File: `scripts/spot_radar_legacy_bridge_v2.py`.
+
+A read-only bridge maps the legacy scanner's `ts` OHLCV frame into the v2 shared pipeline. It rejects future candles and insufficient history. It does not change the legacy scanner, notifier, workflows or live behavior. Production/shadow integration remains a separate release gate requiring explicit approval.
