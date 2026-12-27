@@ -75,6 +75,12 @@ def validate_float_snapshot(snapshot: dict) -> dict:
 
 def assess_unlock_asof(record: dict, float_snapshots: list[dict], decision_time_ms: int) -> dict:
     decision_time_ms = int(decision_time_ms)
+    if int(record["effective_at_ms"]) <= decision_time_ms:
+        return {
+            "status": "event_already_effective",
+            "reason": "unlock_effective_time_is_not_after_decision",
+            "unlock_pct_float": None,
+        }
     if int(record["published_at_ms"]) > decision_time_ms or int(record["observed_at_ms"]) > decision_time_ms:
         return {
             "status": "not_available_at_decision",
