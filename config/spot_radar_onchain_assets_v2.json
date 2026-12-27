@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "provider": "Coin Metrics Community API",
+  "api_key_required": false,
+  "assets": [],
+  "notes": [
+    "Configure only after verifying exact Coin Metrics provider asset ID and canonical chain-native/contract identity.",
+    "This adapter derives MVRV ratio from CapMrktCurUSD / CapRealUSD only when both are returned.",
+    "It does not provide SOPR, whale labels or exchange netflows.",
+    "Historical API rows lack archived publication/revision timestamps and are not eligible for point-in-time backtests."
+  ]
+}
