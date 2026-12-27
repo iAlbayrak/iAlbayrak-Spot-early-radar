@@ -268,18 +268,21 @@ When `--include-liquidations` is supplied, the spot depth/trade stream and match
 The walk-forward evaluator also skips any symbol file with missing or irregular candle intervals rather than treating a fixed number of rows as a fixed elapsed-time horizon. The skipped symbol and spacing audit are included in the report.
 
 
-## Binance public historical archive index (new research utility)
+## Explicit Binance public archive manifest (research-only)
 
 File: `scripts/spot_radar_binance_archive_index_v2.py`.
 
-The utility paginates the public Binance Data Vision bucket listing under `data/spot/{daily,monthly}/klines/`, parses dated spot-kline ZIP object keys, and writes a symbol/interval archive inventory with object counts, date bounds, sizes and listing completeness. It uses no API key and does not download ZIP contents.
+This utility constructs candidate public file URLs from exact user-supplied symbols, intervals and UTC date ranges. It does **not** enumerate the underlying bucket, and every generated key remains `candidate_unverified` until the official public ZIP and matching `.CHECKSUM` sidecar are downloaded and verified.
 
-Example (manual, public read-only request):
+Example:
 ```bash
-python scripts/spot_radar_binance_archive_index_v2.py --kinds monthly daily --intervals 1h 4h
+python scripts/spot_radar_binance_archive_index_v2.py \
+  --symbols BTCUSDT,ETHUSDT --intervals 1h 4h \
+  --start 2024-01-01T00:00:00Z --end 2026-01-01T00:00:00Z \
+  --kind monthly --output reports/spot_radar_v2_binance_explicit_archive_manifest.json
 ```
 
-The index is an archive-discovery aid, **not** a historical listing/delisting database. A listed archive object proves only that the dated file is present in the public archive. Missing objects do not prove a market was delisted or never listed; archive date bounds do not establish tradability or exact effective lifecycle dates. Daily/monthly objects can overlap and must not be double-counted. Before using any series in replay, download the selected ZIPs, verify checksums where available, inspect schemas, deduplicate candle timestamps, audit gaps and build a point-in-time membership source independently. The live endpoint was not smoke-tested in CI; fixture tests validate XML parsing and pagination only.
+**Access-path restriction:** Binance's public-data README documents direct downloads from `data.binance.vision` and points to its official Python/shell helper scripts. Binance's reply in [official repository issue #511](https://github.com/binance/binance-public-data/issues/511) says the direct S3 bucket-listing hostname is not a supported endpoint and instructs users to rely on `data.binance.vision` and its listed endpoints/helpers. This project therefore does not use direct S3 bucket listing or guessed mirrors. The explicit manifest only builds documented file URLs; it does not assert that a file exists. A failed file request is an unknown/missing archive observation, not evidence of delisting.
 
 
 ## Checksum-verified Binance archive downloader (new research utility)
@@ -297,7 +300,7 @@ python scripts/spot_radar_binance_archive_downloader_v2.py \
   --kind monthly --output-dir data/spot_radar_v2_binance_archive
 ```
 
-The downloader intentionally processes one archive kind per run. Do not mix daily and monthly archives in one replay because their time ranges overlap. Monthly archives are suitable for broad historical backfills; daily archives can be selected separately for finer edge-period coverage. The downloader is not yet a verified live-data result: run it manually against the generated index, inspect the manifest and all failures, then run candle and membership audits before replay.
+The downloader intentionally processes one archive kind per run. Do not mix daily and monthly archives in one replay because their time ranges overlap. Monthly archives are suitable for broad historical backfills; daily archives can be selected separately for finer edge-period coverage. The downloader was live-smoke-tested against one BTCUSDT 1h monthly archive. Broad downloads remain to be run manually in bounded batches; inspect the manifest and all failures, then run candle and membership audits before replay.
 
 
 ## Conservative historical universe evidence builder
