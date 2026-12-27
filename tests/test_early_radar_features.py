@@ -580,8 +580,12 @@ def test_live_performance_and_missed_mover_audit_schedules_are_explicit():
     assert "Paused on user request" in live
     assert "schedule:" not in live
     assert "cron:" not in live
-    assert 'cron: "17 1 * * 1,4"' in performance
-    assert 'cron: "37 1 * * *"' in missed
+    assert "Scheduled performance audits paused" in performance
+    assert "schedule:" not in performance
+    assert "cron:" not in performance
+    assert "Scheduled missed-mover audits paused" in missed
+    assert "schedule:" not in missed
+    assert "cron:" not in missed
     assert "--auto-top-gainers 20" in missed
     assert "telegram_notify.py" not in missed
     for name in (
