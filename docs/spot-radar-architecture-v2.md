@@ -22,18 +22,18 @@ The machine-readable status is in `config/early_radar_rules.json` under `researc
 
 | Layer | Required evidence | Current status |
 |---|---|---|
-| 1. Universe and execution quality | Broad spot universe, quote volume, spread, depth, slippage and listing/data quality | Partial |
-| 2. Volume anomaly | RVOL, volume Z-score, trade count and time-of-day baseline | Partial |
-| 3. Spot demand/absorption | Trade-derived Spot CVD, taker ratio, price impact and support/VWAP absorption | Not integrated |
-| 4. On-chain, holders and tokenomics | MVRV, SOPR, whale cohorts, exchange netflow/reserves, float, unlock pressure and concentration | Not integrated |
-| 5. Derivatives and liquidation context | OI, funding, long/short imbalance, liquidations, sweep/reclaim and spot/perpetual divergence | Not integrated |
-| 6. Order-book liquidity | Spread, ±1%/±2% depth, cancellation/fill behavior and slippage curve | Partial |
-| 7. Technical structure | Weekly/daily/4h context, EMA50/200, bases, ATH price discovery, BBW, ADX/DI and breakout/retest | Partial |
-| 8. Catalysts and fundamentals | Verified news/listings, tokenomics events, organic development, protocol revenue and token value capture | Not integrated |
-| 9. Market and sector regime | BTC regime, BTC dominance, ETH/BTC, breadth, sector strength and coin relative strength | Partial |
-| 10. DEX discovery | Pool liquidity, holder growth, organic activity and contract/deployer risk | Not integrated; separate universe |
-| 11. Risk and manipulation | Wash-trading, spoofing, thin depth, concentrated supply, exchange inflows, unlock and leverage risk | Not integrated |
-| 12. Outcome validation | Forward targets, target-before-stop, MFE/MAE, time-to-target and net-after-cost outcomes | Partial |
+| 1. Universe and execution quality | Active USDT spot universe, 24h quote volume, spread/depth snapshot and data quality | Partial — public spot universe and book snapshot |
+| 2. Volume anomaly | RVOL, volume Z-score, UTC time-of-day baseline and trade-count anomaly | Partial — RVOL/Z-score/TOD; quote volume estimated, trade count unavailable |
+| 3. Spot demand/absorption | Trade-derived Spot CVD, taker ratio, price impact and support/VWAP absorption | Partial — recent verified Binance aggressor-side sample and derived support/spring; no historical trade archive |
+| 4. On-chain, holders and tokenomics | MVRV, SOPR, whale cohorts, exchange netflow/reserves, float, unlock pressure and concentration | Not integrated — free broad point-in-time source not established |
+| 5. Derivatives and liquidation context | OI, funding, long/short imbalance, liquidations, sweep/reclaim and spot/perpetual divergence | Partial — public OI/funding and optional ratios; liquidations/history not validated |
+| 6. Order-book liquidity | Spread, ±1%/±2% depth, cancellation/fill behavior and slippage curve | Partial — current spread/depth snapshot; no sequence/cancel-fill or impact model |
+| 7. Technical structure | Weekly/daily/4h context, EMA50/200, bases, ATH price discovery, BBW, ADX/DI and breakout/retest | Partial — OHLCV BBW/ADX/DI/VWAP/EMA, support, spring, confirmed higher lows and 20/48/96 levels |
+| 8. Catalysts and fundamentals | Verified news/listings, tokenomics events, organic development, protocol revenue and token value capture | Not integrated — primary-source and point-in-time registry pending |
+| 9. Market and sector regime | BTC regime, BTC dominance, ETH/BTC, breadth, sector strength and coin relative strength | Partial — BTC EMA50/200, asset-vs-BTC and ETH-vs-BTC; dominance/breadth pending |
+| 10. DEX discovery | Pool liquidity, holder growth, organic activity and contract/deployer risk | Partial — public pool/liquidity/volume/txns/age; holders and contract risk unknown |
+| 11. Risk and manipulation | Wash-trading, spoofing, thin depth, concentrated supply, exchange inflows, unlock and leverage risk | Not integrated — current book snapshot alone is insufficient |
+| 12. Outcome validation | Forward targets, target-before-stop, MFE/MAE, time-to-target and net-after-cost outcomes | Partial — single-symbol replay, next-bar entry, structural/fixed/dynamic ATR exits; broad universe pending |
 
 **Status discipline:** partial means only the explicitly listed existing subset is present. A planned metric is not a live feature. Missing data is `unknown`, never a bullish score or an implicit pass.
 
@@ -96,9 +96,8 @@ The source-by-source disposition, full feature calculation contracts, threshold 
 
 Research-only OHLCV/trade primitives are in `scripts/spot_radar_features_v2.py`. They calculate past-only volume baselines, BBW, ADX/DI, VWAP, EMA50/200, prior 20/48/96-bar levels, ATR comparison levels and signed executed-trade CVD when aggressor-side semantics are verified. They do not rank candidates or affect Telegram.
 
-**Integration status:** feature contracts and deterministic primitives exist; external feeds (on-chain, social, tokenomics, derivatives, L2 orderbook, DEX and fundamentals) are not connected. The new primitives are not yet the shared live/replay scoring path. This architecture is not production-complete until that shared path, point-in-time data adapters, broad historical replay and out-of-sample validation are implemented and pass.
+**Integration status:** a free/public CCXT spot adapter, optional Binance USD-M perpetual context adapter, public DexScreener pool adapter, shared point-in-time research pipeline and single-symbol replay now exist on this branch. The spot adapter supplies closed OHLCV, a recent verified aggressor-side trade sample, order-book spread/depth and BTC/ETH benchmark context. The DEX adapter is separate from CEX spot. The derivatives adapter supplies OI/funding where supported. On-chain MVRV/SOPR, whale labels, unlocks, social attention, verified catalysts, protocol fundamentals and GitHub continuity remain deferred because broad, reliable, free, point-in-time data coverage is not yet established.
 
+The shared research entry point `scripts/spot_radar_v2_pipeline.py` is called by both the public spot collector and `scripts/spot_radar_v2_replay.py`. The replay uses only the decision-time historical prefix, enters at the next bar open, and compares fixed ATR, prior-20-bar structural support and causal dynamic ATR trails. Dynamic stops use only prior-bar ATR and prior high-water marks. This is a shared research path, not a live production scanner path.
 
-The isolated shared research entry point is `scripts/spot_radar_v2_pipeline.py`. It consumes one symbol's closed OHLCV, optional aggressor-side trades and timestamp-aligned context, then calls the v2 feature primitives and independent discovery engines. A future live adapter and replay adapter can call this same entry point. It is not currently wired into the legacy live scanner or notifier.
-
-The outcome evaluator `scripts/spot_radar_v2_outcomes.py` measures +10/+20/+30 target paths, target/stop ordering, MFE/MAE, time-to-target and round-trip fees/slippage. Same-bar stop/target collisions resolve stop-first. It is a research measurement primitive and is not yet wired to a broad point-in-time historical universe.
+Measurement limitations remain material: CCXT unified OHLCV quote volume is estimated as close × base volume; trade count is unknown; recent trades are not a historical tick archive; current order-book depth cannot measure cancellation/spoofing; DEX pool activity does not prove organic users or contract safety; and the replay is currently one symbol/CSV at a time. No broad historical point-in-time universe or out-of-sample performance claim exists. The modules remain isolated from the legacy scanner and Telegram notifier.
