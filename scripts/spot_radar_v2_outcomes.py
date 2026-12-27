@@ -60,7 +60,7 @@ def evaluate_forward_path(
         same_bar_ambiguous = False
         for idx, row in d.iterrows():
             stop_touched = float(row["open"]) <= stop or float(row["low"]) <= stop
-            target_touched = float(row["high"]) >= target_price * (1.0 - 1e-12) * (1.0 - 1e-12)
+            target_touched = float(row["high"]) >= target_price * (1.0 - 1e-12) * (1.0 - 1e-12) * (1.0 - 1e-12)
             if stop_touched and target_touched:
                 same_bar_ambiguous = True
                 break
