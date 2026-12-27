@@ -626,6 +626,35 @@
         "contract_and_deployer_security_unknown",
         "ticker_only_mapping_not_allowed"
       ]
+    },
+    {
+      "id": "goplus_public_contract_risk",
+      "status": "implemented_research_only",
+      "path": "scripts/spot_radar_contract_risk_adapter_v2.py",
+      "auth_required": false,
+      "supported_chains": [
+        "ethereum",
+        "bsc",
+        "polygon",
+        "arbitrum",
+        "optimism",
+        "base",
+        "avalanche"
+      ],
+      "fields": [
+        "honeypot_flag",
+        "open_source_flag",
+        "proxy_flag",
+        "mintability",
+        "owner_control_flags",
+        "buy_sell_tax"
+      ],
+      "limitations": [
+        "unsupported_chains_unknown",
+        "provider_flags_are_not_a_safety_guarantee",
+        "not_an_independent_contract_audit",
+        "historical_point_in_time_snapshots_not_yet_stored"
+      ]
     }
   ]
 }
