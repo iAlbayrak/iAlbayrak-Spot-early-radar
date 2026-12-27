@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "provider": "Bluesky public AppView API",
+  "api_key_required": false,
+  "limit_per_query": 100,
+  "assets": [],
+  "notes": [
+    "Configure exact canonical chain/contract identity and project-specific search terms only.",
+    "Bluesky coverage is partial social attention, not total market sentiment.",
+    "Bot likelihood is not estimated without validated labeled account history."
+  ]
+}
