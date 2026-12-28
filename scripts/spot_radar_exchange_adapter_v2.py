@@ -106,7 +106,7 @@ def clip_trades_to_closed_bar(trades: pd.DataFrame | None, closed_candles: pd.Da
     if trades is None or trades.empty or closed_candles.empty:
         return None
     cutoff_ms = int(closed_candles.iloc[-1]["timestamp"]) + int(timeframe_ms)
-    clipped = trades[trades["timestamp"] <= cutoff_ms].copy().reset_index(drop=True)
+    clipped = trades[trades["timestamp"] < cutoff_ms].copy().reset_index(drop=True)
     return clipped if not clipped.empty else None
 
 
