@@ -19,6 +19,7 @@ def test_scan_decision_reader_keeps_only_candidate_timeframes_and_deduplicates(t
                 "snapshot": {
                     "features": {"timestamp": 1000, "atr14": 2, "close": 10},
                     "discovery": {"candidate_engines": ["volume_anomaly"]},
+                    "target_plan": {"scenarios": [{"upside_pct": 22.5}, {"upside_pct": 105.0}]},
                 },
             },
             "1h": {
@@ -36,6 +37,7 @@ def test_scan_decision_reader_keeps_only_candidate_timeframes_and_deduplicates(t
     assert len(decisions) == 1
     assert decisions[0]["timeframe"] == "5m"
     assert decisions[0]["candidate_engines"] == ["volume_anomaly"]
+    assert decisions[0]["target_percentages"] == [22.5, 105.0]
 
 
 def test_engine_episode_summary_counts_only_that_engine():
@@ -52,3 +54,17 @@ def test_engine_episode_summary_counts_only_that_engine():
     summary = MODULE._summarize(rows, "volume_anomaly")
     assert summary["events"] == 1
     assert summary["targets"]["10"]["target_hits"] == 1
+
+
+
+def test_dynamic_target_summary_includes_100_percent_plus():
+    rows = [{
+        "candidate_engines": ["momentum_ignition"],
+        "outcome": {"targets": {
+            "22.5": {"state": "target_hit"},
+            "105": {"state": "not_reached"},
+        }},
+    }]
+    summary = MODULE._summarize(rows)
+    assert summary["targets"]["22.5"]["target_hits"] == 1
+    assert summary["targets"]["105"]["not_reached_or_other"] == 1
