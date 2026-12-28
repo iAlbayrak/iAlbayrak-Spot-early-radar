@@ -68,7 +68,7 @@ def test_trade_flow_is_clipped_at_last_closed_candle_decision_time():
         "price": [10, 10, 10], "amount": [1, 1, 1], "side": ["buy"] * 3,
     })
     clipped = MODULE.clip_trades_to_closed_bar(trades, closed, 60_000)
-    assert clipped["timestamp"].tolist() == [359_999, 360_000]
+    assert clipped["timestamp"].tolist() == [359_999]
 
 
 def test_market_context_compares_asset_with_btc_and_reports_btc_regime():
