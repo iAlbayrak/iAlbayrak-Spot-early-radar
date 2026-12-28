@@ -28,7 +28,7 @@ From the repository root:
 python scripts/binance_spot_full_universe_scan.py
 \`\`\`
 
-The default command scans all currently active Binance Spot pairs on 5m/15m/1h/4h, then enriches up to 100 candidates with recent trades and one order-book snapshot.
+The default command scans all currently active Binance Spot pairs on 5m/15m/1h/4h, attempts recent trades for every symbol on 5m, then enriches up to 100 candidates with one order-book snapshot.
 
 Optional controls:
 
@@ -50,7 +50,7 @@ python scripts/binance_spot_full_universe_scan.py --deep-candidate-limit 0
 - All active pairs are scanned even when liquidity is low. Liquidity remains a qualification/risk dimension, not an exclusion filter.
 - Quote-volume units differ by quote asset; no cross-quote ranking is inferred from raw native quote volume.
 - The broad OHLCV feature path estimates quote volume from close × base volume where the CCXT candle schema lacks quote volume. It is not Binance's exact executed quote volume.
-- Recent trades are a rolling public sample, not a historical trade archive. One L2 snapshot cannot establish cancellation, spoofing or replenishment behavior.
+- Recent trades are a rolling public sample, not a historical trade archive; symbols where the endpoint fails or returns no usable trades retain unknown Spot CVD. One L2 snapshot cannot establish cancellation, spoofing or replenishment behavior.
 - The scan's current-universe results are not PIT-eligible historical data. Historical evaluation still requires archived membership, lifecycle events, and data observed at the historical decision time.
 - On-chain whale attribution, SOPR, MVRV Z-score, verified unlock schedules, social bot classification, complete liquidation history and historical L2 remain unknown unless independently configured and validated. No placeholder or proxy is scored as positive evidence.
 - No success rate or probability is produced by this scanner. Forward performance must be measured from timestamped post-installation decisions after outcomes mature.
