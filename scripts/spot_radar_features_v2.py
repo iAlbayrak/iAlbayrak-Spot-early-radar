@@ -126,6 +126,7 @@ def build_ohlcv_features(candles: pd.DataFrame) -> pd.DataFrame:
     base_width_pct = d["base_range_width_48_pct"]
     base_width_percentile = base_width_pct.rolling(100, min_periods=40).rank(pct=True)
     d["base_range_percentile100"] = base_width_percentile
+    d["prior_base_range_width_48_pct"] = d["base_range_width_48_pct"].shift(1)
     base_compressed = base_width_percentile <= 0.20
     base_groups = (~base_compressed.fillna(False)).cumsum()
     d["base_duration_48_bars"] = base_compressed.fillna(False).groupby(base_groups).cumsum()
@@ -240,7 +241,7 @@ def feature_availability(features: pd.DataFrame, trade_flow: Optional[pd.DataFra
     for name in ("rvol20", "time_of_day_rvol", "quote_volume_z50", "trade_count_z50", "bbw20",
                  "bbw_percentile100", "adx14", "plus_di14", "minus_di14",
                  "vwap24", "ema50", "ema200", "rsi14", "macd_histogram",
-                 "base_range_width_48_pct", "base_range_percentile100", "base_duration_48_bars",
+                 "base_range_width_48_pct", "prior_base_range_width_48_pct", "base_range_percentile100", "base_duration_48_bars",
                  "support_test_count_48", "bbw_squeeze_duration_bars", "breakout_retest_20",
                  "ath_price_discovery"):
         result[name] = "available" if name in latest.index and pd.notna(latest[name]) else "unknown"
