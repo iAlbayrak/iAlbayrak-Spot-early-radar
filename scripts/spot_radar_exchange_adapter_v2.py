@@ -288,6 +288,7 @@ def collect_symbol_snapshot(exchange, exchange_id: str, symbol: str,
         trades = normalized_trades if timeframe == timeframes[0] else None
         market_context = build_market_context(candles, timeframe, benchmark_cache)
         context = {
+            "decision_time_ms": observed_at_ms,
             "relative_strength_pct": market_context["relative_strength_vs_btc_pct"],
             "market_context": market_context,
             "quality": {
