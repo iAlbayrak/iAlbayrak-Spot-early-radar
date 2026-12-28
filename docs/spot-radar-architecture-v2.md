@@ -131,3 +131,12 @@ This is distinct from historical replay: it measures only decisions actually rec
 
 
 The historical archive planner also supports \`--all-spot\` in \`scripts/spot_radar_current_universe_archive_plan_v2.py\`, generating explicit Binance Data Vision archive candidates for all currently trading Spot symbols across quote assets without a top-N or quote-volume cutoff. It only creates a manifest; archive objects still require checksum-verified downloads, and today's active universe does not reconstruct delisted historical membership.
+
+
+## Uncapped, evidence-qualified upside objectives
+
+The shared pipeline now attaches \`target_plan\` using \`scripts/spot_radar_target_planner_v2.py\`. The plan is not restricted to +20/+30: it considers nearest overhead prior-high/ATH levels, a pre-breakout 48-bar base-height measured move only after breakout confirmation, and 1.5x/2.5x/4x/6x/8x decision-time ATR extensions. Output bands include below +20%, +20–30%, +30–50%, +50–100% and +100%+.
+
+The planner also attaches supporting/missing evidence for volume expansion, positive executed Spot flow, relative strength, ADX/DI, VWAP, BTC regime, breakout confirmation and liquidity. A +100%+ level is explicitly an extreme-stretch scenario; it is not a forecast or calibrated probability. Missing supply/unlock, contract, liquidity or market evidence remains a risk flag. The prior base width is shifted one candle so the breakout candle cannot inflate its own measured-move projection.
+
+The post-installation evaluator reads each recorded snapshot's own target levels and measures those exact percentage scenarios against matured future candles, with next-bar-open entry, decision-time ATR stop, fees/slippage and conservative same-bar handling. Until enough post-installation decisions mature, no forward success rate exists.
