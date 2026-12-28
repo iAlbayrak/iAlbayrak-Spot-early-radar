@@ -45,7 +45,7 @@ def read_scan_decisions(paths):
                         candle_ts, atr, close = int(candle_ts), float(atr), float(close)
                     except (TypeError, ValueError):
                         continue
-                    if atr <= 0 or close <= 0:
+                    if pd.isna(atr) or pd.isna(close) or atr <= 0 or close <= 0:
                         continue
                     decisions.append({
                         "symbol": row["symbol"], "timeframe": timeframe,
@@ -80,7 +80,7 @@ def _closed_future(exchange, symbol, timeframe, decision_ms, bars, now_ms):
 
 
 def _summarize(records, engine=None):
-    selected = [r for r in records if engine is None or engine in r["candidate_engines"]]
+    selected = [r for r in records if engine is None or (r.get("episode_engine") == engine if "episode_engine" in r else engine in r["candidate_engines"])]
     result = {"events": len(selected), "targets": {}}
     for target in (10, 20, 30):
         states = [r["outcome"]["targets"][str(target)]["state"] for r in selected]
