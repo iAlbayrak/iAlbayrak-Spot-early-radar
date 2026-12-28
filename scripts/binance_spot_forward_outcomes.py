@@ -38,6 +38,8 @@ def read_scan_decisions(paths):
                     if not engines:
                         continue
                     features = snapshot.get("features") or {}
+                    target_plan = snapshot.get("target_plan") or {}
+                    target_percentages = sorted({round(float(item["upside_pct"]), 4) for item in target_plan.get("scenarios", []) if float(item.get("upside_pct", 0)) > 0})
                     candle_ts = features.get("timestamp")
                     atr = features.get("atr14")
                     close = features.get("close")
@@ -52,6 +54,8 @@ def read_scan_decisions(paths):
                         "candle_timestamp_ms": candle_ts,
                         "candidate_engines": sorted(set(engines)),
                         "decision_close": close, "decision_atr14": atr,
+                        "target_percentages": target_percentages or [10.0, 20.0, 30.0],
+                        "target_scenarios": target_plan.get("scenarios", []),
                         "scan_source": str(path),
                     })
     # Stable deduplication protects against the same scan file being passed twice.
@@ -82,15 +86,21 @@ def _closed_future(exchange, symbol, timeframe, decision_ms, bars, now_ms):
 def _summarize(records, engine=None):
     selected = [r for r in records if engine is None or (r.get("episode_engine") == engine if "episode_engine" in r else engine in r["candidate_engines"])]
     result = {"events": len(selected), "targets": {}}
-    for target in (10, 20, 30):
-        states = [r["outcome"]["targets"][str(target)]["state"] for r in selected]
+    target_keys = sorted({
+        key for row in selected for key in row["outcome"].get("targets", {})
+    }, key=lambda value: float(value))
+    for target in target_keys:
+        states = [r["outcome"]["targets"][target]["state"] for r in selected
+                  if target in r["outcome"].get("targets", {})]
+        denominator = len(states)
         hits = sum(state == "target_hit" for state in states)
         stopped = sum(state in {"stop_hit_first", "stop_first_same_bar_ambiguous"} for state in states)
-        result["targets"][str(target)] = {
+        result["targets"][target] = {
             "target_hits": hits,
-            "target_before_stop_rate_pct": round(100 * hits / len(selected), 4) if selected else None,
+            "target_before_stop_rate_pct": round(100 * hits / denominator, 4) if denominator else None,
             "stop_first_or_ambiguous": stopped,
-            "not_reached_or_other": len(selected) - hits - stopped,
+            "not_reached_or_other": denominator - hits - stopped,
+            "measured_events": denominator,
         }
     return result
 
@@ -120,7 +130,7 @@ def evaluate_post_installation(exchange, decisions, horizon_bars=168,
                             "reason": "invalid_decision_atr_stop"})
             continue
         outcome = evaluate_forward_path(
-            future, entry, stop, target_returns_pct=(10.0, 20.0, 30.0),
+            future, entry, stop, target_returns_pct=tuple(row["target_percentages"]),
             fee_pct_per_side=fee_pct_per_side,
             slippage_pct_per_side=slippage_pct_per_side,
         )
