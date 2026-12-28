@@ -58,3 +58,20 @@ python scripts/binance_spot_full_universe_scan.py --deep-candidate-limit 0
 ## Release status
 
 This is an all-active-pair scanning entry point on the research branch, not a claim that every external data family is now available. The scanner should first be run manually and its universe count, error count, data coverage and output integrity inspected before considering a recurring shadow process. No scan or test workflow is started automatically by adding this module.
+
+
+## Post-installation forward performance
+
+Each full-universe scan writes one JSONL decision file. After a candidate has had enough time to mature, evaluate those scan records against Binance public candles:
+
+\`\`\`bash
+python scripts/binance_spot_forward_outcomes.py \\
+  --scan-jsonl reports/spot_radar_full_universe/scan_YYYYMMDDTHHMMSSZ.jsonl \\
+  --horizon-bars 168 \\
+  --atr-stop-multiple 2.0 \\
+  --output reports/spot_radar_post_installation_forward.json
+\`\`\`
+
+The evaluator uses the next candle open as entry, a 2x decision-time ATR14 stop, 168 closed future bars, 0.1% fee and 0.1% slippage per side, and stop-first same-bar handling. It reports raw decision-level target-before-stop outcomes and separately deduplicated symbol/timeframe/engine episodes. Unmatured horizons and gaps remain pending/unmeasured; they are not counted as wins or losses.
+
+This is the first measurement path that answers “how did the scanner perform after installation?” Historical 2025 replay is a separate backtest. Forward results only begin accumulating after actual scan JSONL records exist. The evaluator does not start scans or run on a schedule.
