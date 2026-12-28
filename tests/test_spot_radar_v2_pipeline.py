@@ -167,3 +167,17 @@ def test_context_analysis_emits_experimental_cautions_without_probability_or_har
     assert "wide_orderbook_spread" in result["context_analysis"]["cautions"]
     assert result["context_analysis"]["veto_reasons"] == []
     assert result["probability"] is None
+
+
+
+def test_live_context_uses_explicit_scan_decision_time_after_candle_open():
+    frame = candles()
+    candle_open_ms = int(frame["timestamp"].iloc[-1])
+    observed_ms = candle_open_ms + 3_600_000 + 250
+    result = MODULE.build_research_snapshot(frame, context={
+        "decision_time_ms": observed_ms,
+        "source": {"observed_at_ms": observed_ms},
+        "orderbook": {"status": "available", "observed_at_ms": observed_ms,
+                      "spread_bps": 4.0},
+    })
+    assert result["context_evidence_availability"]["orderbook"] == "available"
