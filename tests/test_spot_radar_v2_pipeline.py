@@ -34,6 +34,9 @@ def test_pipeline_uses_shared_feature_and_engine_path_and_keeps_missing_flow_unk
     assert result["discovery"]["engines"]["early_accumulation"]["state"] == "unknown"
     assert result["feature_availability"]["spot_cvd"] == "unknown"
     assert result["probability"] is None
+    assert result["target_plan"]["status"] == "scenario_plan"
+    assert result["target_plan"]["upside_is_capped"] is False
+    assert result["target_plan"]["scenarios"]
 
 
 def test_pipeline_can_use_verified_trade_flow_but_still_needs_support_defense():
