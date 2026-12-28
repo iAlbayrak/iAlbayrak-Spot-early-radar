@@ -110,3 +110,14 @@ Measurement limitations remain material: CCXT unified OHLCV quote volume is esti
 The JSON report includes per-symbol data-quality counts (invalid numeric/OHLC rows, duplicate timestamps and detected gaps), baseline target hit rates, candidate precision, descriptive lift, candidate capture relative to all baseline hits, and a greedy non-overlapping candidate-event sensitivity subset. Candidate events are also exported to CSV.
 
 **Interpretation limits:** decision windows overlap and are correlated. The report marks this explicitly; raw hit rates, lift and capture are descriptive only, not independent-trial estimates or calibrated probabilities. The non-overlapping subset is a sensitivity check and does not replace point-in-time universe reconstruction, walk-forward testing, or untouched out-of-sample validation. The batch tool processes user-supplied CSVs only; it does not fetch historical market data or establish broad-universe coverage.
+
+
+## All-active Binance Spot universe integration
+
+A dedicated read-only runner is available at \`scripts/binance_spot_full_universe_scan.py\`. Unlike the legacy USDT/top-N adapter helper, this entry point includes every market marked active Spot by Binance market metadata, across all quote assets, with no minimum-volume or top-N filter. Missing ticker fields do not remove a market. Liquidity is retained as a qualification/risk dimension rather than a universe exclusion.
+
+The broad pass requests closed 5m/15m/1h/4h candles for every discovered pair and evaluates the five discovery engines. Recent public trades and one order-book snapshot are requested only for selected candidates to control request weight. The candidate enrichment limit never changes broad-universe membership. The runner writes timestamped universe JSON, per-symbol JSONL and a summary with counts/errors.
+
+This closes the **current Binance Spot active-pair coverage path**, but does not create a historical/delisted universe. Nor does it make unavailable external evidence appear: whale labels, SOPR/MVRV Z-score, verified historical float/unlocks, social bot ground truth, complete liquidation history and historical L2 remain unknown until source-specific data is configured and validated. See \`docs/spot-radar-v2-full-binance-universe.md\` for the operator contract and manual command.
+
+The scanner is not scheduled and does not start on commit. It does not use account credentials, place orders or send Telegram messages. A full run can take substantial time; actual universe count, per-timeframe coverage and symbol errors must be read from its output before claiming that a run covered every market successfully.
