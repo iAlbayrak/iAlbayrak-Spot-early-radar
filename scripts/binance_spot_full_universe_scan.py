@@ -224,7 +224,7 @@ def scan_all_spot(exchange, timeframes=DEFAULT_TIMEFRAMES, candle_limit=300,
             any(item.get("status") == "available" for item in row["timeframes"].values())
             for row in results
         ),
-        "full_four_timeframe_coverage": sum(
+        "full_requested_timeframe_coverage": sum(
             all(row["timeframes"].get(tf, {}).get("status") == "available" for tf in timeframes)
             for row in results
         ),
