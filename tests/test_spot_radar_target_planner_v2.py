@@ -22,6 +22,10 @@ def test_target_planner_is_not_capped_at_thirty_percent():
     assert plan["upside_is_capped"] is False
     assert plan["highest_scenario_upside_pct"] >= 100
     assert any(item["upside_band"] == "100_plus" for item in plan["scenarios"])
+    extreme = next(item for item in plan["scenarios"] if item["upside_band"] == "100_plus")
+    assert extreme["scenario_class"] == "extreme_stretch"
+    assert extreme["reachability_assessment"] == "confirmation_missing"
+    assert "positive_spot_flow" in extreme["missing_confirmation"]
 
 
 def test_base_height_projection_requires_confirmed_breakout():
