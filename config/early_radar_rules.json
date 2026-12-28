@@ -144,7 +144,9 @@
           "spot_universe",
           "quote_volume",
           "spread",
-          "execution_quality"
+          "execution_quality",
+          "all_active_binance_spot_pairs_all_quote_assets_no_volume_cutoff",
+          "shortest_timeframe_trade_flow_attempted_for_every_market"
         ],
         "missing": [
           "orderbook_depth",
@@ -337,17 +339,20 @@
         "status": "partial",
         "features": [
           "next_bar_open_entry",
-          "target_before_stop_10_20_30",
           "mfe_mae_until_exit",
           "time_to_target",
           "fees_slippage",
           "structural_stop_comparison",
-          "dynamic_atr_trailing_grid"
+          "dynamic_atr_trailing_grid",
+          "dynamic_structural_base_height_and_atr_targets_below20_to_100plus",
+          "post_installation_target_before_stop_by_recorded_scenario"
         ],
         "missing": [
           "unified_point_in_time_live_backtest_function",
           "delisted_universe",
-          "walk_forward_calibration"
+          "walk_forward_calibration",
+          "post_installation_matured_sample",
+          "independent_probability_calibration"
         ],
         "limitations": [
           "single_symbol_csv_replay",
@@ -400,11 +405,11 @@
     "research_feature_module": "scripts/spot_radar_features_v2.py",
     "discovery_engine_module": "scripts/spot_radar_engines_v2.py",
     "production_integration_status": "not_connected_research_only",
-    "note": "The new v2 feature and engine modules are isolated research primitives; they do not alter live scanner ranking or Telegram eligibility.",
+    "note": "The all-active Binance Spot scanner, universe-wide shortest-timeframe trade-flow attempt, dynamic uncapped target scenarios and post-installation forward evaluator are research-only modules. They are not connected to the live legacy scanner or Telegram. External on-chain/tokenomics/social/catalyst coverage remains source-dependent and unknown where absent.",
     "shared_research_pipeline": "scripts/spot_radar_v2_pipeline.py",
     "contract_version": "2.0.0",
-    "last_research_module": "scripts/spot_radar_v2_pipeline.py",
-    "outcome_evaluator": "scripts/spot_radar_v2_outcomes.py",
+    "last_research_module": "scripts/spot_radar_target_planner_v2.py",
+    "outcome_evaluator": "scripts/binance_spot_forward_outcomes.py",
     "layer_count": 12,
     "implementation_status": {
       "public_spot_adapter": "implemented_research_only",
@@ -415,7 +420,10 @@
       "live_scanner_integration": "not_integrated",
       "broad_historical_universe_validation": "not_integrated",
       "onchain_social_tokenomics_fundamentals": "deferred_data_source_validation",
-      "contract_risk": "implemented_partial_research_only"
+      "contract_risk": "implemented_partial_research_only",
+      "binance_all_active_spot_universe_scanner": "implemented_research_only",
+      "dynamic_uncapped_target_planner": "implemented_research_only",
+      "post_installation_forward_measurement": "implemented_research_only"
     }
   }
 }
