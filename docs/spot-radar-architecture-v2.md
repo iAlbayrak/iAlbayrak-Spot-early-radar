@@ -22,7 +22,7 @@ The machine-readable status is in `config/early_radar_rules.json` under `researc
 
 | Layer | Required evidence | Current status |
 |---|---|---|
-| 1. Universe and execution quality | Active USDT spot universe, 24h quote volume, spread/depth snapshot and data quality | Partial — public spot universe and book snapshot |
+| 1. Universe and execution quality | All active Binance Spot pairs across quote assets, 24h quote volume, spread/depth snapshot and data quality | Partial — all-active-pair broad scan plus candidate-only book enrichment; historical membership and full depth coverage remain incomplete |
 | 2. Volume anomaly | RVOL, volume Z-score, UTC time-of-day baseline and trade-count anomaly | Partial — RVOL/Z-score/TOD; quote volume estimated, trade count unavailable |
 | 3. Spot demand/absorption | Trade-derived Spot CVD, taker ratio, price impact and support/VWAP absorption | Partial — recent verified Binance aggressor-side sample and derived support/spring; no historical trade archive |
 | 4. On-chain, holders and tokenomics | MVRV, SOPR, whale cohorts, exchange netflow/reserves, float, unlock pressure and concentration | Not integrated — free broad point-in-time source not established |
