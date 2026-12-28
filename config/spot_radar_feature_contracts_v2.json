@@ -8,7 +8,8 @@
     "new_feature_release": "research_only_until_point_in_time_coverage_and_ablation_pass",
     "evidence_aggregation": "correlated_features_grouped_into_families",
     "threshold_policy": "experimental_parameter_grid_not_universal_hard_gates",
-    "paid_data_dependency": false
+    "paid_data_dependency": false,
+    "target_policy": "primary_upside_objectives_start_at_20_percent; lower_structural_levels_are_checkpoints_only; no_upper_cap"
   },
   "engines": [
     "volume_anomaly",
