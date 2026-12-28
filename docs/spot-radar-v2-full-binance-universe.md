@@ -91,3 +91,15 @@ python scripts/spot_radar_current_universe_archive_plan_v2.py \\
 \`\`\`
 
 The output is a candidate archive manifest, not downloaded data. Feed it to the existing checksum downloader only after reviewing its symbol/archive counts. Large all-market backfills can be substantial; no broad archive download is started automatically. The manifest reflects today's market list and still cannot establish past membership or recover all delisted symbols.
+
+
+## Dynamic upside target scenarios (not capped at +30%)
+
+Every snapshot now includes a \`target_plan\` from \`scripts/spot_radar_target_planner_v2.py\`. It proposes:
+- The nearest overhead prior-high / prior-ATH structure as the first structural objective.
+- A base-height measured-move objective only when breakout confirmation and a valid compressed-base width are present.
+- ATR extension scenarios at 1.5x, 2.5x, 4x, 6x and 8x decision ATR.
+
+The report classifies each computed level into below +20%, +20–30%, +30–50%, +50–100%, or +100%+ bands. There is no hard +30% ceiling. A +100%+ scenario appears only when the input price/ATR/structure arithmetic reaches that range; it is not a claim that the market will reach it. Liquidity/exit capacity, market regime, supply/unlock risk and actual order-book depth still need to support the scenario.
+
+The forward evaluator now reads each recorded snapshot's dynamic target levels and measures all of them after the selected horizon matures. It retains the next-bar-open entry, decision-time ATR stop, fees/slippage and conservative same-bar policy. It does not force all coins to use the same percentage target and does not produce calibrated probabilities.
