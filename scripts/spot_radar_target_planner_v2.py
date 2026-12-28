@@ -247,14 +247,25 @@ def build_dynamic_target_plan(
             "scenarios": [], "probability": None, "upside_is_capped": False,
         }
 
+    # Sub-20% overhead levels are checkpoints/barriers, not the primary upside
+    # objective. The main base case must meet the user's minimum +20% ambition.
+    checkpoints = [item for item in scenarios if item["upside_pct"] < 20.0]
+    upside_objectives = [item for item in scenarios if item["upside_pct"] >= 20.0]
     first_structural = next(
-        (item for item in scenarios if "prior_overhead_price_level" in item["evidence"]),
+        (item for item in upside_objectives
+         if "prior_overhead_price_level" in item["evidence"]),
         None,
     )
     base_case = first_structural or next(
-        (item for item in scenarios if item["kind"] == "base_height_measured_move"),
+        (item for item in upside_objectives
+         if "48_bar_base_height_projection" in item["evidence"]),
         None,
-    ) or next(item for item in scenarios if item.get("atr_multiple") == 2.5)
+    ) or next(
+        (item for item in upside_objectives if item.get("atr_multiple") == 2.5),
+        None,
+    ) or (upside_objectives[0] if upside_objectives else None)
+    if base_case is None:
+        risk_flags.append("no_evidence_based_objective_at_or_above_20pct")
 
     cautions = [
         "Target prices are scenarios, not calibrated probabilities or guarantees.",
@@ -267,12 +278,14 @@ def build_dynamic_target_plan(
     if not confirmed_breakout:
         cautions.append("No confirmed breakout supplied; measured-move projection is withheld.")
     return {
-        "status": "scenario_plan",
+        "status": "scenario_plan" if base_case is not None else "below_minimum_upside_objective",
         "entry_reference_price": entry,
         "decision_atr14": atr,
         "atr_pct": atr / entry * 100.0,
         "horizon_bars": int(horizon_bars),
         "base_case": base_case,
+        "checkpoints_below_20pct": checkpoints,
+        "upside_objectives_20pct_and_above": upside_objectives,
         "scenarios": scenarios,
         "highest_scenario_upside_pct": max(item["upside_pct"] for item in scenarios),
         "upside_is_capped": False,
