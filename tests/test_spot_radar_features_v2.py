@@ -136,7 +136,7 @@ def test_feature_builder_includes_rsi_macd_base_support_and_price_discovery_cont
     result = MODULE.build_ohlcv_features(sample_candles(300))
     for column in ("rsi14", "macd_line", "macd_signal", "macd_histogram",
                    "true_range_pct", "close_location_value", "upper_wick_pct",
-                   "lower_wick_pct", "base_range_width_48_pct",
+                   "lower_wick_pct", "base_range_width_48_pct", "prior_base_range_width_48_pct",
                    "accumulated_quote_volume_48", "support_test_count_48",
                    "bbw_squeeze_duration_bars", "breakout_retest_20",
                    "prior_ath", "ath_price_discovery"):
