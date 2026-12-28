@@ -97,14 +97,25 @@ def _fetch_ohlcv(exchange, symbol, timeframe, limit):
             time.sleep(min(2 ** attempt, 16))
 
 
-def _make_snapshot(exchange, symbol, timeframe, limit, benchmarks, now_ms):
+def _make_snapshot(exchange, symbol, timeframe, limit, benchmarks, now_ms,
+                   trade_limit=500, include_trade_flow=False):
     duration = _timeframe_ms(exchange, timeframe)
     candles = _closed_ohlcv(_fetch_ohlcv(exchange, symbol, timeframe, limit), duration, now_ms)
     if len(candles) < 260:
         return {"status": "insufficient_history", "closed_candles": len(candles)}
     market_context = build_market_context(candles, timeframe, benchmarks)
     observed = int(time.time() * 1000)
-    snapshot = build_research_snapshot(candles, context={
+    trades, trade_status, trade_count = None, "not_requested", 0
+    if include_trade_flow:
+        try:
+            raw_trades = exchange.fetch_trades(symbol, None, trade_limit)
+            trades = normalize_trades(raw_trades, "binance")
+            trades = clip_trades_to_closed_bar(trades, candles, duration)
+            trade_status = "available" if trades is not None and not trades.empty else "empty_sample"
+            trade_count = 0 if trades is None else len(trades)
+        except Exception as exc:
+            trade_status = f"error:{type(exc).__name__}"
+    snapshot = build_research_snapshot(candles, trades=trades, context={
         "relative_strength_pct": market_context.get("relative_strength_vs_btc_pct"),
         "market_context": {**market_context, "observed_at_ms": observed,
                            "historical_pit_eligible": False},
@@ -117,34 +128,22 @@ def _make_snapshot(exchange, symbol, timeframe, limit, benchmarks, now_ms):
     return {
         "status": "available", "closed_candles": len(candles),
         "last_closed_candle_ms": int(candles.iloc[-1]["timestamp"]),
+        "trade_sample_status": trade_status, "trade_sample_count": trade_count,
         "market_context": market_context, "snapshot": snapshot,
     }
 
 
-def _deep_context(exchange, symbol, timeframe, limit, trades_limit, book_limit):
+def _deep_context(exchange, symbol, book_limit):
+    """Fetch one candidate-only order-book snapshot; trade flow was sampled in broad pass."""
     try:
-        duration = _timeframe_ms(exchange, timeframe)
-        candles = _closed_ohlcv(_fetch_ohlcv(exchange, symbol, timeframe, limit), duration)
-        trades = normalize_trades(exchange.fetch_trades(symbol, None, trades_limit), "binance")
-        trades = clip_trades_to_closed_bar(trades, candles, duration)
         book = orderbook_metrics(exchange.fetch_order_book(symbol, book_limit))
         observed = int(time.time() * 1000)
-        enriched = build_research_snapshot(candles, trades=trades, context={
-            "orderbook": {**book, "observed_at_ms": observed},
-            "quality": {"liquidity_status": "unknown", "data_quality_status": "valid",
-                        "manipulation_status": "unknown"},
-            "source": {"exchange": "binance", "market_type": "spot",
-                       "observed_at_ms": observed, "as_of_ms": observed,
-                       "trade_side_semantics": "verified_binance_buyer_maker_flag",
-                       "trade_history_semantics": "recent_sample_not_historical_archive",
-                       "historical_pit_eligible": False},
-        })
+        book["observed_at_ms"] = observed
         return {
-            "status": "available" if trades is not None else "partial",
-            "trade_sample_count": 0 if trades is None else len(trades),
-            "orderbook": book, "snapshot": enriched,
-            "limitations": ["recent trades are not historical CVD",
-                            "one order-book snapshot is not cancellation/fill history"],
+            "status": book.get("status", "unknown"),
+            "orderbook": book,
+            "observed_at_ms": observed,
+            "limitations": ["one L2 snapshot is not cancellation/fill history"],
         }
     except Exception as exc:
         return {"status": "error", "error_type": type(exc).__name__, "error": str(exc)}
@@ -174,7 +173,8 @@ def scan_all_spot(exchange, timeframes=DEFAULT_TIMEFRAMES, candle_limit=300,
         for timeframe in timeframes:
             try:
                 per_tf[timeframe] = _make_snapshot(
-                    exchange, market["symbol"], timeframe, candle_limit, benchmarks, now_ms
+                    exchange, market["symbol"], timeframe, candle_limit, benchmarks, now_ms,
+                    trades_limit, include_trade_flow=(timeframe == timeframes[0])
                 )
             except Exception as exc:
                 per_tf[timeframe] = {"status": "error", "error_type": type(exc).__name__,
@@ -205,7 +205,7 @@ def scan_all_spot(exchange, timeframes=DEFAULT_TIMEFRAMES, candle_limit=300,
         selected = sorted(candidates, key=lambda row: (-len(row["candidate_engines"]), row["symbol"]))[:deep_candidate_limit]
     for row in selected:
         row["deep_context"] = _deep_context(
-            exchange, row["symbol"], timeframes[0], candle_limit, trades_limit, book_limit
+            exchange, row["symbol"], book_limit
         )
 
     jsonl = output / f"scan_{run_id}.jsonl"
@@ -227,13 +227,18 @@ def scan_all_spot(exchange, timeframes=DEFAULT_TIMEFRAMES, candle_limit=300,
             for engine in ("volume_anomaly", "early_accumulation", "structural_reversal",
                            "breakout_preparation", "momentum_ignition")
         },
+        "trade_flow_symbols_attempted": len(markets),
+        "trade_flow_samples_available": sum(
+            item.get("trade_sample_status") == "available"
+            for row in results for item in row["timeframes"].values()
+        ),
         "deep_candidate_limit": deep_candidate_limit, "probability": None,
         "historical_pit_eligible": False,
         "limitations": [
             "current active universe only; delisted/history requires separate point-in-time archive",
             "all quote assets included; quote volumes are native and not cross-quote comparable",
             "CCXT OHLCV quote volume is not exchange-reported quote volume",
-            "trade sample and L2 snapshot are not historical microstructure",
+            "recent trade samples are attempted for every symbol on the shortest timeframe but are not historical microstructure",
             "unconfigured on-chain, social, unlock and catalyst sources remain unknown",
             "no orders, Telegram, scheduler or live service is started",
         ],
@@ -250,7 +255,7 @@ def main():
     parser.add_argument("--timeframes", nargs="+", default=list(DEFAULT_TIMEFRAMES))
     parser.add_argument("--candle-limit", type=int, default=300)
     parser.add_argument("--deep-candidate-limit", type=int, default=100,
-                        help="-1=all candidates, 0=off; does not filter universe")
+                        help="-1=order-book snapshot for all candidates, 0=off; does not filter universe")
     parser.add_argument("--trades-limit", type=int, default=500)
     parser.add_argument("--book-limit", type=int, default=100)
     parser.add_argument("--max-symbols", type=int, default=None,
