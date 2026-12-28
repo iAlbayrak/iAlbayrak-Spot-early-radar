@@ -51,7 +51,19 @@ def test_missing_atr_or_entry_never_invents_targets():
 def test_nearest_overhead_structure_is_base_case_when_present():
     plan = MODULE.build_dynamic_target_plan({
         "close": 100, "atr14": 2,
-        "prior_high_20": 105, "prior_high_48": 115,
+        "prior_high_20": 125, "prior_high_48": 140,
     })
     assert plan["base_case"]["kind"] in {"structural_resistance", "confluence"}
-    assert plan["base_case"]["target_price"] == 105
+    assert plan["base_case"]["target_price"] == 125
+
+
+
+def test_sub_twenty_resistance_is_a_checkpoint_not_the_main_upside_objective():
+    plan = MODULE.build_dynamic_target_plan({
+        "close": 100, "atr14": 1,
+        "prior_high_20": 108, "prior_high_48": 112,
+    })
+    assert plan["checkpoints_below_20pct"]
+    assert all(item["upside_pct"] < 20 for item in plan["checkpoints_below_20pct"])
+    assert plan["base_case"] is None
+    assert plan["status"] == "below_minimum_upside_objective"
