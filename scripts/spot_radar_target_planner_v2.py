@@ -43,6 +43,9 @@ def build_dynamic_target_plan(
     resistance_levels: list[float] | None = None,
     breakout_confirmed: bool | None = None,
     liquidity_status: str = "unknown",
+    engine_input: dict | None = None,
+    market_context: dict | None = None,
+    context_evidence: dict | None = None,
     horizon_bars: int = 168,
 ) -> dict:
     """Create structural, measured-move and ATR-extension scenarios.
@@ -132,6 +135,112 @@ def build_dynamic_target_plan(
             )
     scenarios = sorted(merged.values(), key=lambda item: item["target_price"])
 
+    engine_input = dict(engine_input or {})
+    market_context = dict(market_context or {})
+    context_evidence = dict(context_evidence or {})
+    btc_regime = market_context.get("btc_regime") or {}
+    flow_value = _positive(engine_input.get("spot_cvd_change"))
+    taker_ratio = _positive(engine_input.get("taker_buy_sell_ratio"))
+    rvol = _positive(engine_input.get("rvol"))
+    tod_rvol = _positive(engine_input.get("time_of_day_rvol"))
+    volume_z = engine_input.get("volume_z")
+    try:
+        volume_z = float(volume_z) if volume_z is not None and math.isfinite(float(volume_z)) else None
+    except (TypeError, ValueError):
+        volume_z = None
+    relative_strength = engine_input.get("relative_strength_pct")
+    try:
+        relative_strength = float(relative_strength) if relative_strength is not None and math.isfinite(float(relative_strength)) else None
+    except (TypeError, ValueError):
+        relative_strength = None
+    adx = _positive(engine_input.get("adx14"))
+    plus_di = _positive(engine_input.get("plus_di14"))
+    minus_di = _positive(engine_input.get("minus_di14"))
+    vwap = _positive(engine_input.get("vwap"))
+    volume_confirmed = bool(
+        (rvol is not None and rvol >= 1.5)
+        or (tod_rvol is not None and tod_rvol >= 1.5)
+        or (volume_z is not None and volume_z >= 2.0)
+    )
+    flow_confirmed = bool(
+        (flow_value is not None and flow_value > 0)
+        or (taker_ratio is not None and taker_ratio >= 1.05)
+    )
+    trend_confirmed = bool(
+        adx is not None and adx >= 20 and plus_di is not None
+        and minus_di is not None and plus_di > minus_di
+    )
+    relative_strength_confirmed = relative_strength is not None and relative_strength > 0
+    above_vwap = vwap is not None and entry >= vwap
+    btc_regime_supportive = (
+        btc_regime.get("status") == "available"
+        and btc_regime.get("close_above_ema50") is True
+    )
+    liquidity_verified = liquidity_status in {"verified", "acceptable", "good"}
+    support_evidence = [
+        name for name, ok in (
+            ("volume_expansion", volume_confirmed),
+            ("positive_spot_flow", flow_confirmed),
+            ("positive_relative_strength_vs_btc", relative_strength_confirmed),
+            ("adx_di_trend_confirmation", trend_confirmed),
+            ("price_above_vwap", above_vwap),
+            ("btc_regime_above_ema50", btc_regime_supportive),
+            ("liquidity_acceptable_or_verified", liquidity_verified),
+            ("breakout_confirmation", confirmed_breakout),
+        ) if ok
+    ]
+    missing_support = [
+        name for name, ok in (
+            ("volume_expansion", volume_confirmed),
+            ("positive_spot_flow", flow_confirmed),
+            ("positive_relative_strength_vs_btc", relative_strength_confirmed),
+            ("adx_di_trend_confirmation", trend_confirmed),
+            ("price_above_vwap", above_vwap),
+            ("btc_regime_above_ema50", btc_regime_supportive),
+            ("liquidity_acceptable_or_verified", liquidity_verified),
+            ("breakout_confirmation", confirmed_breakout),
+        ) if not ok
+    ]
+    risk_flags = []
+    if not liquidity_verified:
+        risk_flags.append("liquidity_or_exit_capacity_not_verified")
+    if not flow_confirmed:
+        risk_flags.append("spot_buying_flow_not_confirmed")
+    if not relative_strength_confirmed:
+        risk_flags.append("positive_relative_strength_not_confirmed")
+    if not btc_regime_supportive:
+        risk_flags.append("btc_regime_not_confirmed_supportive")
+    if not confirmed_breakout:
+        risk_flags.append("breakout_not_confirmed")
+    for source_name in ("tokenomics", "unlock_assessment", "contract_risk"):
+        source = context_evidence.get(source_name) or {}
+        if source.get("status") in {None, "unknown", "not_pit_eligible", "rejected_future_data"}:
+            risk_flags.append(f"{source_name}_evidence_unavailable")
+        elif source.get("status") in {"high_risk", "flags_available"}:
+            risk_flags.append(f"{source_name}_requires_manual_risk_review")
+
+    for scenario in scenarios:
+        pct = scenario["upside_pct"]
+        required = (
+            ["volume_expansion", "positive_spot_flow", "positive_relative_strength_vs_btc",
+             "liquidity_acceptable_or_verified", "breakout_confirmation"]
+            if pct >= 50 else
+            ["volume_expansion", "positive_spot_flow", "liquidity_acceptable_or_verified"]
+        )
+        scenario["support_evidence"] = support_evidence
+        scenario["missing_confirmation"] = [item for item in required if item in missing_support]
+        scenario["scenario_class"] = (
+            "extreme_stretch" if pct >= 100 else
+            "stretch" if pct >= 50 else
+            "structural_or_base_case" if scenario["kind"] in {
+                "structural_resistance", "base_height_measured_move", "confluence"
+            } else "volatility_objective"
+        )
+        scenario["reachability_assessment"] = (
+            "evidence_supported_but_not_calibrated"
+            if not scenario["missing_confirmation"] else "confirmation_missing"
+        )
+
     if not scenarios:
         return {
             "status": "unavailable", "reason": "no_valid_target_scenarios",
@@ -175,6 +284,8 @@ def build_dynamic_target_plan(
             "100_plus": "100% or more",
         },
         "liquidity_status": liquidity_status,
+        "support_evidence": support_evidence,
+        "risk_flags": sorted(set(risk_flags)),
         "cautions": cautions,
         "probability": None,
         "mode": "research_only_no_order_execution",
