@@ -103,3 +103,6 @@ Every snapshot now includes a \`target_plan\` from \`scripts/spot_radar_target_p
 The report classifies each computed level into below +20%, +20–30%, +30–50%, +50–100%, or +100%+ bands. There is no hard +30% ceiling. A +100%+ scenario appears only when the input price/ATR/structure arithmetic reaches that range; it is not a claim that the market will reach it. Liquidity/exit capacity, market regime, supply/unlock risk and actual order-book depth still need to support the scenario.
 
 The forward evaluator now reads each recorded snapshot's dynamic target levels and measures all of them after the selected horizon matures. It retains the next-bar-open entry, decision-time ATR stop, fees/slippage and conservative same-bar policy. It does not force all coins to use the same percentage target and does not produce calibrated probabilities.
+
+
+**Target floor policy:** overhead resistance levels below +20% are shown as intermediate checkpoints/barriers, not as the primary upside objective. The main \`base_case\` is selected only from objectives at or above +20%. If no evidence-based scenario reaches +20%, the planner reports \`below_minimum_upside_objective\` and leaves \`base_case\` empty rather than inventing a larger target.
