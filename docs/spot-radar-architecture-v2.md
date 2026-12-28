@@ -128,3 +128,6 @@ The scanner is not scheduled and does not start on commit. It does not use accou
 The all-market scanner writes timestamped per-symbol/per-timeframe JSONL decisions. \`scripts/binance_spot_forward_outcomes.py\` consumes those logs only after the forward horizon has matured, fetches future public Binance candles, enters at the next bar open, applies a decision-time 2x ATR14 stop, and evaluates +10/+20/+30 target-before-stop outcomes with fees/slippage and conservative same-bar handling. Raw overlapping decision metrics and separately deduplicated symbol/timeframe/engine episode metrics are both reported.
 
 This is distinct from historical replay: it measures only decisions actually recorded after the scanner is installed and run. Until such scan logs exist and their horizons mature, post-installation success rates are **not available**. The evaluator is manual; no schedule or live scan is enabled.
+
+
+The historical archive planner also supports \`--all-spot\` in \`scripts/spot_radar_current_universe_archive_plan_v2.py\`, generating explicit Binance Data Vision archive candidates for all currently trading Spot symbols across quote assets without a top-N or quote-volume cutoff. It only creates a manifest; archive objects still require checksum-verified downloads, and today's active universe does not reconstruct delisted historical membership.
