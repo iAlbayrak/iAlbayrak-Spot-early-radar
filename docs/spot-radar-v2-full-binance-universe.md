@@ -75,3 +75,19 @@ python scripts/binance_spot_forward_outcomes.py \\
 The evaluator uses the next candle open as entry, a 2x decision-time ATR14 stop, 168 closed future bars, 0.1% fee and 0.1% slippage per side, and stop-first same-bar handling. It reports raw decision-level target-before-stop outcomes and separately deduplicated symbol/timeframe/engine episodes. Unmatured horizons and gaps remain pending/unmeasured; they are not counted as wins or losses.
 
 This is the first measurement path that answers “how did the scanner perform after installation?” Historical 2025 replay is a separate backtest. Forward results only begin accumulating after actual scan JSONL records exist. The evaluator does not start scans or run on a schedule.
+
+
+## All-market historical archive manifest
+
+To prepare a broad archive plan for all currently trading Binance Spot pairs (all quote assets, no top-N or volume filter), run:
+
+\`\`\`bash
+python scripts/spot_radar_current_universe_archive_plan_v2.py \\
+  --all-spot \\
+  --start 2024-01-01T00:00:00Z \\
+  --end 2026-01-01T00:00:00Z \\
+  --intervals 1h \\
+  --output reports/spot_radar_v2_all_spot_archive_plan.json
+\`\`\`
+
+The output is a candidate archive manifest, not downloaded data. Feed it to the existing checksum downloader only after reviewing its symbol/archive counts. Large all-market backfills can be substantial; no broad archive download is started automatically. The manifest reflects today's market list and still cannot establish past membership or recover all delisted symbols.
