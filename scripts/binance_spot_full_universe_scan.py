@@ -220,6 +220,25 @@ def scan_all_spot(exchange, timeframes=DEFAULT_TIMEFRAMES, candle_limit=300,
         "universe_markets": universe["market_count"],
         "distinct_base_assets": universe["distinct_base_asset_count"],
         "markets_scanned": len(results), "markets_with_candidates": len(candidates),
+        "markets_with_any_available_timeframe": sum(
+            any(item.get("status") == "available" for item in row["timeframes"].values())
+            for row in results
+        ),
+        "full_four_timeframe_coverage": sum(
+            all(row["timeframes"].get(tf, {}).get("status") == "available" for tf in timeframes)
+            for row in results
+        ),
+        "timeframe_coverage": {
+            tf: {
+                "available": sum(row["timeframes"].get(tf, {}).get("status") == "available" for row in results),
+                "insufficient_history": sum(row["timeframes"].get(tf, {}).get("status") == "insufficient_history" for row in results),
+                "errors": sum(row["timeframes"].get(tf, {}).get("status") == "error" for row in results),
+                "coverage_pct": round(
+                    100.0 * sum(row["timeframes"].get(tf, {}).get("status") == "available" for row in results) / len(results),
+                    3,
+                ) if results else None,
+            } for tf in timeframes
+        },
         "deep_enriched_candidates": len(selected), "market_scan_errors": len(errors),
         "error_symbols": errors, "timeframes": list(timeframes),
         "candidate_engine_counts": {
