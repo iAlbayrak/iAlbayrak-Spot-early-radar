@@ -16,6 +16,7 @@ from spot_radar_features_v2 import (
 )
 from spot_radar_engines_v2 import evaluate_discovery_engines, apply_shared_qualification
 from spot_radar_context_analysis_v2 import evaluate_contextual_evidence
+from spot_radar_target_planner_v2 import build_dynamic_target_plan
 
 
 _CONTEXT_SOURCE_KEYS = (
@@ -173,6 +174,12 @@ def build_research_snapshot(
         quality["manipulation_status"] = "high_risk"
     qualification = apply_shared_qualification(engines, quality)
     availability = feature_availability(features, flow)
+    target_plan = build_dynamic_target_plan(
+        feature_row,
+        entry_price=close,
+        breakout_confirmed=breakout_confirmed,
+        liquidity_status=quality.get("liquidity_status", "unknown"),
+    )
     feature_row = {}
     for key, raw in latest.items():
         if pd.isna(raw):
@@ -189,6 +196,7 @@ def build_research_snapshot(
         "context_evidence": context_evidence,
         "context_evidence_availability": {key: value["status"] for key, value in context_evidence.items()},
         "context_analysis": context_analysis,
+        "target_plan": target_plan,
         "discovery": qualification,
         "mode": "research_only_no_order_execution",
         "probability": None,
