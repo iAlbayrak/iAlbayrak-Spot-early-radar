@@ -174,12 +174,6 @@ def build_research_snapshot(
         quality["manipulation_status"] = "high_risk"
     qualification = apply_shared_qualification(engines, quality)
     availability = feature_availability(features, flow)
-    target_plan = build_dynamic_target_plan(
-        feature_row,
-        entry_price=close,
-        breakout_confirmed=breakout_confirmed,
-        liquidity_status=quality.get("liquidity_status", "unknown"),
-    )
     feature_row = {}
     for key, raw in latest.items():
         if pd.isna(raw):
@@ -188,6 +182,12 @@ def build_research_snapshot(
             feature_row[key] = raw.item()
         else:
             feature_row[key] = raw
+    target_plan = build_dynamic_target_plan(
+        feature_row,
+        entry_price=close,
+        breakout_confirmed=breakout_confirmed,
+        liquidity_status=quality.get("liquidity_status", "unknown"),
+    )
     return {
         "as_of": str(latest["timestamp"]),
         "features": feature_row,
