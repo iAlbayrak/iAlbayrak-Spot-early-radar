@@ -121,3 +121,10 @@ The broad pass requests closed 5m/15m/1h/4h candles for every discovered pair an
 This closes the **current Binance Spot active-pair coverage path**, but does not create a historical/delisted universe. Nor does it make unavailable external evidence appear: whale labels, SOPR/MVRV Z-score, verified historical float/unlocks, social bot ground truth, complete liquidation history and historical L2 remain unknown until source-specific data is configured and validated. See \`docs/spot-radar-v2-full-binance-universe.md\` for the operator contract and manual command.
 
 The scanner is not scheduled and does not start on commit. It does not use account credentials, place orders or send Telegram messages. A full run can take substantial time; actual universe count, per-timeframe coverage and symbol errors must be read from its output before claiming that a run covered every market successfully.
+
+
+## Post-installation forward measurement
+
+The all-market scanner writes timestamped per-symbol/per-timeframe JSONL decisions. \`scripts/binance_spot_forward_outcomes.py\` consumes those logs only after the forward horizon has matured, fetches future public Binance candles, enters at the next bar open, applies a decision-time 2x ATR14 stop, and evaluates +10/+20/+30 target-before-stop outcomes with fees/slippage and conservative same-bar handling. Raw overlapping decision metrics and separately deduplicated symbol/timeframe/engine episode metrics are both reported.
+
+This is distinct from historical replay: it measures only decisions actually recorded after the scanner is installed and run. Until such scan logs exist and their horizons mature, post-installation success rates are **not available**. The evaluator is manual; no schedule or live scan is enabled.
