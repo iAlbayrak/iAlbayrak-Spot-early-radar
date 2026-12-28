@@ -106,3 +106,6 @@ The forward evaluator now reads each recorded snapshot's dynamic target levels a
 
 
 **Target floor policy:** overhead resistance levels below +20% are shown as intermediate checkpoints/barriers, not as the primary upside objective. The main \`base_case\` is selected only from objectives at or above +20%. If no evidence-based scenario reaches +20%, the planner reports \`below_minimum_upside_objective\` and leaves \`base_case\` empty rather than inventing a larger target.
+
+
+The summary explicitly reports per-timeframe available/insufficient-history/error counts, percentage coverage, markets with any usable timeframe, and markets with complete coverage across all requested timeframes. A universe snapshot count is not the same as successful analysis coverage; use these fields to identify gaps.
