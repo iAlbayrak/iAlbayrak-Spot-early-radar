@@ -117,8 +117,7 @@ def _make_snapshot(exchange, symbol, timeframe, limit, benchmarks, now_ms,
             trade_status = f"error:{type(exc).__name__}"
     snapshot = build_research_snapshot(candles, trades=trades, context={
         "relative_strength_pct": market_context.get("relative_strength_vs_btc_pct"),
-        "market_context": {**market_context, "observed_at_ms": observed,
-                           "historical_pit_eligible": False},
+        "market_context": {**market_context, "observed_at_ms": observed},
         "quality": {"liquidity_status": "unknown", "data_quality_status": "valid",
                     "manipulation_status": "unknown"},
         "decision_time_ms": observed,
