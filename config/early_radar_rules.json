@@ -424,6 +424,7 @@
       "binance_all_active_spot_universe_scanner": "implemented_research_only",
       "dynamic_uncapped_target_planner": "implemented_research_only",
       "post_installation_forward_measurement": "implemented_research_only"
-    }
+    },
+    "target_policy": "primary_upside_objective_minimum_20_percent; sub_20_overhead_levels_are_checkpoints; dynamic_structural_base_height_and_atr_extensions_have_no_upper_cap"
   }
 }
