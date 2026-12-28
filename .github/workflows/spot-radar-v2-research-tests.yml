@@ -6,9 +6,11 @@ on:
     paths:
       - "scripts/spot_radar_*_v2.py"
       - "scripts/spot_radar_v2_*.py"
+      - "scripts/binance_spot_*.py"
       - "config/spot_radar_feature_contracts_v2.json"
       - "config/early_radar_rules.json"
       - "tests/test_spot_radar*"
+      - "tests/test_binance_spot*"
       - "tests/test_research_architecture_v2.py"
       - ".github/workflows/spot-radar-v2-research-tests.yml"
   pull_request:
