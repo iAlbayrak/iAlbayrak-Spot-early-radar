@@ -93,6 +93,12 @@ def build_research_snapshot(
     else:
         decision_dt = pd.to_datetime(decision_time_raw, utc=True, errors="coerce")
         decision_time_ms = int(decision_dt.timestamp() * 1000) if pd.notna(decision_dt) else 0
+    # Live callers may provide a decision timestamp later than the candle's
+    # open timestamp (e.g. scan time after the bar has closed). Historical
+    # replay leaves this unset and remains anchored to its historical bar.
+    supplied_decision_time = context.get("decision_time_ms")
+    if supplied_decision_time is not None:
+        decision_time_ms = int(supplied_decision_time)
     context_evidence = _fuse_context_evidence(context, decision_time_ms)
     flow = build_trade_flow_features(trades) if trades is not None and not trades.empty else None
 
