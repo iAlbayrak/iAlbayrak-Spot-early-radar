@@ -33,7 +33,7 @@ def active_spot_market(market: dict) -> bool:
     info = market.get("info") or {}
     if info.get("status") not in (None, "TRADING"):
         return False
-    if info.get("isSpotTradingAllowed") is False:
+    if info.get("isSpotTradingAllowed") is False or str(info.get("isSpotTradingAllowed")).lower() == "false":
         return False
     return bool(market.get("base") and market.get("quote") and not market.get("settle"))
 
