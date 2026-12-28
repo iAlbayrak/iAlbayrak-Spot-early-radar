@@ -70,3 +70,11 @@ def test_universe_is_independent_of_deep_enrichment_cap():
     assert "markets = universe[\"symbols\"]" in source
     assert "selected = sorted(candidates" in source
     assert "markets = markets[:" not in source
+
+
+
+def test_trade_flow_is_attempted_for_every_symbol_on_shortest_timeframe():
+    import inspect
+    source = inspect.getsource(MODULE.scan_all_spot)
+    assert "include_trade_flow=(timeframe == timeframes[0])" in source
+    assert "trades_limit, include_trade_flow=" in source
