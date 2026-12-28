@@ -187,6 +187,9 @@ def build_research_snapshot(
         entry_price=close,
         breakout_confirmed=breakout_confirmed,
         liquidity_status=quality.get("liquidity_status", "unknown"),
+        engine_input=engine_input,
+        market_context=context.get("market_context"),
+        context_evidence=context_evidence,
     )
     return {
         "as_of": str(latest["timestamp"]),
