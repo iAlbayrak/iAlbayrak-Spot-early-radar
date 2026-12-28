@@ -33,7 +33,7 @@ def test_base_height_projection_requires_confirmed_breakout():
         "close": 10,
         "atr14": 1,
         "prior_high_20": 10.2,
-        "base_range_width_48_pct": 25,
+        "prior_base_range_width_48_pct": 25,
     }
     no_breakout = MODULE.build_dynamic_target_plan(features, breakout_confirmed=False)
     assert not any(item["kind"] == "base_height_measured_move" for item in no_breakout["scenarios"])
