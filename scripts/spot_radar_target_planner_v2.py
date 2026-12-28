@@ -88,7 +88,7 @@ def build_dynamic_target_plan(
         })
 
     confirmed_breakout = breakout_confirmed is True
-    base_width_pct = _positive(features.get("base_range_width_48_pct"))
+    base_width_pct = _positive(features.get("prior_base_range_width_48_pct"))
     breakout_level = _positive(features.get("prior_high_20"))
     if confirmed_breakout and base_width_pct is not None and breakout_level is not None:
         measured = breakout_level * (1.0 + base_width_pct / 100.0)
