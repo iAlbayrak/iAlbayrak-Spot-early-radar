@@ -227,7 +227,10 @@ def scan_all_spot(exchange, timeframes=DEFAULT_TIMEFRAMES, candle_limit=300,
             for engine in ("volume_anomaly", "early_accumulation", "structural_reversal",
                            "breakout_preparation", "momentum_ignition")
         },
-        "trade_flow_symbols_attempted": len(markets),
+        "trade_flow_symbols_attempted": sum(
+            any("trade_sample_status" in item for item in row["timeframes"].values())
+            for row in results
+        ),
         "trade_flow_samples_available": sum(
             item.get("trade_sample_status") == "available"
             for row in results for item in row["timeframes"].values()
