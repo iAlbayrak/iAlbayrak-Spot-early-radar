@@ -109,17 +109,19 @@
       48,
       96
     ],
-    "target_upside_pct": [
-      10,
-      20,
-      30
-    ],
     "noise_filter_pct": [
       0,
       3,
       5
     ],
-    "float_ratio_hard_gate": false
+    "float_ratio_hard_gate": false,
+    "target_scenario_bands": [
+      "below_20",
+      "20_to_30",
+      "30_to_50",
+      "50_to_100",
+      "100_plus"
+    ]
   },
   "feature_contracts": [
     {
@@ -573,6 +575,38 @@
       "calculation": "prior-bar breakout then retest/hold of breakout level; prior all-time-high context excludes current bar",
       "missing": "unknown_until_prior_breakout_or_sufficient_asset_history",
       "validation": "separate fresh breakout, failed retest and price-discovery outcomes"
+    },
+    {
+      "id": "prior_base_range_width_48",
+      "disposition": "ACCEPT_TEST",
+      "engine": "breakout_preparation",
+      "layer": "technical_structure",
+      "timeframes": [
+        "5m",
+        "15m",
+        "1h",
+        "4h"
+      ],
+      "source": "closed_exchange_ohlcv",
+      "calculation": "48-bar base width shifted by one closed candle so breakout candle expansion cannot inflate its own measured-move target",
+      "missing": "unknown_until_prior_48_bar_window_complete",
+      "validation": "causal measured-move target-before-stop and base-width ablation"
+    },
+    {
+      "id": "dynamic_uncapped_upside_targets",
+      "disposition": "ACCEPT_TEST",
+      "engine": "outcome_validation",
+      "layer": "outcome_validation",
+      "timeframes": [
+        "5m",
+        "15m",
+        "1h",
+        "4h"
+      ],
+      "source": "closed_ohlcv_prior_structure_atr_spot_flow_market_context",
+      "calculation": "nearest overhead resistance, confirmed-breakout prior-base-height projection, and 1.5/2.5/4/6/8 ATR extensions; no fixed +30% ceiling",
+      "missing": "unknown_if_entry_or_decision_atr_missing; measured_move_requires_confirmed_breakout",
+      "validation": "per-scenario target-before-stop, time-to-target, MFE/MAE, fees/slippage and independent walk-forward calibration"
     }
   ],
   "validation_gates": [
