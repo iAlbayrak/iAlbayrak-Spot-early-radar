@@ -39,7 +39,17 @@ def read_scan_decisions(paths):
                         continue
                     features = snapshot.get("features") or {}
                     target_plan = snapshot.get("target_plan") or {}
-                    target_percentages = sorted({round(float(item["upside_pct"]), 4) for item in target_plan.get("scenarios", []) if float(item.get("upside_pct", 0)) > 0})
+                    objective_scenarios = target_plan.get("upside_objectives_20pct_and_above")
+                    if objective_scenarios is None:
+                        objective_scenarios = [
+                            item for item in target_plan.get("scenarios", [])
+                            if float(item.get("upside_pct", 0)) >= 20.0
+                        ]
+                    target_percentages = sorted({
+                        round(float(item["upside_pct"]), 4)
+                        for item in objective_scenarios
+                        if float(item.get("upside_pct", 0)) >= 20.0
+                    })
                     candle_ts = features.get("timestamp")
                     atr = features.get("atr14")
                     close = features.get("close")
@@ -54,8 +64,8 @@ def read_scan_decisions(paths):
                         "candle_timestamp_ms": candle_ts,
                         "candidate_engines": sorted(set(engines)),
                         "decision_close": close, "decision_atr14": atr,
-                        "target_percentages": target_percentages or [10.0, 20.0, 30.0],
-                        "target_scenarios": target_plan.get("scenarios", []),
+                        "target_percentages": target_percentages,
+                        "target_scenarios": objective_scenarios,
                         "scan_source": str(path),
                     })
     # Stable deduplication protects against the same scan file being passed twice.
