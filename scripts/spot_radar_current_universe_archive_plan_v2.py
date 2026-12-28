@@ -124,6 +124,108 @@ def select_current_usdt_universe(
     }
 
 
+
+
+def select_current_all_spot_universe(
+    exchange_info: dict,
+    tickers: list[dict],
+    observed_at_ms: int,
+) -> dict:
+    """Select every currently trading Spot market, across all quote assets."""
+    if int(observed_at_ms) < 0:
+        raise ValueError("observed_at_ms must be nonnegative")
+    ticker_by_symbol = {
+        str(row.get("symbol", "")): row for row in tickers if row.get("symbol")
+    }
+    selected, rejected = [], {
+        "not_trading": 0, "spot_permission_unknown_or_denied": 0,
+        "missing_ticker": 0, "invalid_quote_volume": 0,
+    }
+    for item in exchange_info.get("symbols", []):
+        symbol = str(item.get("symbol", ""))
+        if not symbol:
+            continue
+        if item.get("status") != "TRADING":
+            rejected["not_trading"] += 1
+            continue
+        if _spot_permission(item) is not True:
+            rejected["spot_permission_unknown_or_denied"] += 1
+            continue
+        ticker = ticker_by_symbol.get(symbol)
+        if ticker is None:
+            rejected["missing_ticker"] += 1
+            ticker = {}
+        try:
+            quote_volume = float(ticker["quoteVolume"]) if ticker.get("quoteVolume") is not None else None
+            if quote_volume is not None and (not math.isfinite(quote_volume) or quote_volume < 0):
+                raise ValueError("invalid quote volume")
+        except (TypeError, ValueError):
+            rejected["invalid_quote_volume"] += 1
+            quote_volume = None
+        selected.append({
+            "symbol": symbol,
+            "base_asset": str(item.get("baseAsset", "")),
+            "quote_asset": str(item.get("quoteAsset", "")),
+            "quote_volume_24h_native": quote_volume,
+            "exchange_status": "TRADING",
+            "spot_eligible": True,
+            "onboard_date_ms": item.get("onboardDate"),
+            "ticker_available": bool(ticker),
+        })
+    selected.sort(key=lambda row: row["symbol"])
+    return {
+        "schema_version": "1.0.0",
+        "collector": "spot_radar_current_binance_all_spot_universe_v2",
+        "venue": "binance_spot",
+        "observed_at_ms": int(observed_at_ms),
+        "observed_at_utc": datetime.fromtimestamp(
+            observed_at_ms / 1000, tz=timezone.utc
+        ).isoformat(),
+        "selection": {
+            "scope": "all currently TRADING Spot symbols across all quote assets",
+            "minimum_quote_volume": None,
+            "top_n": None,
+            "ranking": "none; no quote-volume cross-currency comparison",
+        },
+        "selected_symbol_count": len(selected),
+        "distinct_base_asset_count": len({row["base_asset"] for row in selected}),
+        "quote_assets": sorted({row["quote_asset"] for row in selected}),
+        "symbols": selected,
+        "rejected_counts": rejected,
+        "limitations": [
+            "Current active membership is not historical or delisted membership.",
+            "Quote volume is native to each quote asset and is not cross-quote comparable.",
+            "Missing ticker data does not remove a valid active Spot market.",
+            "Archive URLs remain unverified until ZIP and official SHA-256 sidecar validation.",
+        ],
+    }
+
+
+def build_current_all_spot_archive_plan(
+    exchange_info: dict,
+    tickers: list[dict],
+    observed_at_ms: int,
+    start_ms: int,
+    end_ms: int,
+    intervals: list[str] | None = None,
+) -> dict:
+    universe = select_current_all_spot_universe(exchange_info, tickers, observed_at_ms)
+    symbols = [row["symbol"] for row in universe["symbols"]]
+    if not symbols:
+        raise ValueError("Binance returned no currently trading Spot symbols")
+    manifest = build_explicit_archive_manifest(
+        symbols, intervals or ["1h"], start_ms, end_ms, "monthly"
+    )
+    manifest["collector"] = "spot_radar_current_all_spot_archive_plan_v2"
+    manifest["universe_snapshot"] = universe
+    manifest["warnings"] = [
+        "All currently trading Spot pairs are included, across quote assets.",
+        "This is a current snapshot and does not reconstruct historical or delisted membership.",
+        "Every archive candidate requires official SHA-256 verification before use.",
+        "Missing archive files/candles are not proof of delisting.",
+    ]
+    return manifest
+
 def build_current_archive_plan(
     exchange_info: dict,
     tickers: list[dict],
@@ -164,6 +266,8 @@ def main() -> None:
     parser.add_argument("--intervals", nargs="+", default=["1h"])
     parser.add_argument("--top", type=int, default=20)
     parser.add_argument("--min-quote-volume", type=float, default=1_000_000)
+    parser.add_argument("--all-spot", action="store_true",
+                        help="include every currently trading Binance Spot pair across all quote assets; ignore top/volume filters")
     parser.add_argument("--output", default="reports/spot_radar_v2_current_universe_archive_plan.json")
     args = parser.parse_args()
 
@@ -172,11 +276,17 @@ def main() -> None:
     if not isinstance(exchange_info, dict) or not isinstance(tickers, list):
         raise ValueError("unexpected Binance public API response shape")
     observed_at_ms = int(time.time() * 1000)
-    result = build_current_archive_plan(
-        exchange_info, tickers, observed_at_ms,
-        parse_utc_ms(args.start), parse_utc_ms(args.end),
-        args.intervals, args.top, args.min_quote_volume,
-    )
+    if args.all_spot:
+        result = build_current_all_spot_archive_plan(
+            exchange_info, tickers, observed_at_ms,
+            parse_utc_ms(args.start), parse_utc_ms(args.end), args.intervals,
+        )
+    else:
+        result = build_current_archive_plan(
+            exchange_info, tickers, observed_at_ms,
+            parse_utc_ms(args.start), parse_utc_ms(args.end),
+            args.intervals, args.top, args.min_quote_volume,
+        )
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=2), encoding="utf-8")
@@ -184,6 +294,7 @@ def main() -> None:
         "output": str(output),
         "observed_at_ms": observed_at_ms,
         "selected_symbols": result["universe_snapshot"]["selected_symbol_count"],
+        "scope": result["universe_snapshot"]["selection"],
         "candidate_archives": result["candidate_archive_count"],
         "warning": "Current-universe sample only; archive candidates still require SHA-256 verification.",
     }, indent=2))
