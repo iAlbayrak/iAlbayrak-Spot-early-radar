@@ -19,7 +19,8 @@ def test_scan_decision_reader_keeps_only_candidate_timeframes_and_deduplicates(t
                 "snapshot": {
                     "features": {"timestamp": 1000, "atr14": 2, "close": 10},
                     "discovery": {"candidate_engines": ["volume_anomaly"]},
-                    "target_plan": {"scenarios": [{"upside_pct": 22.5}, {"upside_pct": 105.0}]},
+                    "target_plan": {"scenarios": [{"upside_pct": 10.0}, {"upside_pct": 22.5}, {"upside_pct": 105.0}],
+                                    "upside_objectives_20pct_and_above": [{"upside_pct": 22.5}, {"upside_pct": 105.0}]},
                 },
             },
             "1h": {
@@ -38,6 +39,7 @@ def test_scan_decision_reader_keeps_only_candidate_timeframes_and_deduplicates(t
     assert decisions[0]["timeframe"] == "5m"
     assert decisions[0]["candidate_engines"] == ["volume_anomaly"]
     assert decisions[0]["target_percentages"] == [22.5, 105.0]
+    assert all(item["upside_pct"] >= 20 for item in decisions[0]["target_scenarios"])
 
 
 def test_engine_episode_summary_counts_only_that_engine():
