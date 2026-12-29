@@ -482,12 +482,10 @@ def test_live_coverage_merges_two_exchange_metadata_without_doubling_ohlcv_budge
 def test_live_workflow_never_sends_telegram_from_scheduled_runs():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     assert "workflow_dispatch:" in workflow
-    assert (
-        "Paused on user request" in workflow
-        or "if: github.event_name == 'workflow_dispatch'" in workflow
-    )
-    if "schedule:" in workflow:
-        assert "if: github.event_name == 'workflow_dispatch'" in workflow
+    assert 'cron: "17 0-23/3 * * *"' in workflow
+    assert 'cron: "47 1-23/3 * * *"' in workflow
+    assert "if: github.event_name == 'workflow_dispatch' && (inputs.test_telegram == true || inputs.send_telegram == true)" in workflow
+    assert "default: false" in workflow
     assert "SCHEDULE_STATE_UPDATED=radar_schedule_state.json" in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
 
 
@@ -587,12 +585,8 @@ def test_live_performance_and_missed_mover_audit_schedules_are_explicit():
     performance = (workflows / "spot-early-radar-performance.yml").read_text(encoding="utf-8")
     missed = (workflows / "spot-missed-mover-audit.yml").read_text(encoding="utf-8")
     assert "workflow_dispatch:" in live
-    assert (
-        "Paused on user request" in live
-        or "if: github.event_name == 'workflow_dispatch'" in live
-    )
-    if "schedule:" in live:
-        assert "if: github.event_name == 'workflow_dispatch'" in live
+    assert 'cron: "17 0-23/3 * * *"' in live
+    assert "inputs.send_telegram == true" in live
     assert "workflow_dispatch:" in performance
     assert "telegram_notify.py" not in performance
     assert "Scheduled missed-mover audits paused" in missed
@@ -623,10 +617,7 @@ def test_strict_entry_ready_stage_is_available_but_routine_early_watch_is_not_ac
 def test_scan_slot_state_logic_is_retained_with_safe_manual_or_scheduled_mode():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     assert "workflow_dispatch:" in workflow
-    assert (
-        "Paused on user request" in workflow
-        or "if: github.event_name == 'workflow_dispatch'" in workflow
-    )
+    assert 'cron: "17 0-23/3 * * *"' in workflow
     assert 'last_successful_scan_slot' in workflow
     assert 'current_slot' in workflow
 
@@ -1066,3 +1057,26 @@ def test_failed_batch_can_retry_without_advancing_cursor():
     retry, retry_meta = select_universe_batch(rows, batch_size=250, cursor=meta["cursor"])
     assert [r["symbol"] for r in first] == [r["symbol"] for r in retry]
     assert retry_meta["next_cursor"] == 250
+
+
+def test_batch_cursor_advances_only_after_healthy_full_source_coverage():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert 'source_coverage_complete = all(exchange_id in exchanges for exchange_id in exchange_ids)' in source
+    assert 'and source_coverage_complete' in source
+    assert '"scan_batch_cursor": int(scan_batch["next_cursor"])' in source
+    assert '"scan_universe_fingerprint": scan_batch["universe_fingerprint"]' in source
+
+
+def test_batch_membership_change_resets_cursor_to_zero():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert 'previous_fingerprint != scan_batch["universe_fingerprint"]' in source
+    assert 'cursor=0' in source
+    assert 'SCAN_BATCH_CURSOR_RESET=universe_membership_changed' in source
+
+
+def test_live_telegram_is_never_sent_by_schedule_and_defaults_off():
+    workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
+    step = workflow.split("- name: Send Telegram connection test or strict actionable alerts", 1)[1].split("- name:", 1)[0]
+    assert "if: github.event_name == 'workflow_dispatch'" in step
+    assert "inputs.test_telegram == true || inputs.send_telegram == true" in step
+    assert "default: false" in workflow
