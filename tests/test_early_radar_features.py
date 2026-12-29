@@ -1013,3 +1013,15 @@ def test_double_bottom_is_an_independent_spot_base_evidence_family():
     )
     assert result["bottoming_candidate"] is True
     assert "double_bottom_support" in result["evidence_families"]
+
+
+def test_scheduled_research_workflows_keep_telegram_opt_in_and_historical_is_read_only():
+    workflows = ROOT / ".github" / "workflows"
+    live = (workflows / "spot-early-radar-live.yml").read_text(encoding="utf-8")
+    historical = (workflows / "spot-early-radar-historical.yml").read_text(encoding="utf-8")
+    missed = (workflows / "spot-missed-mover-audit.yml").read_text(encoding="utf-8")
+    assert 'inputs.test_telegram == true || inputs.send_telegram == true' in live
+    assert 'cron: "17 2 1 * *"' in historical
+    assert "scripts/early_radar_backtest.py" in historical
+    assert "telegram_notify.py" not in historical
+    assert 'cron: "37 1 * * *"' in missed
