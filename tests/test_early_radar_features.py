@@ -309,7 +309,7 @@ def test_telegram_card_uses_stage_labels_instead_of_score_tiers():
 
 def test_confirmed_breakout_uses_structure_not_score_or_twenty_percent_target():
     rules = __import__("json").loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
-    assert rules["max_symbols"] == 250
+    assert rules["scan_batch_size"] == 250
     assert rules["scan_core_symbols"] == 100
     assert rules["priority_mover_symbols"] == 60
     assert rules["priority_mover_min_quote_volume_usdt"] == 100000
@@ -698,7 +698,7 @@ def test_priority_mover_slice_ranks_liquid_rebounds_by_strength():
 def test_live_mover_audit_uses_existing_ticker_snapshot_and_fixed_ohlcv_budget():
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     assert '"early_radar_mover_audit.csv"' in source
-    assert "NOT_SCANNED_WITHIN_250_SYMBOL_BUDGET" in source
+    assert "QUEUED_FOR_NEXT_BATCH" in source
     assert "change < 10.0 and rebound < 8.0" in source
     assert "no extra OHLCV calls" in source
 
