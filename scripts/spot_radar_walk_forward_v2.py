@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -69,14 +70,67 @@ def assign_segment(decision_ts: int, outcome_end_ts: int, train_end: int, valida
     return None
 
 
+def _canonical_symbol(value: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
+
+
+def build_market_regime_map(frame: pd.DataFrame, interval_ms: int) -> dict[int, str]:
+    """Classify BTC market regime using only BTC candles available at each timestamp."""
+    required = {"timestamp", "open", "high", "low", "close", "volume"}
+    if not required.issubset(frame.columns):
+        return {}
+    data = frame[list(required)].copy()
+    for column in required:
+        data[column] = pd.to_numeric(data[column], errors="coerce")
+    data = data.dropna(subset=list(required)).sort_values("timestamp").drop_duplicates("timestamp")
+    if data.empty:
+        return {}
+    close = data["close"].astype(float)
+    bars_20d = max(2, int(round(20 * 86_400_000 / interval_ms)))
+    ema50 = close.ewm(span=50, adjust=False, min_periods=50).mean()
+    ema200 = close.ewm(span=200, adjust=False, min_periods=200).mean()
+    ema50_slope = ema50 / ema50.shift(20) - 1.0
+    return_20d = close / close.shift(bars_20d) - 1.0
+    drawdown_20d = close / close.rolling(bars_20d, min_periods=bars_20d).max() - 1.0
+    regimes: dict[int, str] = {}
+    for index, timestamp in enumerate(data["timestamp"].astype("int64").tolist()):
+        values = (ema50.iloc[index], ema200.iloc[index], ema50_slope.iloc[index],
+                  return_20d.iloc[index], drawdown_20d.iloc[index])
+        if any(pd.isna(value) for value in values):
+            regimes[int(timestamp)] = "unknown"
+            continue
+        price = float(close.iloc[index])
+        e50, e200, slope, ret, drawdown = map(float, values)
+        if drawdown <= -0.20 or ret <= -0.15:
+            regime = "sharp_drawdown"
+        elif price > e200 and slope > 0 and ret >= 0.05:
+            regime = "bull"
+        elif price < e200 and slope < 0 and ret <= -0.05:
+            regime = "bear"
+        else:
+            regime = "sideways"
+        regimes[int(timestamp)] = regime
+    return regimes
+
+
 def _target_summary(events: list[dict], target: int) -> dict:
     key = str(target)
     measured = [event for event in events if event.get("outcome", {}).get("status") == "measured"]
     hits = sum(event["outcome"].get("targets", {}).get(key, {}).get("state") == "target_hit" for event in measured)
+    states = [event.get("outcome", {}).get("targets", {}).get(key, {}).get("state")
+              for event in measured]
+    net_r = [event["outcome"]["targets"][key]["net_r_multiple"]
+             for event in measured
+             if event["outcome"].get("targets", {}).get(key, {}).get("net_r_multiple") is not None]
     return {
         "measured": len(measured),
         "target_hits": int(hits),
         "hit_rate": hits / len(measured) if measured else None,
+        "target_not_reached_rate": sum(state == "not_reached" for state in states) / len(states) if states else None,
+        "stopped_before_target": sum(state == "stop_hit_first" for state in states),
+        "same_bar_ambiguous_stop_first": sum(state == "stop_first_same_bar_ambiguous" for state in states),
+        "mean_net_r": sum(net_r) / len(net_r) if net_r else None,
+        "median_net_r": float(pd.Series(net_r).median()) if net_r else None,
     }
 
 
@@ -103,12 +157,50 @@ def summarize_segment(baseline: list[dict], candidates: list[dict]) -> dict:
         engine_summary[engine] = {
             str(target): _target_summary(selected, target) for target in (10, 20, 30)
         }
+    candidate_keys = {
+        (event.get("symbol"), event.get("decision_timestamp"))
+        for event in candidates
+    }
+    baseline_20_hits = [
+        event for event in baseline
+        if event.get("outcome", {}).get("targets", {}).get("20", {}).get("state") == "target_hit"
+    ]
+    missed_20_movers = [
+        event for event in baseline_20_hits
+        if (event.get("symbol"), event.get("decision_timestamp")) not in candidate_keys
+    ]
+    measured_candidates = [
+        event for event in candidates if event.get("outcome", {}).get("status") == "measured"
+    ]
+    candidate_20_hits = sum(
+        event.get("outcome", {}).get("targets", {}).get("20", {}).get("state") == "target_hit"
+        for event in measured_candidates
+    )
     return {
         "baseline_decisions": len(baseline),
         "candidate_decisions": len(candidates),
         "candidate_rate": len(candidates) / len(baseline) if baseline else None,
         "targets": targets,
         "by_engine": engine_summary,
+        "missed_opportunities": {
+            "baseline_20pct_target_hits": len(baseline_20_hits),
+            "missed_20pct_movers": len(missed_20_movers),
+            "candidate_capture_of_20pct_movers": (
+                (len(baseline_20_hits) - len(missed_20_movers)) / len(baseline_20_hits)
+                if baseline_20_hits else None
+            ),
+            "definition": "baseline decisions whose +20% objective was hit before stop but which were not candidate decisions at that timestamp",
+        },
+        "candidate_false_alarm_diagnostics": {
+            "measured_candidates": len(measured_candidates),
+            "20pct_objective_hits": int(candidate_20_hits),
+            "20pct_objective_not_hit": len(measured_candidates) - int(candidate_20_hits),
+            "20pct_objective_not_hit_rate": (
+                1.0 - candidate_20_hits / len(measured_candidates)
+                if measured_candidates else None
+            ),
+            "definition": "failure to hit +20% before stop within the fixed forward horizon; this is an objective-specific diagnostic, not a claim that the alert had no value",
+        },
     }
 
 
@@ -138,6 +230,17 @@ def run_walk_forward(
     baseline = {name: [] for name in ("train", "validation", "test")}
     candidates = {name: [] for name in ("train", "validation", "test")}
     audit = []
+    benchmark_regimes: dict[int, str] = {}
+    for benchmark_path in files:
+        benchmark_frame = pd.read_csv(benchmark_path)
+        benchmark_symbol = (
+            str(benchmark_frame["symbol"].iloc[0])
+            if "symbol" in benchmark_frame.columns and len(benchmark_frame)
+            else benchmark_path.stem.split("_")[0]
+        )
+        if _canonical_symbol(benchmark_symbol) == _canonical_symbol("BTCUSDT"):
+            benchmark_regimes = build_market_regime_map(benchmark_frame, interval)
+            break
     for path in files:
         frame = pd.read_csv(path)
         symbol = str(frame["symbol"].iloc[0]) if "symbol" in frame.columns and len(frame) else path.stem
@@ -199,8 +302,10 @@ def run_walk_forward(
                 future, entry, stop, (10, 20, 30),
                 fee_pct_per_side, slippage_pct_per_side,
             )
+            market_regime = benchmark_regimes.get(decision_ts, "unknown")
             base_event = {
                 "symbol": symbol,
+                "market_regime": market_regime,
                 "decision_timestamp": decision_ts,
                 "entry_timestamp": int(data.iloc[entry_index]["timestamp"]),
                 "outcome_end_timestamp": outcome_end_ts,
@@ -221,6 +326,17 @@ def run_walk_forward(
         name: summarize_segment(baseline[name], candidates[name])
         for name in ("train", "validation", "test")
     }
+    regime_names = ("bull", "bear", "sideways", "sharp_drawdown", "unknown")
+    by_market_regime = {
+        regime: {
+            name: summarize_segment(
+                [event for event in baseline[name] if event.get("market_regime") == regime],
+                [event for event in candidates[name] if event.get("market_regime") == regime],
+            )
+            for name in ("train", "validation", "test")
+        }
+        for regime in regime_names
+    }
     return {
         "mode": "research_only_time_purged_walk_forward_no_probability_calibration",
         "timeframe": timeframe,
@@ -236,6 +352,16 @@ def run_walk_forward(
         "same_bar_policy": "stop_first_conservative",
         "round_trip_cost_assumption_pct": 2 * (fee_pct_per_side + slippage_pct_per_side),
         "segments": segments,
+        "by_market_regime": by_market_regime,
+        "market_regime_source": {
+            "benchmark_symbol": "BTCUSDT",
+            "classification": "causal BTC OHLCV regime at or before each decision candle",
+            "bull": "close above EMA200, EMA50 rising over 20 bars, and 20-day return >= +5%",
+            "bear": "close below EMA200, EMA50 falling over 20 bars, and 20-day return <= -5%",
+            "sharp_drawdown": "20-day peak drawdown <= -20% or 20-day return <= -15%",
+            "sideways": "valid BTC history not meeting bull, bear or sharp-drawdown rules",
+            "unknown": "BTC benchmark unavailable or insufficient lookback",
+        },
         "symbol_audit": audit,
         "symbols_processed": sum(x["status"] == "measured" for x in audit),
         "candidate_events": candidates,
