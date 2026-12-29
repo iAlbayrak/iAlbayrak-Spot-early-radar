@@ -1626,6 +1626,15 @@ def main():
             batch_size=int(RULES.get("scan_batch_size", 250)),
             cursor=scan_batch_cursor,
         )
+        previous_fingerprint = rotation_state.get("scan_universe_fingerprint")
+        if previous_fingerprint != scan_batch["universe_fingerprint"]:
+            scan_batch_cursor = 0
+            selected, scan_batch = select_universe_batch(
+                eligible_rows,
+                batch_size=int(RULES.get("scan_batch_size", 250)),
+                cursor=0,
+            )
+            print("SCAN_BATCH_CURSOR_RESET=universe_membership_changed")
         universe_audit_rows = build_scan_universe_audit(
             eligible_rows, selected, scan_rotation_slot,
             priority_limit=0, discovery_limit=0,
@@ -1820,7 +1829,12 @@ def main():
     attempted_count = len(selected)
     completed_count = len(results) + len(skipped_insufficient_history)
     completion_ratio = (completed_count / attempted_count) if attempted_count else 0.0
-    scan_healthy = bool(results and attempted_count and completion_ratio >= 0.90)
+    source_coverage_complete = all(exchange_id in exchanges for exchange_id in exchange_ids)
+    scan_healthy = bool(
+        results and attempted_count and completion_ratio >= 0.90
+        and source_coverage_complete
+    )
+    print(f"SCAN_SOURCE_COVERAGE_COMPLETE={str(source_coverage_complete).lower()}")
     print(f"SCAN_COMPLETION_RATIO={completion_ratio:.4f}")
     print(f"SCAN_HEALTHY={str(scan_healthy).lower()}")
     if snapshot_due and scan_healthy and snapshot_rows:
@@ -1847,6 +1861,7 @@ def main():
                 "scan_batch_cursor": int(scan_batch["next_cursor"]),
                 "scan_batch_size": int(scan_batch["batch_size"]),
                 "scan_universe_size": int(scan_batch["universe_size"]),
+                "scan_universe_fingerprint": scan_batch["universe_fingerprint"],
                 "scan_batches_required": int(scan_batch["batch_count"]),
                 "symbols_scanned": len(results),
                 "symbols_attempted": attempted_count,
