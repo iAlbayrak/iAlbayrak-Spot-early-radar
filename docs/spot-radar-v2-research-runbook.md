@@ -259,3 +259,10 @@ No supported public bucket-listing endpoint is used. The archive builder only co
 - `mfe_pct` / `mae_pct`: maximum favorable/adverse excursion; target-specific MFE/MAE is capped at the target/stop/horizon exit point.
 
 The current walk-forward stop is an experimental 2x decision-time ATR stop, not a claim that this is the final production stop. Run alternative stop assumptions as separate experiments and compare them on the same symbols, timestamps, costs and untouched test period. Do not tune on the final test period.
+
+
+## Full-universe live scanner batching
+
+The primary scanner now discovers the merged eligible crypto Spot universe from both configured exchanges and walks it in deterministic batches. `scan_batch_size` defaults to 250 only as a per-run throughput guard; it is not a universe-size limit. At 600 eligible symbols, three healthy runs process batches of 250, 250 and 100 symbols. The persisted cursor advances only after a healthy run (at least 90% of the batch completes), so an unhealthy run retries the same batch. The stable ordering is venue plus symbol, not mutable daily volume rank.
+
+The existing analysis still fetches 1h, 4h and 1d closed candles for each symbol in the current batch. This first implementation prioritizes guaranteed eventual coverage over adding a more complex multi-stage cache. The 20-minute Actions timeout and venue rate limits remain operational constraints; tune `scan_batch_size` only after measuring real batch runtime and API error rates. The full universe is not claimed to be scanned in a single workflow run.
