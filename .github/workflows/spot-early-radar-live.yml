@@ -1,6 +1,7 @@
 name: Spot Early Radar Live Monitor
 
 on:
+# Research PR guard: keep all automatic scans and Telegram alerts disabled until explicitly authorized.
   # Paused on user request: no automatic live scans or Telegram alerts.
   # Manual workflow_dispatch remains available for an explicitly requested run.
   workflow_dispatch:
