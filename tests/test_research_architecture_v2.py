@@ -107,3 +107,13 @@ def test_goplus_contract_risk_adapter_is_public_and_fails_closed():
     adapter = next(item for item in cfg["data_adapters"] if item["id"] == "goplus_public_contract_risk")
     assert adapter["auth_required"] is False
     assert "provider_flags_are_not_a_safety_guarantee" in adapter["limitations"]
+
+
+def test_research_pr_keeps_legacy_live_and_performance_workflows_paused():
+    live = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text()
+    performance = (ROOT / ".github" / "workflows" / "spot-early-radar-performance.yml").read_text()
+    assert "Paused on user request" in live
+    assert "\\n  schedule:" not in live
+    assert "workflow_dispatch:" in live
+    assert "workflow_dispatch:" in performance
+    assert "\\n  schedule:" not in performance
