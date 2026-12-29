@@ -1,0 +1,248 @@
+{
+  "schema_version": "1.0.0",
+  "mode": "research_only_no_order_execution",
+  "policy": {
+    "paid_data_dependency": false,
+    "unknown_is_not_zero": true,
+    "no_current_data_backfill_into_historical_decisions": true,
+    "require_source_timestamp_and_as_of": true,
+    "require_chain_contract_or_venue_symbol_identity": true,
+    "require_methodology_version_for_derived_onchain_metrics": true
+  },
+  "families": [
+    {
+      "id": "onchain_mvrv_sopr_whales_exchange_flows",
+      "status": "partial_coinmetrics_mvrv_ratio_adapter_and_evm_erc20_holder_concentration_collector_no_sopr_or_entity_labels",
+      "fields": [
+        "mvrv",
+        "mvrv_zscore",
+        "sopr",
+        "whale_balance_change",
+        "whale_supply_share",
+        "exchange_netflow",
+        "exchange_reserves"
+      ],
+      "source_candidates": [
+        "Coin Metrics Community API where metric and asset coverage are explicitly supported",
+        "Chain RPC/indexer with versioned exchange and entity labels",
+        "scripts/spot_radar_onchain_metrics_v2.py: free Coin Metrics Community API fields CapMrktCurUSD and CapRealUSD; exact asset registry required",
+        "scripts/spot_radar_evm_holder_snapshot_v2.py: standard ERC-20 Transfer log replay via explicitly configured public EVM JSON-RPC; totalSupply reconciliation required"
+      ],
+      "identity": "chain_id plus asset/contract; address labels require effective_from/effective_to history",
+      "pit_requirements": [
+        "raw metric timestamp",
+        "provider publication/as-of timestamp",
+        "methodology version",
+        "coverage and missingness",
+        "historical API backfills retrieved after the metric timestamp are explicitly excluded from PIT backtests unless archived as observed",
+        "snapshot block number and block timestamp; complete Transfer history from deployment; snapshot observation time"
+      ],
+      "never_substitute": [
+        "price-only MVRV proxy",
+        "unlabeled transfers as exchange flows",
+        "large transfer as whale accumulation"
+      ],
+      "validation": "On-chain totalSupply reconciliation, complete deployment history, standard token mechanics review, per-chain RPC coverage; no address attribution without independently verified labels"
+    },
+    {
+      "id": "tokenomics_unlock_float_holders",
+      "status": "partial_erc20_holder_concentration_and_unlock_float_assessment_framework_no_curated_schedule_or_historical_float_feeds",
+      "fields": [
+        "circulating_supply",
+        "total_supply",
+        "unlock_amount",
+        "unlock_pct_float",
+        "unlock_pct_daily_spot_volume",
+        "holder_top10_share",
+        "holder_concentration_hhi",
+        "vesting_recipient_type"
+      ],
+      "source_candidates": [
+        "official tokenomics and vesting disclosures",
+        "verified vesting contract events",
+        "chain holder snapshots/indexer with historical block support",
+        "scripts/spot_radar_evm_holder_snapshot_v2.py: reconstructs holder concentration from standard ERC-20 Transfer logs; does not infer vesting/unlocks",
+        "scripts/spot_radar_unlock_schedule_v2.py: validates manually reviewed official unlock schedule revisions against separately observed point-in-time float snapshots"
+      ],
+      "identity": "chain_id plus contract_address; native assets need chain-native identity",
+      "pit_requirements": [
+        "snapshot block/time",
+        "schedule publication time",
+        "schedule revision history",
+        "wallet category confidence",
+        "chain ID, contract address, deployment block, snapshot block and verified totalSupply reconciliation",
+        "schedule publication and first-observed timestamps; exact chain/contract; same-asset float snapshot observed no later than decision time"
+      ],
+      "never_substitute": [
+        "today's circulating supply for historical float",
+        "ticker-only contract matching",
+        "unverified holder labels"
+      ],
+      "validation": "Official source review, schedule revision history, float denominator audit, contract identity and no future-observed inputs"
+    },
+    {
+      "id": "social_attention_bots_catalysts",
+      "status": "partial_official_rss_atom_and_bluesky_public_post_collectors_empty_source_registries_no_validated_bot_filter",
+      "fields": [
+        "unique_authors",
+        "unique_posts",
+        "engagement_velocity",
+        "bot_likelihood",
+        "official_catalyst_type",
+        "catalyst_source",
+        "catalyst_published_at",
+        "catalyst_first_seen_at",
+        "novelty_cluster"
+      ],
+      "source_candidates": [
+        "public platform APIs within terms",
+        "official project/exchange/regulator/governance announcement feeds",
+        "scripts/spot_radar_catalyst_feed_v2.py plus config/spot_radar_catalyst_sources_v2.json: manually curated official RSS/Atom feeds only",
+        "scripts/spot_radar_social_bluesky_v2.py: public Bluesky AppView search; exact project terms and canonical asset mapping required"
+      ],
+      "identity": "canonical project and token mapping with source URL",
+      "pit_requirements": [
+        "post/event creation time",
+        "collection time",
+        "author deduplication key",
+        "source and content hash",
+        "exact trusted hostname and canonical chain/contract or venue instrument mapping",
+        "post creation timestamp, first-seen timestamp, stable post URI and author DID"
+      ],
+      "never_substitute": [
+        "raw follower count",
+        "duplicate reposts as independent interest",
+        "unverified rumor as catalyst"
+      ],
+      "validation": "Cross-query post deduplication, author concentration, repeated-text analysis, platform coverage report; bot labels remain unknown without reviewed ground truth"
+    },
+    {
+      "id": "perpetual_liquidations",
+      "status": "partial_manual_public_force_order_stream_recorder_no_historical_backfill",
+      "fields": [
+        "liquidation_side",
+        "liquidation_notional",
+        "liquidation_price",
+        "event_timestamp",
+        "contract_id"
+      ],
+      "source_candidates": [
+        "venue public liquidation streams and documented historical endpoints where available",
+        "scripts/spot_radar_market_stream_v2.py: optional Binance USD-M forceOrder public websocket recorder"
+      ],
+      "identity": "exact exchange instrument id; spot/perpetual mappings must be explicit",
+      "pit_requirements": [
+        "event timestamp",
+        "ingest timestamp",
+        "venue sequence or event id",
+        "contract metadata effective time",
+        "explicit statement that public forceOrder stream is not a complete historical liquidation tape"
+      ],
+      "never_substitute": [
+        "open_interest_change as liquidation",
+        "heatmap estimate as executed liquidation"
+      ],
+      "validation": "Stream continuity, event normalization, duplicate/replay handling, observed coverage duration and venue-specific sampling limitations"
+    },
+    {
+      "id": "sequenced_orderbook",
+      "status": "partial_manual_public_websocket_recorder_with_sequence_guard_no_live_capture_yet",
+      "fields": [
+        "update_sequence",
+        "bid_levels",
+        "ask_levels",
+        "additions",
+        "cancellations",
+        "replenishment",
+        "trade_prints",
+        "impact_estimate"
+      ],
+      "source_candidates": [
+        "exchange documented public depth websocket plus public trade stream",
+        "scripts/spot_radar_market_stream_v2.py: Binance Spot diff-depth plus aggregate-trade websocket recorder"
+      ],
+      "identity": "venue plus exact market symbol",
+      "pit_requirements": [
+        "initial snapshot sequence",
+        "contiguous update ids",
+        "exchange event time",
+        "local receive time",
+        "gap detection and resnapshot"
+      ],
+      "never_substitute": [
+        "one snapshot for cancel/fill behavior",
+        "visible wall as executed demand",
+        "unsequenced deltas as complete book"
+      ],
+      "validation": "Sequence continuity, stale update handling, resnapshot audit, reconnect gap accounting, manual capture coverage and deterministic replay"
+    },
+    {
+      "id": "historical_universe_and_delistings",
+      "status": "partial_manual_exchangeinfo_snapshot_archive_and_ohlcv_collector_no_pre_archive_or_delisted_reconstruction",
+      "fields": [
+        "symbol_listing_start",
+        "symbol_delisting_time",
+        "daily_universe_membership",
+        "historical_market_metadata",
+        "ohlcv",
+        "trades",
+        "point_in_time_liquidity"
+      ],
+      "source_candidates": [
+        "exchange historical klines and exchangeInfo snapshots",
+        "archived listing/delisting announcements and historical metadata snapshots",
+        "scripts/spot_radar_historical_collector_v2.py: public CCXT OHLCV pagination plus collection-time active-universe snapshots",
+        "scripts/spot_radar_universe_archive_v2.py: manual Binance exchangeInfo snapshot archive and official lifecycle-event validator",
+        "scripts/spot_radar_walk_forward_v2.py: time-purged train/validation/test evaluator for supplied historical CSVs"
+      ],
+      "identity": "venue instrument id with symbol aliases and effective intervals",
+      "pit_requirements": [
+        "universe snapshot date",
+        "listing/delisting effective time",
+        "historical symbol mapping",
+        "survivorship audit",
+        "collector run timestamp and explicit warning that current active universe is not historical membership",
+        "latest archived membership snapshot at or before each decision timestamp; absent symbol remains unknown unless official delisting evidence is verified"
+      ],
+      "never_substitute": [
+        "today's active universe for past universe",
+        "current token mappings for old tickers"
+      ],
+      "validation": "Boundary label maturity and purging tests; broad survivorship-aware universe remains required before OOS claims"
+    },
+    {
+      "id": "legacy_v2_integration",
+      "status": "partial_readonly_bridge_and_offline_exact_timestamp_comparator_no_live_shadow_capture",
+      "fields": [
+        "closed_ohlcv_frame",
+        "v2_snapshot",
+        "feature_availability",
+        "candidate_engines"
+      ],
+      "source_candidates": [
+        "scripts/spot_radar_legacy_bridge_v2.py",
+        "scripts/spot_radar_shadow_compare_v2.py: offline exact symbol/timeframe/decision-time comparator for normalized legacy and v2 exports"
+      ],
+      "identity": "legacy scanner venue plus exact symbol and timeframe",
+      "pit_requirements": [
+        "closed-bar timestamp",
+        "single decision-time context",
+        "same v2 pipeline implementation"
+      ],
+      "never_substitute": [
+        "live alert rollout before validation",
+        "legacy score mixed with v2 score without explicit version"
+      ],
+      "validation": "Exact timestamp joins, duplicate/missing input audit, output agreement and latency/error review; live shadow capture remains a separately approved release gate"
+    }
+  ],
+  "release_gates": [
+    "Verified free/public source and terms review",
+    "Point-in-time provenance and asset identity",
+    "Historical coverage report",
+    "Unit and integration tests with provider fixtures",
+    "No look-ahead leakage",
+    "Walk-forward and untouched out-of-sample ablation",
+    "Explicit approval before live scanner or Telegram integration"
+  ]
+}

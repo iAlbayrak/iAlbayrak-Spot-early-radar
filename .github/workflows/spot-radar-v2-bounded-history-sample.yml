@@ -1,0 +1,83 @@
+name: Spot Radar v2 Bounded Binance Historical Sample
+
+on:
+  push:
+    branches: [research/spot-radar-v2-clean-2026-12]
+    paths:
+      - ".github/workflows/spot-radar-v2-bounded-history-sample.yml"
+      - "scripts/spot_radar_v2_*.py"
+      - "scripts/spot_radar_features_v2.py"
+      - "scripts/spot_radar_engines_v2.py"
+      - "scripts/spot_radar_exchange_adapter_v2.py"
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-history-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build explicit representative Spot archive manifest
+        run: |
+          python scripts/spot_radar_binance_archive_index_v2.py \
+            --symbols BTCUSDT,ETHUSDT,BNBUSDT,SOLUSDT,XRPUSDT \
+            --intervals 1h \
+            --start 2025-01-01T00:00:00Z \
+            --end 2026-01-01T00:00:00Z \
+            --kind monthly \
+            --output reports/spot_radar_v2_bounded_history_manifest.json
+      - name: Download monthly 1h archives, normalize ms/us candle times and final-microsecond closes, verify SHA-256 sidecars
+        run: |
+          python scripts/spot_radar_binance_archive_downloader_v2.py \
+            --index reports/spot_radar_v2_bounded_history_manifest.json \
+            --intervals 1h --kind monthly \
+            --start 2025-01-01T00:00:00Z \
+            --end 2026-01-01T00:00:00Z \
+            --output-dir data/spot_radar_v2_bounded_history
+      - name: Install replay dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Run descriptive multi-symbol baseline and candidate replay
+        run: |
+          python scripts/spot_radar_v2_batch_replay.py \
+            --input-dir data/spot_radar_v2_bounded_history \
+            --timeframe 1h --minimum-history 260 --lookahead-bars 168 \
+            --fee-pct-per-side 0.1 --slippage-pct-per-side 0.1 \
+            --output reports/spot_radar_v2_batch_replay_2025.json \
+            --events-csv reports/spot_radar_v2_batch_events_2025.csv
+      - name: Run time-purged 2025 train-validation-test evaluation
+        run: |
+          python scripts/spot_radar_walk_forward_v2.py \
+            --input-dir data/spot_radar_v2_bounded_history \
+            --timeframe 1h \
+            --train-end 2025-05-01T00:00:00Z \
+            --validation-end 2025-09-01T00:00:00Z \
+            --test-end 2026-01-01T00:00:00Z \
+            --minimum-history 260 --lookahead-bars 168 \
+            --fee-pct-per-side 0.1 --slippage-pct-per-side 0.1 \
+            --output reports/spot_radar_v2_walk_forward_2025.json
+      - name: Print bounded collection audit
+        if: always()
+        run: |
+          if [ -f data/spot_radar_v2_bounded_history/manifest.json ]; then
+            python -c 'import json; from pathlib import Path; m=json.loads(Path("data/spot_radar_v2_bounded_history/manifest.json").read_text()); print(json.dumps({"selected_archives":m.get("selected_archive_count"),"verified_archives":m.get("verified_archive_count"),"failed_archives":m.get("failed_archive_count"),"symbols_with_data":[x.get("symbol") for x in m.get("series",[])],"failures":m.get("failures",[])},indent=2))'
+          else
+            echo "Collection manifest was not produced."
+          fi
+      - name: Upload research-only data and audit artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spot-radar-v2-bounded-binance-history-2025
+          path: |
+            reports/spot_radar_v2_bounded_history_manifest.json
+            data/spot_radar_v2_bounded_history/
+            reports/spot_radar_v2_batch_replay_2025.json
+            reports/spot_radar_v2_batch_events_2025.csv
+            reports/spot_radar_v2_walk_forward_2025.json
+          if-no-files-found: warn
+          retention-days: 14

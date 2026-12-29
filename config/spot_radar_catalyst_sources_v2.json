@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "mode": "manual_research_only_no_paid_scraping",
+  "policy": {
+    "no_ticker_only_asset_mapping": true,
+    "require_https": true,
+    "require_exact_trusted_domain": true,
+    "preserve_published_and_first_seen_times": true,
+    "unverified_events_never_become_confirmed_catalysts_automatically": true
+  },
+  "sources": [],
+  "notes": [
+    "No feed is preconfigured because an official feed URL and exact project-to-token mapping must be verified before use.",
+    "Add sources only after confirming the domain is controlled by the project, exchange, regulator or governance system."
+  ]
+}

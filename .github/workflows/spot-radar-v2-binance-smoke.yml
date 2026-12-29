@@ -1,0 +1,23 @@
+name: Spot Radar v2 Binance Public Archive Smoke Test
+
+on:
+  push:
+    branches: [research/spot-radar-v2-clean-2026-12]
+    paths:
+      - ".github/workflows/spot-radar-v2-binance-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  public-archive-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify one public Binance Spot archive and SHA-256 sidecar
+        working-directory: scripts
+        run: python spot_radar_binance_archive_smoke_v2.py

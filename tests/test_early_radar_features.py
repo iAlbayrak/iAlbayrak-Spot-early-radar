@@ -477,14 +477,12 @@ def test_live_coverage_merges_two_exchange_metadata_without_doubling_ohlcv_budge
     assert 'SCAN_SOURCE_COUNTS=' in scanner
 
 
-def test_hourly_due_gate_preserves_three_hour_full_scan_recovery():
+def test_live_workflow_remains_paused_without_reenabling_scheduled_scans():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 * * * *"' in workflow
-    assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 * * * *"' in workflow
-    assert 'last_successful_scan_slot' in workflow
-    assert 'SCHEDULE_STATE_UPDATED=radar_schedule_state.json' in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert "Paused on user request" in workflow
+    assert "schedule:" not in workflow
+    assert "cron:" not in workflow
+    assert "SCHEDULE_STATE_UPDATED=radar_schedule_state.json" in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
 
 
 def test_gateio_config_maps_to_ccxt_gate_identifier():
@@ -504,8 +502,9 @@ def test_live_scan_uses_closed_hourly_four_hour_and_daily_candles_only():
     assert "assess_recent_breakout_window" in source
     assert "momentum_ignition" in source
     assert "ATR_BREAKOUT_EXTENSION" in source
-    assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 * * * *"' in workflow
+    assert "Paused on user request" in workflow
+    assert "schedule:" not in workflow
+    assert "cron:" not in workflow
     assert 'SPOT_QUALITY_SKIP_HISTORY: "1"' in workflow
     assert "Run regression tests" not in workflow
     assert "alert_outcome_tracker.py" not in workflow
@@ -578,10 +577,15 @@ def test_live_performance_and_missed_mover_audit_schedules_are_explicit():
     live = (workflows / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     performance = (workflows / "spot-early-radar-performance.yml").read_text(encoding="utf-8")
     missed = (workflows / "spot-missed-mover-audit.yml").read_text(encoding="utf-8")
-    assert 'cron: "17 */3 * * *"' in live
-    assert 'cron: "47 * * * *"' in live
-    assert 'cron: "17 1 * * 1,4"' in performance
-    assert 'cron: "37 1 * * *"' in missed
+    assert "Paused on user request" in live
+    assert "schedule:" not in live
+    assert "cron:" not in live
+    assert "Scheduled performance audits paused" in performance
+    assert "schedule:" not in performance
+    assert "cron:" not in performance
+    assert "Scheduled missed-mover audits paused" in missed
+    assert "schedule:" not in missed
+    assert "cron:" not in missed
     assert "--auto-top-gainers 20" in missed
     assert "telegram_notify.py" not in missed
     for name in (
@@ -604,10 +608,11 @@ def test_strict_entry_ready_stage_is_available_but_routine_early_watch_is_not_ac
     assert 'reward_risk < 1.5' in notifier
 
 
-def test_fixed_three_hour_slot_schedule_has_offset_recovery():
+def test_scan_slot_state_logic_is_retained_while_live_workflow_is_paused():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert 'cron: "17 */3 * * *"' in workflow
-    assert 'cron: "47 * * * *"' in workflow
+    assert "Paused on user request" in workflow
+    assert "schedule:" not in workflow
+    assert "cron:" not in workflow
     assert 'last_successful_scan_slot' in workflow
     assert 'current_slot' in workflow
 

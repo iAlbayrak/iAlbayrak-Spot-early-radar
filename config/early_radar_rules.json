@@ -124,5 +124,308 @@
   "discovery_base_min_quote_volume_usdt": 100000,
   "discovery_base_max_abs_change_24h_pct": 8,
   "discovery_base_max_abs_change_7d_pct": 22,
-  "discovery_base_max_peak_from_trough_7d_pct": 28
+  "discovery_base_max_peak_from_trough_7d_pct": 28,
+  "research_architecture_v2": {
+    "strategy": "Volume-led Early Accumulation",
+    "mode": "research_only_no_order_execution",
+    "scoring_policy": "Unintegrated or missing data is unknown, never positive evidence; no unvalidated hard gates or probability claims.",
+    "discovery_engines": [
+      "volume_anomaly",
+      "early_accumulation",
+      "structural_reversal",
+      "breakout_preparation",
+      "momentum_ignition"
+    ],
+    "layers": [
+      {
+        "id": "universe_liquidity",
+        "status": "partial",
+        "features": [
+          "spot_universe",
+          "quote_volume",
+          "spread",
+          "execution_quality",
+          "all_active_binance_spot_pairs_all_quote_assets_no_volume_cutoff",
+          "shortest_timeframe_trade_flow_attempted_for_every_market"
+        ],
+        "missing": [
+          "orderbook_depth",
+          "slippage_curve"
+        ]
+      },
+      {
+        "id": "volume_anomaly",
+        "status": "partial",
+        "features": [
+          "rvol",
+          "volume_zscore",
+          "utc_time_of_day_rvol",
+          "estimated_quote_volume",
+          "trade_count_anomaly_unknown_when_unavailable"
+        ],
+        "missing": [
+          "time_of_day_normalized_rvol",
+          "trade_count_zscore"
+        ]
+      },
+      {
+        "id": "spot_demand_absorption",
+        "status": "partial",
+        "features": [
+          "verified_aggressor_side_recent_spot_cvd",
+          "recent_taker_buy_sell_ratio",
+          "support_defended_20",
+          "spring_reclaim_20",
+          "price_volume_efficiency"
+        ],
+        "policy": "OBV is not a substitute for trade-derived Spot CVD.",
+        "limitations": [
+          "recent_trade_sample_not_historical_flow",
+          "price_impact_not_yet_calibrated",
+          "support_absorption_not_yet_oos_validated"
+        ]
+      },
+      {
+        "id": "onchain_tokenomics_holders",
+        "status": "not_integrated",
+        "features": [
+          "circulating_supply_pct",
+          "unlock_30d_pct_float",
+          "unlock_90d_pct_float",
+          "unlock_180d_pct_float",
+          "unlock_vs_daily_spot_volume",
+          "holder_concentration",
+          "whale_supply_share",
+          "exchange_netflow",
+          "exchange_reserves",
+          "mvrv_zscore",
+          "sopr",
+          "tvl_change",
+          "market_cap_to_tvl"
+        ],
+        "policy": "Chain-specific and point-in-time only. No universal 70/75/80 percent float cutoff; market-cap/TVL is not standalone undervaluation."
+      },
+      {
+        "id": "derivatives_context",
+        "status": "partial",
+        "features": [
+          "public_open_interest_snapshot",
+          "public_funding_rate",
+          "optional_long_short_ratio",
+          "optional_open_interest_history"
+        ],
+        "policy": "OI/funding/liquidations are context, not directional proof. Heatmaps do not establish market-maker intent; a sweep requires spot-flow confirmation.",
+        "limitations": [
+          "liquidations_not_integrated",
+          "historical_point_in_time_coverage_not_validated",
+          "exact_perpetual_mapping_required"
+        ]
+      },
+      {
+        "id": "orderbook_liquidity",
+        "status": "partial",
+        "features": [
+          "best_bid_ask_spread_bps",
+          "bid_ask_depth_within_1pct",
+          "bid_ask_depth_within_2pct",
+          "depth_imbalance",
+          "spread_and_depth_snapshot"
+        ],
+        "missing": [
+          "bid_ask_depth_1pct",
+          "bid_ask_depth_2pct",
+          "order_cancel_fill_ratio"
+        ],
+        "policy": "Displayed walls are not trusted without executed-flow confirmation.",
+        "limitations": [
+          "snapshot_only",
+          "cancel_fill_and_replenishment_not_integrated",
+          "impact_curve_not_calibrated"
+        ]
+      },
+      {
+        "id": "technical_structure",
+        "status": "partial",
+        "features": [
+          "bbw_squeeze",
+          "adx_di",
+          "vwap24",
+          "ema50_ema200",
+          "support_defense",
+          "spring_reclaim",
+          "confirmed_higher_lows",
+          "breakout_20_48_96",
+          "atr_exit_comparisons",
+          "rsi14",
+          "macd_12_26_9",
+          "base_range_width_24_48_96",
+          "base_compression_duration",
+          "support_test_count_48",
+          "breakout_retest_20",
+          "prior_ath_price_discovery"
+        ],
+        "missing": [
+          "explicit_ath_price_discovery_state"
+        ]
+      },
+      {
+        "id": "fundamentals_development",
+        "status": "not_integrated",
+        "features": [
+          "github_active_developers",
+          "commit_continuity",
+          "protocol_revenue",
+          "token_value_accrual"
+        ],
+        "policy": "Raw commit counts are not developer quality; exclude bots, forks and empty commits where possible."
+      },
+      {
+        "id": "market_sector_regime",
+        "status": "partial",
+        "features": [
+          "btc_close_vs_ema50_ema200",
+          "asset_relative_strength_vs_btc",
+          "eth_relative_strength_vs_btc",
+          "sector_breadth_unknown_without_versioned_map"
+        ],
+        "missing": [
+          "btc_dominance",
+          "eth_btc",
+          "sector_breadth",
+          "sector_relative_strength"
+        ]
+      },
+      {
+        "id": "dex_discovery",
+        "status": "partial",
+        "features": [
+          "dex_pool_count",
+          "pool_liquidity_snapshot",
+          "volume_24h",
+          "buy_sell_txn_counts",
+          "top_pool_liquidity_share",
+          "pool_age"
+        ],
+        "policy": "DEX candidates remain a separate universe and score scale.",
+        "limitations": [
+          "holder_distribution_unknown",
+          "organic_user_quality_unknown",
+          "contract_and_deployer_risk_unknown"
+        ]
+      },
+      {
+        "id": "risk_manipulation",
+        "status": "partial",
+        "features": [
+          "wash_trade_anomaly",
+          "spoofing_risk",
+          "thin_depth_risk",
+          "concentrated_supply_risk",
+          "exchange_inflow_risk",
+          "unlock_pressure_risk",
+          "extreme_funding_risk",
+          "unverified_catalyst_risk",
+          "goplus_public_evm_contract_flags"
+        ],
+        "policy": "Risk and data-quality vetoes remain separate from discovery; unknown risk is not a positive pass.",
+        "limitations": [
+          "wash_trade_and_spoofing_detection_not_integrated",
+          "provider_contract_flags_are_not_a_safety_guarantee",
+          "holder_and_deployer_labels_not_integrated"
+        ]
+      },
+      {
+        "id": "outcome_validation",
+        "status": "partial",
+        "features": [
+          "next_bar_open_entry",
+          "mfe_mae_until_exit",
+          "time_to_target",
+          "fees_slippage",
+          "structural_stop_comparison",
+          "dynamic_atr_trailing_grid",
+          "dynamic_structural_base_height_and_atr_targets_below20_to_100plus",
+          "post_installation_target_before_stop_by_recorded_scenario"
+        ],
+        "missing": [
+          "unified_point_in_time_live_backtest_function",
+          "delisted_universe",
+          "walk_forward_calibration",
+          "post_installation_matured_sample",
+          "independent_probability_calibration"
+        ],
+        "limitations": [
+          "single_symbol_csv_replay",
+          "broad_point_in_time_universe_not_integrated",
+          "delisted_assets_and_historical_trade_l2_data_missing"
+        ]
+      }
+    ],
+    "accumulation_features": [
+      "base_duration_hours",
+      "base_range_width_pct",
+      "accumulated_quote_volume",
+      "support_test_count",
+      "sell_pressure_absorbed",
+      "spot_cvd_slope",
+      "price_hold_vs_vwap"
+    ],
+    "research_only_candidate_context": {
+      "float_ratio_thresholds": "feature_not_hard_gate",
+      "unlock_horizons_days": [
+        30,
+        90,
+        180
+      ],
+      "relative_strength_windows": [
+        "1d",
+        "4h",
+        "7d"
+      ],
+      "higher_timeframe_windows": [
+        "1w",
+        "1d"
+      ],
+      "ema_period_days": 200,
+      "ath_breakout": "price_discovery_context_not_automatic_entry"
+    },
+    "validation_requirements": [
+      "point_in_time_features_only",
+      "closed_candles_and_next_executable_entry",
+      "broad_historical_universe_including_delisted_when_available",
+      "walk_forward_and_out_of_sample",
+      "conservative_same_bar_stop_target_resolution",
+      "fees_slippage_and_market_impact",
+      "ablation_per_feature_and_per_engine",
+      "precision_recall_lift_capture_rate_false_positive_cost",
+      "no_probability_display_without_calibration"
+    ],
+    "source_inventory": "docs/spot-radar-recommendation-matrix-v2.md",
+    "feature_contracts": "config/spot_radar_feature_contracts_v2.json",
+    "research_feature_module": "scripts/spot_radar_features_v2.py",
+    "discovery_engine_module": "scripts/spot_radar_engines_v2.py",
+    "production_integration_status": "not_connected_research_only",
+    "note": "The all-active Binance Spot scanner, universe-wide shortest-timeframe trade-flow attempt, dynamic uncapped target scenarios and post-installation forward evaluator are research-only modules. They are not connected to the live legacy scanner or Telegram. External on-chain/tokenomics/social/catalyst coverage remains source-dependent and unknown where absent.",
+    "shared_research_pipeline": "scripts/spot_radar_v2_pipeline.py",
+    "contract_version": "2.0.0",
+    "last_research_module": "scripts/spot_radar_target_planner_v2.py",
+    "outcome_evaluator": "scripts/spot_radar_v2_outcomes.py",
+    "forward_observation_collector": "scripts/binance_spot_forward_outcomes.py",
+    "layer_count": 12,
+    "implementation_status": {
+      "public_spot_adapter": "implemented_research_only",
+      "public_perpetual_context": "implemented_partial_research_only",
+      "public_dex_pool_context": "implemented_partial_research_only",
+      "shared_point_in_time_pipeline": "implemented_research_only",
+      "single_symbol_replay": "implemented_research_only",
+      "live_scanner_integration": "not_integrated",
+      "broad_historical_universe_validation": "not_integrated",
+      "onchain_social_tokenomics_fundamentals": "deferred_data_source_validation",
+      "contract_risk": "implemented_partial_research_only",
+      "binance_all_active_spot_universe_scanner": "implemented_research_only",
+      "dynamic_uncapped_target_planner": "implemented_research_only",
+      "post_installation_forward_measurement": "implemented_research_only"
+    },
+    "target_policy": "primary_upside_objective_minimum_20_percent; sub_20_overhead_levels_are_checkpoints; dynamic_structural_base_height_and_atr_extensions_have_no_upper_cap"
+  }
 }
