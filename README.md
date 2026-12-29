@@ -45,6 +45,7 @@ OKX ve Gate.io kamu spot verisi üzerinde, yükseliş başlamadan önce oluşan 
 Otomatik zamanlanmış işler:
 - Canlı tarama: her 3 saatte bir.
 - Performans/ileri sonuç ölçümü: haftada iki kez (`01:17 UTC, Pazartesi ve Perşembe`).
+- Kaçırılan-hareket denetimi: her gün `01:37 UTC`; son likit yükselişleri ve toparlanmaları iki borsada geriye dönük inceler, Telegram göndermez.
 - Regresyon testleri: kod/config/test dosyaları değiştiğinde.
 
 Veri kontrolü, tam tarihsel kalite örneklemesi, manuel teknik tarama/backtest ve evren keşfi workflow'ları yalnızca elle başlatılır. Canlı tarama her seferinde test paketi, ileri sonuç ölçümü veya tarihsel backtest çalıştırmaz.
