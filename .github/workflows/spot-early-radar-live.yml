@@ -4,8 +4,8 @@ on:
   # Public market-data scan only. Primary 3-hour trigger plus an offset recovery
   # trigger share the same persisted UTC slot, preventing duplicate scans.
   schedule:
-    - cron: "17 0-23/3 * * *"
-    - cron: "47 1-23/3 * * *"
+    - cron: "17 */3 * * *"
+    - cron: "47 * * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
