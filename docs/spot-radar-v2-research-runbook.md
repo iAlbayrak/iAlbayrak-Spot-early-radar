@@ -252,6 +252,7 @@ No supported public bucket-listing endpoint is used. The archive builder only co
 ### Reading the research report
 
 - `by_market_regime`: BTC regime attribution at the decision timestamp; regimes use only benchmark candles at or before that time.
+- `by_engine_deduplicated_episodes`: per-engine signal episodes with a 24-bar per-symbol cooldown; each engine needs at least 200 such episodes before it passes the minimum research-review sample gate. This reduces repeated-bar inflation but does not guarantee statistical independence.
 - `missed_opportunities`: baseline +20% target-before-stop events that did not receive a candidate at that decision time.
 - `candidate_false_alarm_diagnostics`: candidate decisions that failed to reach +20% before stop within the forward horizon. This is objective-specific, not a universal alert-quality verdict.
 - `mean_net_r` / `median_net_r`: realized or horizon mark-to-market return after assumed round-trip costs, divided by the initial stop distance.
