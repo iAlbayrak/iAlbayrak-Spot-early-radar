@@ -2,7 +2,7 @@ name: Spot Early Radar Tests
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "research/spot-radar-v2-clean-2026-12"]
     # Runtime state commits are produced by each live scan. Run the full suite
     # only when scanner logic, tests, dependencies, or analysis configuration changes.
     paths:
