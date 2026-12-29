@@ -409,7 +409,8 @@
     "shared_research_pipeline": "scripts/spot_radar_v2_pipeline.py",
     "contract_version": "2.0.0",
     "last_research_module": "scripts/spot_radar_target_planner_v2.py",
-    "outcome_evaluator": "scripts/binance_spot_forward_outcomes.py",
+    "outcome_evaluator": "scripts/spot_radar_v2_outcomes.py",
+    "forward_observation_collector": "scripts/binance_spot_forward_outcomes.py",
     "layer_count": 12,
     "implementation_status": {
       "public_spot_adapter": "implemented_research_only",
