@@ -133,9 +133,9 @@ def main() -> int:
     successful_sources: list[str] = []
     exchanges: dict[str, Any] = {}
     try:
-        # Both exchanges are queried only for lightweight market/ticker metadata.
-        # This expands the candidate universe without doubling the later 250-symbol
-        # OHLCV scan budget.
+        # Both exchanges are queried for lightweight market/ticker metadata. Their eligible
+        # markets are merged into the complete candidate universe; OHLCV analysis
+        # traverses that universe in deterministic batches in the scanner.
         for exchange_id in exchange_ids:
             ex = None
             try:
@@ -298,7 +298,7 @@ def main() -> int:
     print(f"MERGED_CRYPTO_UNIVERSE={len(market_rows)}")
     print(f"EXCLUDED_NON_CRYPTO_OR_LEVERAGED_PAIRS={len(excluded_rows)}")
     print(f"ERROR_COUNT={len(errors)}")
-    print("COVERAGE_NOTE=Both exchanges supply metadata; later OHLCV scan remains capped by max_symbols.")
+    print("COVERAGE_NOTE=Both exchanges supply metadata; all eligible symbols enter the persistent OHLCV batch queue.")
     print("REPORTS=reports/spot_quality_report.json,reports/spot_quality_universe.csv,reports/spot_quality_exclusions.csv")
     return 1 if not market_rows else 0
 
