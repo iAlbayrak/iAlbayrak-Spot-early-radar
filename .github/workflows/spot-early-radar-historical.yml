@@ -1,0 +1,54 @@
+name: Spot Radar Historical Baseline
+
+on:
+  # Separate, bounded historical benchmark. It never sends Telegram messages.
+  schedule:
+    - cron: "17 2 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spot-radar-historical-baseline
+  cancel-in-progress: true
+
+jobs:
+  historical-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
+      - name: Run regression tests
+        run: python -m pytest -q tests
+      - name: Build current crypto universe without optional history sampling
+        env:
+          SPOT_QUALITY_SKIP_HISTORY: "1"
+        run: python scripts/quality_screen.py
+      - name: Run bounded three-year historical baseline
+        run: python scripts/early_radar_backtest.py
+      - name: Upload historical baseline reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spot-radar-historical-baseline
+          path: |
+            reports/early_radar_backtest.json
+            reports/early_radar_backtest_signals.csv
+            reports/spot_quality_report.json
+            reports/spot_quality_universe.csv
+          if-no-files-found: warn
+          retention-days: 90
