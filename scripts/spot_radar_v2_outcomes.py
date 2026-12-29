@@ -50,6 +50,7 @@ def evaluate_forward_path(
             break
 
     fee_and_slippage_pct = 2.0 * (float(fee_pct_per_side) + float(slippage_pct_per_side))
+    initial_risk_pct = (entry - stop) / entry * 100.0
     targets = {}
     for target_pct in target_returns_pct:
         target_pct = float(target_pct)
@@ -88,6 +89,14 @@ def evaluate_forward_path(
         path = d.iloc[:path_end_index + 1]
         path_mfe = (float(path["high"].max()) / entry - 1.0) * 100.0
         path_mae = (float(path["low"].min()) / entry - 1.0) * 100.0
+        if state == "target_hit":
+            exit_price = target_price
+        elif stop_index is not None and state in {"stop_hit_first", "stop_first_same_bar_ambiguous"}:
+            exit_price = stop_fill
+        else:
+            exit_price = float(d.iloc[path_end_index]["close"])
+        gross_realized_return_pct = (exit_price / entry - 1.0) * 100.0
+        net_realized_return_pct = gross_realized_return_pct - fee_and_slippage_pct
         targets[str(int(target_pct) if target_pct.is_integer() else target_pct)] = {
             "target_price": target_price,
             "state": state,
@@ -96,6 +105,10 @@ def evaluate_forward_path(
             "net_target_return_after_costs_pct": (
                 target_pct - fee_and_slippage_pct if state == "target_hit" else None
             ),
+            "gross_realized_return_pct": gross_realized_return_pct,
+            "net_realized_return_after_costs_pct": net_realized_return_pct,
+            "gross_r_multiple": gross_realized_return_pct / initial_risk_pct,
+            "net_r_multiple": net_realized_return_pct / initial_risk_pct,
             "mfe_until_exit_pct": path_mfe,
             "mae_until_exit_pct": path_mae,
             "bars_observed_until_exit": int(path_end_index + 1),
@@ -109,11 +122,13 @@ def evaluate_forward_path(
         "bars_observed": int(len(d)),
         "mfe_pct": mfe,
         "mae_pct": mae,
+        "initial_risk_pct": initial_risk_pct,
         "stop": {
             "state": "stop_hit" if stop_index is not None else "not_hit",
             "bars_to_stop": int(stop_index + 1) if stop_index is not None else None,
             "fill_price": stop_fill,
             "net_return_after_costs_pct": stop_net_return,
+            "net_r_multiple": stop_net_return / initial_risk_pct if stop_net_return is not None else None,
         },
         "targets": targets,
         "same_bar_policy": "stop_first_conservative",
