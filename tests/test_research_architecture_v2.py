@@ -113,7 +113,7 @@ def test_research_pr_keeps_legacy_live_and_performance_workflows_paused():
     live = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text()
     performance = (ROOT / ".github" / "workflows" / "spot-early-radar-performance.yml").read_text()
     assert "Paused on user request" in live
-    assert "\\n  schedule:" not in live
+    assert "  schedule:" not in live
     assert "workflow_dispatch:" in live
     assert "workflow_dispatch:" in performance
-    assert "\\n  schedule:" not in performance
+    assert "  schedule:" not in performance
