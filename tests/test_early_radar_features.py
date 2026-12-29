@@ -473,7 +473,9 @@ def test_live_coverage_merges_two_exchange_metadata_without_doubling_ohlcv_budge
     assert 'MERGED_CRYPTO_UNIVERSE' in quality
     assert 'COVERAGE_NOTE=Both exchanges supply metadata' in quality
     assert 'source=row.get("exchange_source")' in scanner
-    assert 'max_symbols=int(RULES["max_symbols"])' in scanner
+    assert 'select_universe_batch(' in scanner
+    assert 'SCAN_UNIVERSE_POLICY=all_eligible_symbols_across_successive_batches' in scanner
+    assert 'scan_batch_cursor' in scanner
     assert 'SCAN_SOURCE_COUNTS=' in scanner
 
 
@@ -1030,3 +1032,37 @@ def test_double_bottom_is_an_independent_spot_base_evidence_family():
     )
     assert result["bottoming_candidate"] is True
     assert "double_bottom_support" in result["evidence_families"]
+
+
+def test_all_eligible_symbols_are_covered_across_deterministic_batches():
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from scan_batching import select_universe_batch
+
+    rows = [
+        {"symbol": f"COIN{i:03d}/USDT", "exchange_source": "okx"}
+        for i in range(600)
+    ]
+    cursor = 0
+    visited = []
+    batch_sizes = []
+    for _ in range(3):
+        batch, meta = select_universe_batch(rows, batch_size=250, cursor=cursor)
+        visited.extend(row["symbol"] for row in batch)
+        batch_sizes.append(len(batch))
+        cursor = meta["next_cursor"]
+    assert batch_sizes == [250, 250, 100]
+    assert len(set(visited)) == 600
+    assert cursor == 0
+
+
+def test_failed_batch_can_retry_without_advancing_cursor():
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from scan_batching import select_universe_batch
+
+    rows = [{"symbol": f"C{i}/USDT", "exchange_source": "okx"} for i in range(510)]
+    first, meta = select_universe_batch(rows, batch_size=250, cursor=0)
+    retry, retry_meta = select_universe_batch(rows, batch_size=250, cursor=meta["cursor"])
+    assert [r["symbol"] for r in first] == [r["symbol"] for r in retry]
+    assert retry_meta["next_cursor"] == 250
