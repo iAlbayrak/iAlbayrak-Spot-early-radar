@@ -1,6 +1,7 @@
 name: Spot Early Radar Performance Audit
 
 on:
+# Research PR guard: keep automatic performance collection disabled until explicitly authorized.
   # Scheduled performance audits paused; manual dispatch remains available.
   workflow_dispatch:
 
