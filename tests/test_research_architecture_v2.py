@@ -109,11 +109,15 @@ def test_goplus_contract_risk_adapter_is_public_and_fails_closed():
     assert "provider_flags_are_not_a_safety_guarantee" in adapter["limitations"]
 
 
-def test_research_pr_keeps_legacy_live_and_performance_workflows_paused():
+def test_legacy_workflows_are_manual_only_or_gate_telegram_from_scheduled_runs():
     live = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text()
     performance = (ROOT / ".github" / "workflows" / "spot-early-radar-performance.yml").read_text()
-    assert "Paused on user request" in live
-    assert "  schedule:" not in live
     assert "workflow_dispatch:" in live
+    assert (
+        "Paused on user request" in live
+        or "if: github.event_name == 'workflow_dispatch'" in live
+    )
+    if "  schedule:" in live:
+        assert "if: github.event_name == 'workflow_dispatch'" in live
     assert "workflow_dispatch:" in performance
-    assert "  schedule:" not in performance
+    assert "telegram_notify.py" not in performance
