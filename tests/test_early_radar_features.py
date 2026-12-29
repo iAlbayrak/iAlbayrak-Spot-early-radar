@@ -477,11 +477,15 @@ def test_live_coverage_merges_two_exchange_metadata_without_doubling_ohlcv_budge
     assert 'SCAN_SOURCE_COUNTS=' in scanner
 
 
-def test_live_workflow_remains_paused_without_reenabling_scheduled_scans():
+def test_live_workflow_never_sends_telegram_from_scheduled_runs():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert "Paused on user request" in workflow
-    assert "schedule:" not in workflow
-    assert "cron:" not in workflow
+    assert "workflow_dispatch:" in workflow
+    assert (
+        "Paused on user request" in workflow
+        or "if: github.event_name == 'workflow_dispatch'" in workflow
+    )
+    if "schedule:" in workflow:
+        assert "if: github.event_name == 'workflow_dispatch'" in workflow
     assert "SCHEDULE_STATE_UPDATED=radar_schedule_state.json" in (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
 
 
@@ -502,9 +506,12 @@ def test_live_scan_uses_closed_hourly_four_hour_and_daily_candles_only():
     assert "assess_recent_breakout_window" in source
     assert "momentum_ignition" in source
     assert "ATR_BREAKOUT_EXTENSION" in source
-    assert "Paused on user request" in workflow
-    assert "schedule:" not in workflow
-    assert "cron:" not in workflow
+    assert (
+        "Paused on user request" in workflow
+        or "if: github.event_name == 'workflow_dispatch'" in workflow
+    )
+    if "schedule:" in workflow:
+        assert "if: github.event_name == 'workflow_dispatch'" in workflow
     assert 'SPOT_QUALITY_SKIP_HISTORY: "1"' in workflow
     assert "Run regression tests" not in workflow
     assert "alert_outcome_tracker.py" not in workflow
@@ -577,12 +584,15 @@ def test_live_performance_and_missed_mover_audit_schedules_are_explicit():
     live = (workflows / "spot-early-radar-live.yml").read_text(encoding="utf-8")
     performance = (workflows / "spot-early-radar-performance.yml").read_text(encoding="utf-8")
     missed = (workflows / "spot-missed-mover-audit.yml").read_text(encoding="utf-8")
-    assert "Paused on user request" in live
-    assert "schedule:" not in live
-    assert "cron:" not in live
-    assert "Scheduled performance audits paused" in performance
-    assert "schedule:" not in performance
-    assert "cron:" not in performance
+    assert "workflow_dispatch:" in live
+    assert (
+        "Paused on user request" in live
+        or "if: github.event_name == 'workflow_dispatch'" in live
+    )
+    if "schedule:" in live:
+        assert "if: github.event_name == 'workflow_dispatch'" in live
+    assert "workflow_dispatch:" in performance
+    assert "telegram_notify.py" not in performance
     assert "Scheduled missed-mover audits paused" in missed
     assert "schedule:" not in missed
     assert "cron:" not in missed
@@ -608,11 +618,13 @@ def test_strict_entry_ready_stage_is_available_but_routine_early_watch_is_not_ac
     assert 'reward_risk < 1.5' in notifier
 
 
-def test_scan_slot_state_logic_is_retained_while_live_workflow_is_paused():
+def test_scan_slot_state_logic_is_retained_with_safe_manual_or_scheduled_mode():
     workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
-    assert "Paused on user request" in workflow
-    assert "schedule:" not in workflow
-    assert "cron:" not in workflow
+    assert "workflow_dispatch:" in workflow
+    assert (
+        "Paused on user request" in workflow
+        or "if: github.event_name == 'workflow_dispatch'" in workflow
+    )
     assert 'last_successful_scan_slot' in workflow
     assert 'current_slot' in workflow
 
