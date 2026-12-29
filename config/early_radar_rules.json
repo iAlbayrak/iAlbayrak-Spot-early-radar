@@ -1,5 +1,5 @@
 {
-  "scan_batch_size": 250,
+  "scan_batch_size": 600,
   "ohlcv_limit": 400,
   "minimum_closed_candles": {
     "1h": 60,
