@@ -12,7 +12,7 @@ on:
       - "config/quality_rules.json"
       - "config/settings.json"
       - "requirements.txt"
-      - ".github/workflows/spot-early-radar-tests.yml"
+      - ".github/workflows/**"
   # Scheduled regression runs paused; push, pull_request and manual checks remain.
   workflow_dispatch:
   pull_request:
