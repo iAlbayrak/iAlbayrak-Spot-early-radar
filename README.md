@@ -13,7 +13,7 @@ OKX ve Gate.io kamu spot verisi üzerinde, yükseliş başlamadan önce oluşan 
 ## Canlı tarama düzeni
 
 - Workflow: `.github/workflows/spot-early-radar-live.yml`
-- Zamanlama: sabit UTC 3 saatlik slotları kullanır. Ana tetikleyici `:17`, aynı slot için ofsetli recovery tetikleyicisi `:47` (01/04/07... UTC) çalışır. Slot anahtarı kullanıldığı için taramanın bitiş süresi bir sonraki 3 saatlik çevrimi kaydıramaz.
+- Zamanlama: ana tarama UTC saatlerinde `:17` dakikasında her 3 saatte bir çalışır. Ek kurtarma kontrolü her saat `:47` dakikasında çalışır; kayıtlı 3 saatlik slot anahtarı sayesinde aynı slotta başarılı tarama varsa tekrar tam tarama yapılmaz. Böylece geciken/başarısız tetikleyici için saatlik kurtarma şansı vardır.
 - Zamanlanmış taramalar Telegram mesajı göndermez. Telegram entegrasyonu korunur; bildirim veya test mesajı yalnızca manuel workflow çalıştırmasında ilgili seçenek açıkça seçilirse gönderilir.
 - Canlı tarama yalnızca kapanmış **1h, 4h ve 1d** mumlarını kullanır. 15m modülü kaldırıldı; 3 saatlik tarama aralığında geçici 15m olayları tutarlı izleyemiyordu.
 - Her çalışmada toplam OHLCV taraması 250 sembolle sınırlıdır: likidite çekirdeği, mevcut ticker verisinden seçilen sınırlı güçlü hareketliler ve kalan evrenden dönüşümlü keşif dilimi birlikte kullanılır.
