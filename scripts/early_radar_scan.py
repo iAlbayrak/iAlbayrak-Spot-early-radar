@@ -1646,6 +1646,10 @@ def main():
                 "SELECTED_IN_CURRENT_BATCH" if audit_row.get("selected_for_ohlcv")
                 else "QUEUED_FOR_NEXT_BATCH"
             )
+            audit_row["selection_bucket"] = (
+                "current_batch" if audit_row.get("selected_for_ohlcv")
+                else "queued_for_next_batch"
+            )
         selected_keys = {(row.get("exchange_source") or active_exchange_id, row.get("symbol")) for row in selected}
         # Audit notable movers from already-fetched ticker metadata; no extra OHLCV calls.
         for market_row in eligible_rows:
