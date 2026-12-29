@@ -105,7 +105,7 @@ python scripts/spot_radar_walk_forward_v2.py \
   --test-end 2027-01-01T00:00:00Z
 ```
 
-Forward labels crossing segment boundaries are purged. This evaluator does not repair survivorship bias or calibrate probabilities.
+Forward labels crossing segment boundaries are purged. The report now includes BTC-based bull/bear/sideways/sharp-drawdown slices, per-engine target outcomes, missed +20% movers, candidate non-hit diagnostics, MFE/MAE and net R after fee/slippage assumptions. Include a BTCUSDT CSV at the same timeframe to enable regime attribution; otherwise regime is explicitly unknown. The evaluator does not repair survivorship bias or calibrate probabilities.
 
 ## 9. Offline legacy/v2 comparison
 
@@ -209,3 +209,52 @@ The bounded sample workflow now also runs:
 - a time-purged 2025 train/validation/test evaluation (train ends 2025-05-01, validation ends 2025-09-01, test ends 2026-01-01) using the same 1h data and 168-hour outcome horizon.
 
 These are initial research measurements only. The sample is selected by a fixed large-cap basket, not a point-in-time full universe. One calendar year and five symbols cannot establish cross-cycle robustness or validate broad altcoin discovery. Inspect the generated reports, symbol-level data audits, candidate rates, +10/+20/+30 target metrics, and engine-specific results before considering any further expansion. Do not call any of these rates calibrated probabilities.
+
+
+## 16. Three-year all-active-Spot historical research set (manual, broad)
+
+Create a dated manifest for every currently trading Binance Spot pair across all quote assets. The three-year window below is inclusive at the start and exclusive at the end:
+
+```bash
+python scripts/spot_radar_current_universe_archive_plan_v2.py \
+  --start 2023-12-29T00:00:00Z --end 2026-12-29T00:00:00Z \
+  --intervals 1h --all-spot \
+  --output reports/spot_radar_v2_all_spot_3y_manifest.json
+```
+
+This does not impose a top-N or volume cutoff. It is a snapshot of today's active pairs, not a historical universe. Archive candidates are not data until the downloader retrieves each ZIP and its official SHA-256 sidecar. For a complete current-universe backfill, omit `--symbols` so the downloader selects all symbols in the manifest:
+
+```bash
+python scripts/spot_radar_binance_archive_downloader_v2.py \
+  --index reports/spot_radar_v2_all_spot_3y_manifest.json \
+  --intervals 1h --start 2023-12-29T00:00:00Z \
+  --end 2026-12-29T00:00:00Z --kind monthly \
+  --output-dir data/spot_radar_v2_all_spot_3y
+```
+
+The full manifest may contain many thousands of archive objects. Start with a small symbol/date subset, inspect failed archives, checksum results, candle gaps and storage requirements, then expand in batches. Do not run the full backfill inside a short GitHub Actions job or treat an incomplete run as a complete universe. Keep raw manifests and audit outputs with the resulting CSVs.
+
+The all-active scanner itself is separate and has no development cap unless `--max-symbols` is supplied:
+
+```bash
+python scripts/binance_spot_full_universe_scan.py \
+  --timeframes 5m 15m 1h 4h \
+  --candle-limit 300 --deep-candidate-limit 100 \
+  --output-dir reports/spot_radar_full_universe
+```
+
+The broad OHLCV pass covers every active Spot pair; the deep-candidate limit only controls expensive order-book enrichment and does not filter the scan universe. Trade samples are attempted for every symbol on the shortest timeframe, but they are current snapshots, not historical flow.
+
+### Historical/delisted-asset limitation
+
+No supported public bucket-listing endpoint is used. The archive builder only constructs explicit documented file URLs for symbols supplied by the current universe snapshot or an operator-reviewed historical symbol list. Historical candle presence is positive evidence that a market traded at that time; missing files are not proof of delisting. Build a separate reviewed list from official Binance listing/delisting announcements and feed those exact symbols into the manifest. Until this is done, the three-year current-symbol replay remains survivorship-biased and must be labeled as such.
+
+### Reading the research report
+
+- `by_market_regime`: BTC regime attribution at the decision timestamp; regimes use only benchmark candles at or before that time.
+- `missed_opportunities`: baseline +20% target-before-stop events that did not receive a candidate at that decision time.
+- `candidate_false_alarm_diagnostics`: candidate decisions that failed to reach +20% before stop within the forward horizon. This is objective-specific, not a universal alert-quality verdict.
+- `mean_net_r` / `median_net_r`: realized or horizon mark-to-market return after assumed round-trip costs, divided by the initial stop distance.
+- `mfe_pct` / `mae_pct`: maximum favorable/adverse excursion; target-specific MFE/MAE is capped at the target/stop/horizon exit point.
+
+The current walk-forward stop is an experimental 2x decision-time ATR stop, not a claim that this is the final production stop. Run alternative stop assumptions as separate experiments and compare them on the same symbols, timestamps, costs and untouched test period. Do not tune on the final test period.
