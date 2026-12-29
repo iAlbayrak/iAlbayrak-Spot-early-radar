@@ -128,7 +128,7 @@ jobs:
             python scripts/telegram_notify.py
           fi
       - name: Persist Telegram alert deduplication state
-        if: always() && inputs.test_telegram != true
+        if: always()
         run: |
           # Older runs may not have created the optional outcomes file yet.
           if [ -n "$(git status --porcelain -- config/radar_schedule_state.json config/telegram_alert_state.json config/telegram_alert_outcomes.json)" ]; then
