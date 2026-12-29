@@ -76,3 +76,24 @@ def test_btc_market_regime_is_causal_and_classifies_bull():
     regimes = MODULE.build_market_regime_map(frame, 3_600_000)
     assert regimes[frame.iloc[-1]["timestamp"]] == "bull"
     assert regimes[frame.iloc[100]["timestamp"]] == "unknown"
+
+
+def test_engine_episode_counts_use_per_symbol_cooldown_and_sample_gate():
+    def event(symbol, ts):
+        return {
+            "symbol": symbol, "decision_timestamp": ts,
+            "candidate_engines": ["volume_anomaly"],
+            "outcome": {"status": "measured", "targets": {"20": {
+                "state": "target_hit", "net_r_multiple": 1.5
+            }}},
+        }
+    result = MODULE.summarize_engine_episodes(
+        [event("AAAUSDT", 0), event("AAAUSDT", 23 * 60),
+         event("AAAUSDT", 24 * 60), event("BBBUSDT", 0)],
+        interval_ms=60, cooldown_bars=24, minimum_episodes=3,
+    )
+    row = result["volume_anomaly"]
+    assert row["measured"] == 3
+    assert row["minimum_sample_gate_met"] is True
+    assert row["episode_cooldown_bars"] == 24
+    assert "not guaranteed statistically independent" in row["warning"]
