@@ -89,7 +89,7 @@ jobs:
     needs: due_check
     if: needs.due_check.outputs.run_scan == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -128,7 +128,7 @@ jobs:
             python scripts/telegram_notify.py
           fi
       - name: Persist Telegram alert deduplication state
-        if: always() && inputs.test_telegram != true
+        if: always()
         run: |
           # Older runs may not have created the optional outcomes file yet.
           if [ -n "$(git status --porcelain -- config/radar_schedule_state.json config/telegram_alert_state.json config/telegram_alert_outcomes.json)" ]; then

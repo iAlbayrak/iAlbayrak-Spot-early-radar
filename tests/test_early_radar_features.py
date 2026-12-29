@@ -309,7 +309,7 @@ def test_telegram_card_uses_stage_labels_instead_of_score_tiers():
 
 def test_confirmed_breakout_uses_structure_not_score_or_twenty_percent_target():
     rules = __import__("json").loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
-    assert rules["max_symbols"] == 250
+    assert rules["scan_batch_size"] == 600
     assert rules["scan_core_symbols"] == 100
     assert rules["priority_mover_symbols"] == 60
     assert rules["priority_mover_min_quote_volume_usdt"] == 100000
@@ -473,7 +473,7 @@ def test_live_coverage_merges_two_exchange_metadata_without_doubling_ohlcv_budge
     assert 'MERGED_CRYPTO_UNIVERSE' in quality
     assert 'COVERAGE_NOTE=Both exchanges supply metadata' in quality
     assert 'source=row.get("exchange_source")' in scanner
-    assert 'max_symbols=int(RULES["max_symbols"])' in scanner
+    assert "select_universe_batch(" in scanner
     assert 'SCAN_SOURCE_COUNTS=' in scanner
 
 
@@ -679,7 +679,7 @@ def test_priority_mover_slice_ranks_liquid_rebounds_by_strength():
 def test_live_mover_audit_uses_existing_ticker_snapshot_and_fixed_ohlcv_budget():
     source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
     assert '"early_radar_mover_audit.csv"' in source
-    assert "NOT_SCANNED_WITHIN_250_SYMBOL_BUDGET" in source
+    assert "QUEUED_FOR_NEXT_BATCH" in source
     assert "change < 10.0 and rebound < 8.0" in source
     assert "no extra OHLCV calls" in source
 
@@ -1025,3 +1025,74 @@ def test_scheduled_research_workflows_keep_telegram_opt_in_and_historical_is_rea
     assert "scripts/early_radar_backtest.py" in historical
     assert "telegram_notify.py" not in historical
     assert 'cron: "37 1 * * *"' in missed
+
+
+def test_all_eligible_symbols_are_covered_across_deterministic_batches():
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from scan_batching import select_universe_batch
+
+    rows = [
+        {"symbol": f"COIN{i:03d}/USDT", "exchange_source": "okx"}
+        for i in range(600)
+    ]
+    cursor = 0
+    visited = []
+    batch_sizes = []
+    for _ in range(3):
+        batch, meta = select_universe_batch(rows, batch_size=250, cursor=cursor)
+        visited.extend(row["symbol"] for row in batch)
+        batch_sizes.append(len(batch))
+        cursor = meta["next_cursor"]
+    assert batch_sizes == [250, 250, 100]
+    assert len(set(visited)) == 600
+    assert cursor == 0
+
+
+def test_failed_batch_can_retry_without_advancing_cursor():
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from scan_batching import select_universe_batch
+
+    rows = [{"symbol": f"C{i}/USDT", "exchange_source": "okx"} for i in range(510)]
+    first, meta = select_universe_batch(rows, batch_size=250, cursor=0)
+    retry, retry_meta = select_universe_batch(rows, batch_size=250, cursor=meta["cursor"])
+    assert [r["symbol"] for r in first] == [r["symbol"] for r in retry]
+    assert retry_meta["next_cursor"] == 250
+
+
+def test_batch_cursor_resets_when_universe_membership_changes():
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from scan_batching import select_universe_batch
+
+    original = [{"symbol": f"C{i}/USDT", "exchange_source": "okx"} for i in range(510)]
+    changed = original + [{"symbol": "NEW/USDT", "exchange_source": "okx"}]
+    _, first = select_universe_batch(original, batch_size=250, cursor=250)
+    _, second = select_universe_batch(changed, batch_size=250, cursor=0)
+    assert first["universe_fingerprint"] != second["universe_fingerprint"]
+
+
+def test_full_universe_batch_cursor_only_advances_after_both_sources_and_healthy_scan():
+    source = (ROOT / "scripts" / "early_radar_scan.py").read_text(encoding="utf-8")
+    assert "source_coverage_complete = all(exchange_id in exchanges for exchange_id in exchange_ids)" in source
+    assert "and source_coverage_complete" in source
+    assert '"scan_batch_cursor": int(scan_batch["next_cursor"])' in source
+    assert '"scan_universe_fingerprint": scan_batch["universe_fingerprint"]' in source
+
+
+def test_live_workflow_has_600_symbol_batches_and_no_scheduled_telegram():
+    workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
+    rules = __import__("json").loads((ROOT / "config" / "early_radar_rules.json").read_text(encoding="utf-8"))
+    telegram = workflow.split("- name: Send Telegram connection test or strict actionable alerts", 1)[1].split("- name:", 1)[0]
+    assert rules["scan_batch_size"] == 600
+    assert "timeout-minutes: 45" in workflow
+    assert "if: github.event_name == 'workflow_dispatch'" in telegram
+    assert "inputs.test_telegram == true || inputs.send_telegram == true" in telegram
+
+
+def test_scan_batch_state_persists_even_when_manual_telegram_test_is_selected():
+    workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
+    state_step = workflow.split("- name: Persist Telegram alert deduplication state", 1)[1].split("- name:", 1)[0]
+    assert "if: always()" in state_step
+    assert "inputs.test_telegram != true" not in state_step
