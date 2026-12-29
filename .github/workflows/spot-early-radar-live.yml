@@ -1,12 +1,20 @@
 name: Spot Early Radar Live Monitor
 
 on:
-  # Paused on user request: no automatic live scans or Telegram alerts.
-  # Manual workflow_dispatch remains available for an explicitly requested run.
+  # Public market-data scan only. Primary 3-hour trigger plus an offset recovery
+  # trigger share the same persisted UTC slot, preventing duplicate scans.
+  schedule:
+    - cron: "17 0-23/3 * * *"
+    - cron: "47 1-23/3 * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
-        description: "Send a one-time Telegram connection test instead of alerts"
+        description: "Send a one-time Telegram connection test"
+        required: false
+        type: boolean
+        default: false
+      send_telegram:
+        description: "Explicitly send actionable Telegram alerts on this manual run"
         required: false
         type: boolean
         default: false
@@ -108,6 +116,7 @@ jobs:
           echo "SCAN_SLOT_UTC=$SCAN_SLOT_UTC"
           SCHEDULE_SLOT_UTC="$SCAN_SLOT_UTC" python scripts/early_radar_scan.py
       - name: Send Telegram connection test or strict actionable alerts
+        if: github.event_name == 'workflow_dispatch' && (inputs.test_telegram == true || inputs.send_telegram == true)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
