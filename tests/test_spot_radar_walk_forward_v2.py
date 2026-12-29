@@ -1,4 +1,5 @@
 import importlib.util
+import pandas as pd
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,3 +44,35 @@ def test_candle_spacing_audit_detects_missing_and_irregular_bars():
     assert audit["gap_count"] == 1
     assert audit["missing_candle_count"] == 1
     assert audit["irregular_interval_count"] == 1
+
+
+def test_summary_reports_missed_movers_and_candidate_non_hits():
+    baseline = [
+        {"symbol": "AAAUSDT", "decision_timestamp": 1,
+         "outcome": {"status": "measured", "targets": {"20": {"state": "target_hit", "net_r_multiple": 2.0}}}},
+        {"symbol": "BBBUSDT", "decision_timestamp": 2,
+         "outcome": {"status": "measured", "targets": {"20": {"state": "target_hit", "net_r_multiple": 2.0}}}},
+        {"symbol": "CCCUSDT", "decision_timestamp": 3,
+         "outcome": {"status": "measured", "targets": {"20": {"state": "stop_hit_first", "net_r_multiple": -1.0}}}},
+    ]
+    candidates = [baseline[1], baseline[2]]
+    result = MODULE.summarize_segment(baseline, candidates)
+    assert result["missed_opportunities"]["baseline_20pct_target_hits"] == 2
+    assert result["missed_opportunities"]["missed_20pct_movers"] == 1
+    assert result["missed_opportunities"]["candidate_capture_of_20pct_movers"] == 0.5
+    assert result["candidate_false_alarm_diagnostics"]["20pct_objective_not_hit"] == 1
+    assert result["candidate_false_alarm_diagnostics"]["20pct_objective_not_hit_rate"] == 0.5
+
+
+def test_btc_market_regime_is_causal_and_classifies_bull():
+    count = 700
+    close = [100.0 + i * 0.2 for i in range(count)]
+    frame = pd.DataFrame({
+        "timestamp": [i * 3_600_000 for i in range(count)],
+        "open": close, "high": [x * 1.01 for x in close],
+        "low": [x * 0.99 for x in close], "close": close,
+        "volume": [1000.0] * count,
+    })
+    regimes = MODULE.build_market_regime_map(frame, 3_600_000)
+    assert regimes[frame.iloc[-1]["timestamp"]] == "bull"
+    assert regimes[frame.iloc[100]["timestamp"]] == "unknown"
