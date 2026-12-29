@@ -134,7 +134,46 @@ def _target_summary(events: list[dict], target: int) -> dict:
     }
 
 
-def summarize_segment(baseline: list[dict], candidates: list[dict]) -> dict:
+def summarize_engine_episodes(
+    candidates: list[dict], interval_ms: int, cooldown_bars: int = 24,
+    minimum_episodes: int = 200,
+) -> dict:
+    """De-duplicate repeated engine signals per symbol before sample-size review."""
+    cooldown_ms = int(interval_ms) * int(cooldown_bars)
+    engines = sorted({
+        engine for event in candidates for engine in event.get("candidate_engines", [])
+    })
+    output = {}
+    for engine in engines:
+        selected = []
+        last_seen_by_symbol: dict[str, int] = {}
+        rows = sorted(candidates, key=lambda event: (
+            str(event.get("symbol", "")), int(event.get("decision_timestamp", 0))
+        ))
+        for event in rows:
+            if engine not in event.get("candidate_engines", []):
+                continue
+            symbol = str(event.get("symbol", ""))
+            timestamp = int(event.get("decision_timestamp", 0))
+            previous = last_seen_by_symbol.get(symbol)
+            if previous is not None and timestamp - previous < cooldown_ms:
+                continue
+            selected.append(event)
+            last_seen_by_symbol[symbol] = timestamp
+        metrics = _target_summary(selected, 20)
+        metrics.update({
+            "episode_cooldown_bars": int(cooldown_bars),
+            "minimum_episodes_for_review": int(minimum_episodes),
+            "minimum_sample_gate_met": len(selected) >= minimum_episodes,
+            "warning": "cooldown-separated episodes are still not guaranteed statistically independent",
+        })
+        output[engine] = metrics
+    return output
+
+
+def summarize_segment(
+    baseline: list[dict], candidates: list[dict], interval_ms: int = 3_600_000
+) -> dict:
     targets = {}
     for target in (10, 20, 30):
         base = _target_summary(baseline, target)
@@ -182,6 +221,9 @@ def summarize_segment(baseline: list[dict], candidates: list[dict]) -> dict:
         "candidate_rate": len(candidates) / len(baseline) if baseline else None,
         "targets": targets,
         "by_engine": engine_summary,
+        "by_engine_deduplicated_episodes": summarize_engine_episodes(
+            candidates, interval_ms=interval_ms
+        ),
         "missed_opportunities": {
             "baseline_20pct_target_hits": len(baseline_20_hits),
             "missed_20pct_movers": len(missed_20_movers),
@@ -323,7 +365,7 @@ def run_walk_forward(
         audit.append({"symbol": symbol, "status": "measured", **symbol_counts})
 
     segments = {
-        name: summarize_segment(baseline[name], candidates[name])
+        name: summarize_segment(baseline[name], candidates[name], interval_ms=interval)
         for name in ("train", "validation", "test")
     }
     regime_names = ("bull", "bear", "sideways", "sharp_drawdown", "unknown")
@@ -332,6 +374,7 @@ def run_walk_forward(
             name: summarize_segment(
                 [event for event in baseline[name] if event.get("market_regime") == regime],
                 [event for event in candidates[name] if event.get("market_regime") == regime],
+                interval_ms=interval,
             )
             for name in ("train", "validation", "test")
         }
