@@ -109,3 +109,32 @@ def test_fixed_stop_mfe_is_capped_at_exit_not_later_unreachable_rally():
     assert result["mfe_pct"] == pytest.approx(50.0)  # full-horizon potential only
     assert target["mfe_until_exit_pct"] == pytest.approx(1.0)
     assert target["bars_observed_until_exit"] == 1
+
+
+def test_forward_outcome_reports_net_r_after_costs_for_target_and_stop():
+    target = MODULE.evaluate_forward_path(
+        frame([[100, 112, 99, 110]]), 100, 90, (10,), 0.1, 0.1
+    )
+    target_row = target["targets"]["10"]
+    assert target_row["state"] == "target_hit"
+    assert target_row["net_realized_return_after_costs_pct"] == pytest.approx(9.6)
+    assert target_row["net_r_multiple"] == pytest.approx(0.96)
+    assert target["initial_risk_pct"] == pytest.approx(10.0)
+
+    stopped = MODULE.evaluate_forward_path(
+        frame([[100, 102, 89, 95]]), 100, 90, (10,), 0.1, 0.1
+    )
+    stop_row = stopped["targets"]["10"]
+    assert stop_row["state"] == "stop_hit_first"
+    assert stop_row["net_r_multiple"] == pytest.approx(-1.04)
+    assert stopped["stop"]["net_r_multiple"] == pytest.approx(-1.04)
+
+
+def test_unreached_target_uses_horizon_close_for_mark_to_market_net_r():
+    result = MODULE.evaluate_forward_path(
+        frame([[100, 105, 99, 103]]), 100, 90, (10,), 0.1, 0.1
+    )
+    row = result["targets"]["10"]
+    assert row["state"] == "not_reached"
+    assert row["net_realized_return_after_costs_pct"] == pytest.approx(2.6)
+    assert row["net_r_multiple"] == pytest.approx(0.26)
