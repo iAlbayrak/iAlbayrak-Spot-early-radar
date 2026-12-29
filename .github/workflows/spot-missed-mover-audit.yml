@@ -11,7 +11,9 @@ on:
       - "scripts/quality_screen.py"
       - "config/early_radar_rules.json"
       - ".github/workflows/spot-missed-mover-audit.yml"
-  # Scheduled missed-mover audits paused; push and manual runs remain available.
+  # Daily diagnostic replay of recent liquid gainers/rebounds; read-only, no Telegram.
+  schedule:
+    - cron: "37 1 * * *"
   workflow_dispatch:
     inputs:
       symbols:
