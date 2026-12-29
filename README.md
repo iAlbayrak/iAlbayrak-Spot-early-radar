@@ -53,6 +53,7 @@ Actions dakikalarının kesin hesabı GitHub faturalandırma ekranından kontrol
 
 ## Performans ve sınırlamalar
 
+- Tarihsel referans workflow'u ayda bir (veya manuel) çalışır; mevcut borsanın erişilebilir 1h verisiyle 1095 güne kadar, ilk aşamada en likit 15 sembolü değerlendirir. Bu ayrı bir basit momentum benchmark'ıdır; canlı çok-zaman-dilimli tarayıcının geriye dönük doğrulaması değildir ve mevcut coin evreniyle sınırlı olduğu için delist olmuş coinleri kapsamaz.
 - İleri sonuç ölçümü yalnızca 1d/3d/7d/14d/30d ufukları olgunlaştığında veri ister; aynı sembol için tek OHLCV isteğini paylaşır ve tamamlanmış ufukları tekrar çekmez.
 - Canlı algoritmanın tamamını geçmişte aynı evren ve aynı zaman damgasıyla yeniden oynatan noktasal backtest henüz tamamlanmadı. Mevcut basit 1h backtest, canlı aşama mantığının doğrulaması değildir.
 - 3 saatlik tarama kısa ömürlü hareketleri kaçırabilir. Bu, kota sınırını korumak için kabul edilen bir değiş tokuştur.
