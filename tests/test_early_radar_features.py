@@ -1089,3 +1089,10 @@ def test_live_workflow_has_600_symbol_batches_and_no_scheduled_telegram():
     assert "timeout-minutes: 45" in workflow
     assert "if: github.event_name == 'workflow_dispatch'" in telegram
     assert "inputs.test_telegram == true || inputs.send_telegram == true" in telegram
+
+
+def test_scan_batch_state_persists_even_when_manual_telegram_test_is_selected():
+    workflow = (ROOT / ".github" / "workflows" / "spot-early-radar-live.yml").read_text(encoding="utf-8")
+    state_step = workflow.split("- name: Persist Telegram alert deduplication state", 1)[1].split("- name:", 1)[0]
+    assert "if: always()" in state_step
+    assert "inputs.test_telegram != true" not in state_step
