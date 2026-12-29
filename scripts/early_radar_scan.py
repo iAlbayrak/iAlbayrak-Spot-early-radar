@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from early_radar_shared import early_setup_points as shared_early_setup_points, obv_flow_metrics
 from market_universe import is_leveraged_product, is_non_crypto_wrapped_symbol, select_rotating_scan_universe
+from scan_batching import select_universe_batch
 from discovery_replay import (build_ohlcv_snapshot_rows, build_scan_universe_audit,
                                rolling_change_pct, rolling_peak_from_trough_pct, update_symbol_price_history)
 
@@ -1619,17 +1620,23 @@ def main():
             eligible_rows.append(row)
 
         scan_rotation_slot = int(rotation_state.get("scan_rotation_counter", 0))
-        selected=select_rotating_scan_universe(
-            eligible_rows,max_symbols=int(RULES["max_symbols"]),
-            core_symbols=int(RULES.get("scan_core_symbols",100)),slot=scan_rotation_slot,
-            priority_symbols=int(RULES.get("priority_mover_symbols", 60)),
-            discovery_symbols=int(RULES.get("discovery_mover_symbols", 20)),
+        scan_batch_cursor = int(rotation_state.get("scan_batch_cursor", 0))
+        selected, scan_batch = select_universe_batch(
+            eligible_rows,
+            batch_size=int(RULES.get("scan_batch_size", 250)),
+            cursor=scan_batch_cursor,
         )
         universe_audit_rows = build_scan_universe_audit(
             eligible_rows, selected, scan_rotation_slot,
-            priority_limit=int(RULES.get("priority_mover_symbols", 60)),
-            discovery_limit=int(RULES.get("discovery_mover_symbols", 20)),
+            priority_limit=0, discovery_limit=0,
         )
+        for audit_row in universe_audit_rows:
+            audit_row["scan_batch_index"] = scan_batch["batch_index"]
+            audit_row["scan_batch_count"] = scan_batch["batch_count"]
+            audit_row["scan_status"] = (
+                "SELECTED_IN_CURRENT_BATCH" if audit_row.get("selected_for_ohlcv")
+                else "QUEUED_FOR_NEXT_BATCH"
+            )
         selected_keys = {(row.get("exchange_source") or active_exchange_id, row.get("symbol")) for row in selected}
         # Audit notable movers from already-fetched ticker metadata; no extra OHLCV calls.
         for market_row in eligible_rows:
@@ -1649,9 +1656,9 @@ def main():
                 "quote_volume_24h_usdt": market_row.get("quote_volume_24h_usdt"),
                 "priority_scan": market_row.get("priority_scan"), "priority_score": market_row.get("priority_score"),
                 "discovery_scan": market_row.get("discovery_scan"), "discovery_score": market_row.get("discovery_score"),
-                "scan_status": "SELECTED_FOR_OHLCV" if selected_now else "NOT_SCANNED_WITHIN_250_SYMBOL_BUDGET",
-                "scan_reason": ("selected_priority_or_discovery_or_core_or_rotation" if selected_now else
-                                "discovery_or_priority_capacity_or_rotation_limit"),
+                "scan_status": "SELECTED_IN_CURRENT_BATCH" if selected_now else "QUEUED_FOR_NEXT_BATCH",
+                "scan_reason": ("selected_by_stable_universe_batch_cursor" if selected_now else
+                                "will_be_scanned_in_a_later_batch"),
             })
         mover_audit_rows.sort(key=lambda row: (
             max(float(row.get("change_24h_pct") or 0),
@@ -1666,21 +1673,11 @@ def main():
         print(f"CRYPTO_ELIGIBLE_UNIVERSE={len(eligible_rows)}")
         print(f"SCAN_SOURCE_COUNTS={json.dumps(source_counts,sort_keys=True)}")
         print(f"SCAN_ROTATION_SLOT={scan_rotation_slot}")
-        priority_selected_count = sum(row.get("selection_bucket") == "priority" for row in universe_audit_rows)
-        discovery_selected_count = sum(row.get("selection_bucket") == "discovery_mover" for row in universe_audit_rows)
-        core_selected_count = min(
-            int(RULES.get("scan_core_symbols", 100)),
-            max(0, len(selected) - priority_selected_count - discovery_selected_count),
-        )
-        rotating_selected_count = max(
-            0, len(selected) - priority_selected_count - discovery_selected_count - core_selected_count
-        )
-        print(f"PRIORITY_MOVERS_SELECTED={priority_selected_count}")
-        print(f"PRIORITY_MOVERS_RESERVED_CAP={min(int(RULES.get('priority_mover_symbols', 60)), len(selected))}")
-        print(f"DISCOVERY_MOVERS_SELECTED={discovery_selected_count}")
-        print(f"DISCOVERY_MOVERS_RESERVED_CAP={min(int(RULES.get('discovery_mover_symbols', 20)), len(selected))}")
-        print(f"SCAN_CORE_SYMBOLS={core_selected_count}")
-        print(f"SCAN_ROTATING_SYMBOLS={rotating_selected_count}")
+        print(f"SCAN_BATCH_INDEX={scan_batch['batch_index']}/{scan_batch['batch_count']}")
+        print(f"SCAN_BATCH_CURSOR={scan_batch['cursor']}")
+        print(f"SCAN_BATCH_SIZE={scan_batch['batch_size']}")
+        print(f"SCAN_BATCH_NEXT_CURSOR={scan_batch['next_cursor']}")
+        print("SCAN_UNIVERSE_POLICY=all_eligible_symbols_across_successive_batches")
 
         for i,row in enumerate(selected,1):
             sym=row["symbol"]; source=row.get("exchange_source") or active_exchange_id
@@ -1847,6 +1844,10 @@ def main():
                 "last_successful_scan_at_utc": datetime.now(timezone.utc).isoformat(),
                 "last_successful_scan_slot": approved_slot,
                 "scan_rotation_counter": int(scan_rotation_slot) + 1,
+                "scan_batch_cursor": int(scan_batch["next_cursor"]),
+                "scan_batch_size": int(scan_batch["batch_size"]),
+                "scan_universe_size": int(scan_batch["universe_size"]),
+                "scan_batches_required": int(scan_batch["batch_count"]),
                 "symbols_scanned": len(results),
                 "symbols_attempted": attempted_count,
                 "symbols_completed_or_history_skipped": completed_count,
