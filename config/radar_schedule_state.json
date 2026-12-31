@@ -1,7 +1,7 @@
 {
-  "last_successful_scan_at_utc": "2026-12-31T00:09:12.856771+00:00",
-  "last_successful_scan_slot": 166544,
-  "scan_rotation_counter": 196,
+  "last_successful_scan_at_utc": "2026-12-31T06:15:50.342033+00:00",
+  "last_successful_scan_slot": 166546,
+  "scan_rotation_counter": 197,
   "scan_batch_cursor": 0,
   "scan_batch_size": 600,
   "scan_universe_size": 461,
