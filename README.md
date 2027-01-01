@@ -71,7 +71,7 @@ Canlı tarama raporu, yalnızca kapanmış mumlardan hesaplanan araştırma ama�
 - Günlük EMA 9/21/50
 - Günlük EMA50/EMA200 gerçek yukarı kesişimi (yalnızca kesişim anında Golden Cross olarak işaretlenir).
 
-Bu kanıtlar erken keşif/watchlist puanına eklenir; işlem uygunluğu, giriş/stop/TP, Telegram ve emir yürütme koşullarını değiştirmez. EMA hizalanması başarı olasılığı değildir. Sonraki günlerin ileri sonuçları, mevcut performans ölçümünden ayrı etiketlenmeli ve önceki dönemlerle aynı yöntem kullanılarak karşılaştırılmalıdır.
+Bu kanıtlar erken keşif/watchlist puanına eklenir; işlem uygunluğu, giriş/stop/TP, Telegram ve emir yürütme koşullarını değiştirmez. EMA hizalanması başarı olasılığı değildir. Sonraki günlerin ileri sonuçları, mevcut performans ölçümünden ayrı etiketlenmeli ve önceki dönemlerle aynı yöntem kullanılarak karşılaştırılmalıdır. `scripts/early_discovery_outcome_tracker.py`, ilk görülen EMA destekli erken keşifleri EMA desteği olmayan erken keşif gözlemlerinden ayrı takip eder; 24 saat, 72 saat ve 7 günlük ilk-seen fiyat getirilerini raporlar. Bunlar ücret/kayma içermeyen fiyat gözlemleridir, gerçekleşmiş PnL değildir. Durum `config/early_discovery_outcomes.json` içinde korunur ve rapor/artifact olarak yüklenir.
 
 ## İlgili dosyalar
 
