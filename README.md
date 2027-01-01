@@ -63,6 +63,16 @@ Actions dakikalarının kesin hesabı GitHub faturalandırma ekranından kontrol
 - Haftalık/aylık bağlam aynı günlük mumlardan türetilir; tamamlanmamış mevcut hafta/ay mumları trend hesabına katılmaz. Ek borsa isteği oluşturulmaz.
 - `reports/early_radar_mover_audit.csv` mevcut ticker verisinden, 24s değişimi en az %10 veya 24s dipten toparlanması en az %8 olan coinleri gösterir. OHLCV bütçesine girmeyenler ve taranıp teyit alamayanlar ayrı işaretlenir; ek API çağrısı oluşturmaz.
 
+## Erken keşif EMA araştırma katmanı
+
+Canlı tarama raporu, yalnızca kapanmış mumlardan hesaplanan araştırma amaçlı EMA kanıtlarını ayrıca kaydeder:
+- 1h EMA 5/9/13
+- 4h EMA 13/21/34
+- Günlük EMA 9/21/50
+- Günlük EMA50/EMA200 gerçek yukarı kesişimi (yalnızca kesişim anında Golden Cross olarak işaretlenir).
+
+Bu kanıtlar erken keşif/watchlist puanına eklenir; işlem uygunluğu, giriş/stop/TP, Telegram ve emir yürütme koşullarını değiştirmez. EMA hizalanması başarı olasılığı değildir. Sonraki günlerin ileri sonuçları, mevcut performans ölçümünden ayrı etiketlenmeli ve önceki dönemlerle aynı yöntem kullanılarak karşılaştırılmalıdır.
+
 ## İlgili dosyalar
 
 - Canlı workflow: `.github/workflows/spot-early-radar-live.yml`
