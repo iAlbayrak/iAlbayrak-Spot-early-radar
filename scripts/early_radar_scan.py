@@ -47,7 +47,7 @@ def features(d):
     d=d.copy(); c=d.close; p=c.shift(1)
     tr=pd.concat([d.high-d.low,(d.high-p).abs(),(d.low-p).abs()],axis=1).max(axis=1)
     d["atr"]=tr.rolling(14,min_periods=14).mean()
-    for n in [20,50,200]: d[f"ema{n}"]=c.ewm(span=n,adjust=False).mean()
+    for n in [5,9,13,20,21,34,50,200]: d[f"ema{n}"]=c.ewm(span=n,adjust=False).mean()
     delta=c.diff(); gain=delta.clip(lower=0).ewm(alpha=1/14,min_periods=14,adjust=False).mean()
     loss=(-delta.clip(upper=0)).ewm(alpha=1/14,min_periods=14,adjust=False).mean()
     d["rsi"]=100-100/(1+gain/loss.replace(0,float("nan")))
@@ -372,10 +372,52 @@ def assess_structure_health(frame_4h, relative_4h=None, relative_1d=None):
     return result
 
 
-def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d, relative_60d, relative_90d, volume_ratio, return_1h, return_4h, rsi, close, ema20, rising_lows=False, rising_highs=False):
-    """Rank quiet pre-move clues separately from confirmed/eligible setups."""
-    score = 0
+def ema_alignment_assessment(frame_1h, frame_4h, frame_1d):
+    """Research-only EMA alignment across closed 1h/4h/daily candles."""
+    specs = (("1h", frame_1h, 5, 9, 13, 2),
+             ("4h", frame_4h, 13, 21, 34, 3),
+             ("1d", frame_1d, 9, 21, 50, 3))
+    states = {}
     reasons = []
+    score = 0
+    for label, frame, fast_n, mid_n, slow_n, weight in specs:
+        state = "unknown"
+        if frame is not None and len(frame) >= 2:
+            latest, previous = frame.iloc[-1], frame.iloc[-2]
+            keys = (f"ema{fast_n}", f"ema{mid_n}", f"ema{slow_n}")
+            vals = [latest.get(key) for key in keys]
+            if all(ok(v) for v in vals):
+                fast, mid, slow = map(float, vals)
+                rising_fast = ok(previous.get(keys[0])) and fast > float(previous.get(keys[0]))
+                if fast > mid > slow and float(latest["close"]) >= fast:
+                    state = "bullish_stack"
+                    score += weight
+                    reasons.append(f"ema_{label}_bullish_stack")
+                elif fast > mid and rising_fast:
+                    state = "early_bullish"
+                    score += max(1, weight - 1)
+                    reasons.append(f"ema_{label}_early_bullish_turn")
+                else:
+                    state = "not_aligned"
+        states[label] = state
+    cross_up = False
+    if frame_1d is not None and len(frame_1d) >= 2:
+        prev, last = frame_1d.iloc[-2], frame_1d.iloc[-1]
+        if all(ok(row.get(key)) for row in (prev, last) for key in ("ema50", "ema200")):
+            cross_up = bool(float(prev["ema50"]) <= float(prev["ema200"])
+                            and float(last["ema50"]) > float(last["ema200"]))
+            if cross_up:
+                score += 2
+                reasons.append("ema_daily_50_200_golden_cross")
+    return {"ema_alignment_score": score, "ema_alignment_reasons": reasons,
+            "ema_1h_state": states["1h"], "ema_4h_state": states["4h"],
+            "ema_1d_state": states["1d"], "ema_daily_50_200_cross_up": cross_up}
+
+
+def early_watch_assessment(*, compression, obv_watch, relative_4h, relative_30d, relative_60d, relative_90d, volume_ratio, return_1h, return_4h, rsi, close, ema20, rising_lows=False, rising_highs=False, ema_alignment_score=0, ema_alignment_reasons=None):
+    """Rank quiet pre-move clues separately from confirmed/eligible setups."""
+    score = int(ema_alignment_score or 0)
+    reasons = list(ema_alignment_reasons or [])
     if compression:
         score += 10
         reasons.append("range_compression")
@@ -1212,8 +1254,11 @@ def analyse(symbol,fs,ticker,qclass,regimes):
     double_bottom_1d = double_bottom_assessment(day)
     double_bottom_any_tf = bool(double_bottom_4h["is_candidate"] or double_bottom_1d["is_candidate"])
     relative_strength_positive = bool(ok(rel.get("4h")) and float(rel.get("4h")) > 0)
+    ema_alignment = ema_alignment_assessment(h, f, day)
     early_watch = early_watch_assessment(
         compression=compression or long_consolidation, obv_watch=obv_accumulation_watch,
+        ema_alignment_score=ema_alignment["ema_alignment_score"],
+        ema_alignment_reasons=ema_alignment["ema_alignment_reasons"],
         rising_lows=swing_lows_any_tf,
         relative_4h=rel.get("4h"), relative_30d=rel.get("30d"),
         relative_60d=rel.get("60d"), relative_90d=rel.get("90d"),
@@ -1463,6 +1508,12 @@ def analyse(symbol,fs,ticker,qclass,regimes):
       "head_shoulders_state_1d":patterns_1d.get("head_shoulders_state"),
       "inverse_head_shoulders_state_1d":patterns_1d.get("inverse_head_shoulders_state"),
       "early_watch_score":early_watch["early_watch_score"],
+      "ema_alignment_score":ema_alignment["ema_alignment_score"],
+      "ema_alignment_reasons":"; ".join(ema_alignment["ema_alignment_reasons"]),
+      "ema_1h_state":ema_alignment["ema_1h_state"],
+      "ema_4h_state":ema_alignment["ema_4h_state"],
+      "ema_1d_state":ema_alignment["ema_1d_state"],
+      "ema_daily_50_200_cross_up":ema_alignment["ema_daily_50_200_cross_up"],
       "early_watch_candidate":early_watch["early_watch_candidate"],
       "early_discovery_watch":early_watch["early_discovery_watch"],
       "early_discovery_type":early_watch.get("early_discovery_type"),
